@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant" class="gameTemplate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>休行觀鳥｜眼球運動</title>
+    <!-- 字體：全組統一宙黑體（本機檔案，在幣制/fonts） -->
+    <link rel="stylesheet" href="../fonts/zevheitc/css/zevheitc_n.css" />
+    <link rel="stylesheet" href="style.css" />
+    <!-- 休行 開始／結束畫面（共用） -->
+    <!-- 共同規範：遊戲中介面 -->
+    <link rel="stylesheet" href="../css/gameLayout.css" />
+    <link rel="stylesheet" href="../xiuxingFrame/xiuxingFrame.css" />
+  </head>
+  <body data-dialog-breath-cursor data-hud-no-timer>
+    <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader">
+      <div class="gameLogo">生活逼我休行</div>
+      <div class="gameActions">
+        <button
+          id="pauseToggle"
+          class="pillControl"
+          type="button"
+          aria-label="暫停修行"
+          aria-pressed="false"
+          aria-haspopup="dialog"
+        >
+          <span class="controlTitle" aria-hidden="true">
+            <span class="pauseLabel">暫停</span
+            ><span class="resumeLabel">繼續</span>
+          </span>
+          <span class="controlIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <g class="pauseGlyph">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </g>
+              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+            </svg>
+          </span>
+        </button>
+        <button
+          id="menuToggle"
+          class="settingsTrigger"
+          type="button"
+          aria-label="設定"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+        >
+          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+              transform="translate(0 -1)"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="gameMain" aria-label="遊戲進度">
+      <!-- 底部進度列：左側為這一段剩下的秒數，右側為累積完成次數。 -->
+      <div class="gameHud">
+        <span id="seconds" aria-label="剩餘秒數">00:40</span>
+        <progress
+          id="progress"
+          value="0"
+          max="40"
+          aria-label="本次進度"
+        ></progress>
+        <span id="repetitions" data-goal="5" aria-label="累積完成次數"
+          >0/5</span
+        >
+      </div>
+    </main>
+
+    <!-- 暫停與設定視窗可直接在本模板修改。共用 JS 負責開關與音量。 -->
+    <dialog
+      id="pause-modal"
+      class="pauseModal pauseModalPause"
+      aria-labelledby="pause-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="pause-modal-title">暫停</h2>
+      <form method="dialog" class="pauseModalActions">
+        <button class="pauseModalAction" type="submit" value="restart">
+          重新開始
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 20a8 8 0 1 1 8-8m-4-3 4 4 3-4"
+            />
+          </svg>
+        </button>
+        <button
+          class="pauseModalAction pauseModalResume"
+          type="submit"
+          value="resume"
+          autofocus
+        >
+          繼續休行
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z" />
+          </svg>
+        </button>
+      </form>
+    </dialog>
+
+    <dialog
+      id="settings-modal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settings-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
+            />
+          </svg>
+          <span>音樂</span>
+          <input type="range" name="music" min="0" max="100" step="1" />
+        </label>
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
+            />
+          </svg>
+          <span>音效</span>
+          <input type="range" name="effects" min="0" max="100" step="1" />
+        </label>
+      </div>
+    </dialog>
+    <!-- ===== 共同規範 gameLayout 結束 ===== -->
+
+<canvas id="cv" aria-label="樹林裡的小鳥，眼睛跟著有顏色的那隻飛" role="img"></canvas>
+<div id="txt" aria-live="polite">
+  <p class="t big" id="title">讓眼球休息一下...</p>
+  <p class="t small" id="sub">頭不動，眼睛跟著小鳥飛</p>
+  <p class="t small" id="hint">跟著有顏色的那隻</p>
+  <p class="t big" id="end">休行成功</p>
+  <p class="t small" id="endSub">點一下再看一次</p>
+</div>
+
+    <!-- 休行 開始／結束畫面（共用） -->
+    <!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
+    <script src="../js/grainRipple.js"></script>
+    <script src="../js/pauseModal.js"></script>
+    <script src="../js/breathCursor.js"></script>
+    <script src="../js/gameLayout.js"></script>
+    <script src="../xiuxingFrame/xiuxingFrame.js"></script>
+    <script src="main.js"></script>
+    <script>
+      XiuxingFrame.init({
+        game: "eye",
+        onStart: () => EyeGame.start(),   // 按「開始休行」→ 小鳥開始飛
+        onPause: () => EyeGame.pause(),
+        onResume: () => EyeGame.resume(),
+      });
+    </script>
+  </body>
+</html>

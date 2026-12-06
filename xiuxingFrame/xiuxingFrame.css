@@ -1,0 +1,638 @@
+/* 字型：宙黑體 ZevHeiTC-N 可變字型（網頁版，只會下載畫面上用到的字） */
+@import url("../fonts/zevheitc/css/zevheitc_n.css"); /* 字體放在幣制最外層的 fonts/，全組共用 */
+
+/* =====================================================================
+   休行 開始／結束畫面  xiuxingFrame.css
+   ---------------------------------------------------------------------
+   ✎ 想調整的東西都在最上面的 :root 變數區（顏色、字型、大小、速度）
+   尺寸以 1920px 寬的設計稿為準，用 --u 自動等比縮放
+   （字型設定文件的 24pt ＝ 這裡的 24 * var(--u)）
+   ===================================================================== */
+
+:root {
+  /* ✎ 縮放單位：1920 寬設計稿的 1px（最小以 1280 寬計算，避免太小） */
+  --u: calc(max(100vw, 1280px) / 1920);
+
+  /* ✎ 顏色 */
+  --xf-bg: #0a0a0a; /* 開始畫面底色 */
+  --xf-text: #f2f2f2; /* 主要文字 */
+  --xf-text-sub: rgba(242, 242, 242, 0.62); /* 次要文字（前言、提示） */
+  --xf-text-dim: rgba(242, 242, 242, 0.42); /* 最淡文字（鏡頭提示） */
+  --xf-line: rgba(242, 242, 242, 0.85); /* 按鈕外框 */
+  --xf-dim: rgba(
+    0,
+    0,
+    0,
+    0.68
+  ); /* 結束時遊戲畫面變暗的程度（最後一個數字越大越暗） */
+
+  /* ✎ 馬卡龍色（只出現在光暈） */
+  --xf-pink: #f6c6d6;
+  --xf-mint: #bfe8d8;
+  --xf-lilac: #d8cdf3;
+  --xf-cream: #f7e7b9;
+
+  /* ✎ 字型（依「字型設定」文件） */
+  --xf-font:
+    "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei",
+    sans-serif;
+  /* 可變字型的軸：粗細 wght 200–900、寬度 wdth 75–125 */
+  /* 標題：粗400 寬125 距135 */
+  --xf-title-weight: 400;
+  --xf-title-width: 125;
+  --xf-title-track: 0.135em;
+  /* 內文：24pt 粗350 寬100 距100 行距34pt */
+  --xf-body-size: calc(24 * var(--u));
+  --xf-body-weight: 350;
+  --xf-body-track: 0.1em;
+  --xf-body-lead: calc(34 * var(--u));
+
+  /* ✎ 按鈕 hover 光暈（白色；數字越大越亮） */
+  --xf-btn-glow-1: rgba(255, 255, 255, 0.3);
+  --xf-btn-glow-2: rgba(255, 255, 255, 0.12);
+
+  /* ✎ 速度 */
+  --xf-start-fade: 900ms; /* 開始轉場：說明畫面淡出 */
+  --xf-game-fade: 900ms; /* 開始轉場：遊戲畫面淡入 */
+  --xf-end-dim: 700ms; /* 結束轉場：畫面變暗 */
+}
+
+/* ===================================================================
+   以下是版面，一般不用改
+   =================================================================== */
+
+body.xf-ready {
+  margin: 0;
+  background: var(--xf-bg);
+  overflow: hidden;
+}
+
+.xf-root,
+.xf-root * {
+  box-sizing: border-box;
+}
+.xf-root {
+  font-family: var(--xf-font);
+  color: var(--xf-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 遊戲容器 ---------- */
+#xf-game {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity var(--xf-game-fade) ease;
+}
+body.xf-state-start #xf-game {
+  pointer-events: none;
+}
+body.xf-state-play #xf-game,
+body.xf-state-end #xf-game {
+  opacity: 1;
+}
+
+/* ---------- 變暗層 ---------- */
+.xf-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--xf-dim);
+  opacity: 0;
+  transition: opacity var(--xf-end-dim) ease;
+}
+body.xf-state-end .xf-dim {
+  opacity: 1;
+}
+
+/* ---------- 背景：網點漣漪（grainRipple.js 的畫布會被放進這裡） ---------- */
+.xf-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--xf-bg);
+  transition:
+    opacity var(--xf-start-fade) ease,
+    background-color var(--xf-end-dim) ease;
+}
+.xf-bg canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+body.xf-state-play .xf-bg {
+  opacity: 0;
+}
+body.xf-state-end .xf-bg {
+  opacity: 1;
+  background-color: transparent;
+}
+
+/* ---------- 頂部列（logo／前言／設定／暫停） ---------- */
+.xf-header {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: calc(44 * var(--u)) calc(88 * var(--u)) 0;
+  pointer-events: none;
+}
+.xf-header > * {
+  pointer-events: auto;
+}
+.xf-logo {
+  margin: 0;
+  flex: none;
+  font-size: calc(24 * var(--u));
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+  white-space: nowrap;
+}
+.xf-logo img {
+  height: calc(36 * var(--u));
+  display: block;
+}
+.xf-intro {
+  margin: 0 0 0 calc(56 * var(--u));
+  font-size: calc(17 * var(--u));
+  font-weight: var(--xf-body-weight);
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text-sub);
+  transition: opacity 0.6s ease;
+}
+body.xf-state-play.xf-hide-intro .xf-intro,
+body.xf-state-end .xf-intro {
+  opacity: 0;
+}
+.xf-tools {
+  margin-left: auto;
+  display: flex;
+  gap: calc(18 * var(--u));
+}
+.xf-icon-btn {
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xf-text);
+  cursor: pointer;
+  border-radius: 50%;
+  transition:
+    transform 0.25s ease,
+    filter 0.25s ease,
+    opacity 0.3s ease;
+}
+.xf-icon-btn svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.xf-icon-btn:hover {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
+}
+/* 開始／結束畫面時暫停鈕淡一點（遊戲中才有作用） */
+body.xf-state-start .xf-pause {
+  opacity: 0.35;
+  pointer-events: none;
+}
+/* 結束畫面：設定＋暫停兩顆跟遊戲畫面一起變暗、不能按（速度跟 --xf-end-dim 一樣） */
+body.xf-state-end .xf-icon-btn {
+  opacity: 0.32;
+  pointer-events: none;
+  cursor: default;
+  transition: opacity var(--xf-end-dim) ease;
+}
+.xf-pause .xf-ico-play {
+  display: none;
+}
+body.xf-paused .xf-pause .xf-ico-play {
+  display: block;
+}
+body.xf-paused .xf-pause .xf-ico-pause {
+  display: none;
+}
+
+/* ---------- 開始畫面 ---------- */
+.xf-start {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: calc(150 * var(--u)) calc(160 * var(--u)) calc(100 * var(--u));
+  transition: opacity var(--xf-start-fade) ease;
+}
+body.xf-state-play .xf-start,
+body.xf-state-end .xf-start {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.xf-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.xf-visual {
+  position: relative;
+  width: calc(520 * var(--u));
+  height: calc(560 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xf-visual > img,
+.xf-visual > video,
+.xf-visual > svg {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.xf-step {
+  margin-top: calc(36 * var(--u));
+  min-height: calc(40 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  font-size: calc(26 * var(--u));
+  font-weight: var(--xf-body-weight);
+  letter-spacing: var(--xf-body-track);
+}
+.xf-step-num {
+  flex: none;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border: 1px solid var(--xf-text-sub);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(15 * var(--u));
+  letter-spacing: 0;
+  color: var(--xf-text-sub);
+}
+.xf-step-text {
+  text-shadow:
+    0 0 10px #0a0a0a,
+    0 0 20px #0a0a0a,
+    0 0 30px #0a0a0a;
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease,
+    filter 0.45s ease;
+}
+.xf-step.is-out .xf-step-text,
+.xf-step.is-out .xf-step-num {
+  opacity: 0;
+  transform: translateY(6px);
+  filter: blur(3px);
+}
+.xf-step-num {
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease,
+    filter 0.45s ease;
+}
+.xf-step-dots {
+  margin-top: calc(18 * var(--u));
+  display: flex;
+  gap: calc(10 * var(--u));
+}
+.xf-step-dots i {
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: 50%;
+  background: var(--xf-text-dim);
+  transition:
+    background 0.4s,
+    box-shadow 0.4s,
+    transform 0.4s;
+}
+.xf-step-dots i.on {
+  background: var(--xf-text);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  transform: scale(1.3);
+}
+
+.xf-right {
+  max-width: calc(800 * var(--u));
+}
+.xf-title {
+  margin: 0 0 calc(44 * var(--u));
+  font-size: calc(40 * var(--u));
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+}
+.xf-howto p {
+  margin: 0 0 calc(30 * var(--u));
+  font-size: var(--xf-body-size);
+  font-weight: var(--xf-body-weight);
+  letter-spacing: var(--xf-body-track);
+  line-height: var(--xf-body-lead);
+}
+.xf-cam {
+  margin: calc(40 * var(--u)) 0 calc(52 * var(--u));
+  font-size: calc(17 * var(--u));
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text-dim);
+}
+
+/* ---------- 換行：只在標點後面換行 ---------- */
+.xf-ph {
+  display: inline-block;
+}
+.xf-howto p,
+.xf-intro,
+.xf-end-line {
+  text-wrap: pretty;
+}
+
+/* ---------- 共用按鈕（開始休行／結束休行／查看圖鑑） ---------- */
+.xf-btn {
+  font-family: inherit;
+  color: var(--xf-text);
+  background: rgba(10, 10, 10, 0.72);
+  border: 1.5px solid var(--xf-line);
+  border-radius: 999px;
+  min-width: calc(270 * var(--u));
+  height: calc(80 * var(--u));
+  padding: 0 calc(44 * var(--u));
+  font-size: calc(26 * var(--u));
+  font-weight: var(--xf-title-weight);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em; /* 讓字距置中 */
+  cursor: pointer;
+  transition:
+    transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+.xf-btn:hover,
+.xf-btn:focus-visible {
+  outline: none;
+  transform: scale(1.06);
+  border-color: #fff;
+  background: rgba(24, 24, 24, 0.85);
+  box-shadow:
+    0 0 calc(14 * var(--u)) var(--xf-btn-glow-1),
+    0 0 calc(40 * var(--u)) var(--xf-btn-glow-2);
+}
+.xf-btn:active {
+  transform: scale(1.02);
+}
+.xf-start .xf-btn {
+  margin-left: calc(240 * var(--u));
+}
+
+/* ---------- 結束畫面 ---------- */
+.xf-end {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+body.xf-state-end .xf-end {
+  pointer-events: auto;
+  visibility: visible;
+}
+.xf-end-title {
+  margin: 0;
+  font-size: calc(60 * var(--u));
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+  text-indent: var(--xf-title-track);
+  text-shadow:
+    0 0 calc(20 * var(--u)) rgba(0, 0, 0, 0.8),
+    0 0 calc(50 * var(--u)) rgba(255, 255, 255, 0.18);
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(8px);
+}
+.xf-end-line {
+  margin: calc(28 * var(--u)) 0 0;
+  font-size: var(--xf-body-size);
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text-sub);
+  opacity: 0;
+}
+.xf-end-btns {
+  margin-top: calc(90 * var(--u));
+  display: flex;
+  gap: calc(80 * var(--u));
+}
+.xf-end-btns .xf-btn {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* 結束畫面依序淡入（時間在 js 的 SETTINGS 也可以改） */
+body.xf-end-show-title .xf-end-title {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.5s ease;
+}
+body.xf-end-show-title .xf-end-line {
+  opacity: 1;
+  transition: opacity 0.6s ease 0.15s;
+}
+body.xf-end-show-btns .xf-end-btns .xf-btn {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+body.xf-end-show-btns .xf-end-btns .xf-btn.xf-codex {
+  transition-delay: 0.08s, 0.08s, 0s, 0s, 0s;
+}
+body.xf-end-show-btns .xf-end-btns .xf-btn:hover {
+  transform: scale(1.06);
+  transition-delay: 0s;
+}
+
+/* ---------- 暫停畫面 ---------- */
+.xf-pausebox {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(60 * var(--u));
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+body.xf-paused .xf-pausebox {
+  opacity: 1;
+  pointer-events: auto;
+}
+.xf-pausebox h2 {
+  margin: 0;
+  font-size: calc(60 * var(--u));
+  font-weight: var(--xf-title-weight);
+  letter-spacing: var(--xf-title-track);
+}
+
+/* ---------- 預設動畫（還沒放自己的動畫時顯示） ---------- */
+.xf-placeholder {
+  position: relative;
+  width: calc(240 * var(--u));
+  height: calc(240 * var(--u));
+}
+.xf-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.22),
+    rgba(246, 198, 214, 0.1) 40%,
+    transparent 66%
+  );
+  animation: xf-breathe 4s ease-in-out infinite;
+}
+.xf-placeholder span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(16 * var(--u));
+  letter-spacing: 0.2em;
+  color: var(--xf-text-dim);
+}
+@keyframes xf-breathe {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 40px rgba(246, 198, 214, 0.25);
+  }
+}
+
+/* ---------- 視窗關不掉時的提示 ---------- */
+.xf-closedbox {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(24 * var(--u));
+  background: var(--xf-bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+body.xf-closed .xf-closedbox {
+  opacity: 1;
+  pointer-events: auto;
+}
+.xf-closedbox h2 {
+  margin: 0;
+  font-size: calc(60 * var(--u));
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+}
+.xf-closedbox p {
+  margin: 0;
+  font-size: var(--xf-body-size);
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text-sub);
+}
+
+/* ---------- 圖鑑（同一個視窗裡淡入淡出） ---------- */
+body.xf-codex-open .xf-end,
+body.xf-codex-open .xf-header {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--xf-codex-fade, 600ms) ease;
+}
+.xf-end,
+.xf-header {
+  transition: opacity 600ms ease;
+}
+.xf-codexbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #0a0a0a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--xf-codex-fade, 600ms) ease;
+}
+body.xf-codex-open .xf-codexbox {
+  opacity: 1;
+  pointer-events: auto;
+}
+.xf-codexbox iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--xf-codex-fade, 600ms) ease;
+}
+.xf-codexbox.is-ready iframe {
+  opacity: 1;
+}
+
+/* ============================================================
+   接上共同規範 gameLayout（<html class="gameTemplate">）
+   遊戲中的頁首、進度列、暫停／設定改用 gameLayout 的
+   ============================================================ */
+html.gameTemplate .xf-header .xf-logo,
+html.gameTemplate .xf-header .xf-tools,
+html.gameTemplate .xf-pausebox { display: none !important; }
+html.gameTemplate .gameHeader { z-index: 6; }
+/* 說明畫面的前言：接在 gameLayout 的 Logo 右邊，跟 Logo 同一條水平線 */
+html.gameTemplate .xf-header {
+  top: max(clamp(20px, 4.54vh, 49px), env(safe-area-inset-top));
+  height: 34px;
+  padding-top: 0;
+}
+html.gameTemplate .xf-intro { margin-left: 250px; }
+html.gameTemplate .gameMain { z-index: 4; transition: opacity .6s ease; }
+/* 進度列只在遊戲進行中出現 */
+html.gameTemplate body:not(.xf-state-play) .gameMain { opacity: 0; pointer-events: none; }
+html.gameTemplate body.xf-codex-open .gameHeader { opacity: 0; pointer-events: none; }
+/* 視窗打開時，其他東西都藏起來（gameLayout.css 寫的是 body.gameTemplate，這裡補上 class 在 html 的情況） */
+html.gameTemplate body:has(.pauseModal:modal) > :not(.pauseModal, #grain-ripple) { opacity: 0 !important; }
+/* 遊戲畫面維持各遊戲原本的字距 */
+html.gameTemplate #xf-game { letter-spacing: normal; }
+/* 沒有時間限制的遊戲：底部只顯示進度和次數 */
+body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }

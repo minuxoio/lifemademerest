@@ -1,0 +1,23 @@
+{
+  "folders": [
+    {
+      // 整個幣制資料夾：Live Server 從這裡開，遊戲才找得到 ../xiuxingFrame 和 ../collection
+      "path": ".",
+    },
+    { "path": "upperBodyTwist" },
+    { "path": "eyeExercise" },
+    { "path": "neckStretch" },
+    { "path": "collection" },
+    { "path": "xiuxingFrame" },
+    { "path": "grainRipple" },
+    { "path": "loading" },
+    { "path": "cursor" },
+    { "path": "backgroundTracker" },
+    { "path": "assets" },
+    { "path": "firstDraft" },
+  ],
+  "settings": {
+    "liveServer.settings.multiRootWorkspaceName": "幣制",
+    "liveServer.settings.port": 5502,
+  },
+}

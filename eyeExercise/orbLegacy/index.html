@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>光球目修</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400&display=swap"
+    />
+    <script>
+      (function (d) {
+        var config = {
+            kitId: "ivn7ymw",
+            scriptTimeout: 3000,
+            async: true,
+          },
+          h = d.documentElement,
+          t = setTimeout(function () {
+            h.className =
+              h.className.replace(/\bwf-loading\b/g, "") + " wf-inactive";
+          }, config.scriptTimeout),
+          tk = d.createElement("script"),
+          f = false,
+          s = d.getElementsByTagName("script")[0],
+          a;
+        h.className += " wf-loading";
+        tk.src = "https://use.typekit.net/" + config.kitId + ".js";
+        tk.async = true;
+        tk.onload = tk.onreadystatechange = function () {
+          a = this.readyState;
+          if (f || (a && a != "complete" && a != "loaded")) return;
+          f = true;
+          clearTimeout(t);
+          try {
+            Typekit.load(config);
+          } catch (e) {}
+        };
+        s.parentNode.insertBefore(tk, s);
+      })(document);
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <!-- 休行結束畫面＋圖鑑 -->
+    <link rel="stylesheet" href="../xiuxingEnd/xiuxingEnd.css" />
+  </head>
+  <body>
+    <canvas id="gl" aria-label="跟著光球移動視線的眼球運動" role="img"></canvas>
+    <canvas id="ov"></canvas>
+    <video id="cam" playsinline muted></video>
+    <div id="txt" aria-live="polite">
+      <p class="t big" id="title">讓眼球休息一下...</p>
+      <p class="t small" id="sub">讓眼球跟著光球移動</p>
+      <p class="t small" id="cue">眨眼換關</p>
+      <p class="t small" id="blinkHint">跟著指示眨眼</p>
+      <p class="t small" id="gather">用視線搜集光點</p>
+      <p class="t big" id="end">休行成功</p>
+    </div>
+
+    <script src="main.js"></script>
+    <!-- 休行結束畫面＋圖鑑 -->
+    <script src="../xiuxingEnd/xiuxingEnd.js"></script>
+  </body>
+</html>

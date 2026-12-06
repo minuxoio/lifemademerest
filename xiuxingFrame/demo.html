@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>休行｜開始／結束畫面 demo</title>
+<!-- ① 載入樣式 -->
+<link rel="stylesheet" href="xiuxingFrame.css">
+<style>
+  /* ↓ 這些只是假遊戲的樣式，正式遊戲用你自己的 */
+  #fake { position: absolute; inset: 0; background: #111; }
+  #fake canvas { width: 100%; height: 100%; display: block; }
+  #pass {
+    position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%);
+    font: 16px sans-serif; letter-spacing: .2em; color: #fff; background: none;
+    border: 1px dashed rgba(255,255,255,.5); border-radius: 999px; padding: 12px 28px; cursor: pointer;
+  }
+  #pick { position: fixed; left: 16px; bottom: 12px; z-index: 8; font: 12px sans-serif; color: #888; }
+  #pick a { color: #aaa; margin-right: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ② 你的遊戲內容放在 #xf-game 裡（沒放也可以，程式會自動把頁面內容包進去） -->
+<div id="xf-game">
+  <div id="fake">
+    <canvas id="c"></canvas>
+    <button id="pass">（測試用）模擬過關</button>
+  </div>
+</div>
+
+<div id="pick">測試其他遊戲：
+  <a href="?game=candle">吹蠟燭</a><a href="?game=neck">夾脖子</a><a href="?game=ear">捏耳朵</a>
+  <a href="?game=cat">招財喵</a><a href="?game=face">點穴</a><a href="?game=muyu">敲木魚</a>
+  <a href="?game=lotus">拈花</a><br>
+  文案待定：<a href="?game=qigong">練5功</a><a href="?game=eye">眉來眼去</a><a href="?game=beads">盤珠格格</a>
+  <a href="?game=twist">閃身步</a><a href="?game=shrug">不要碰我肩膀</a>
+</div>
+
+<!-- ③ 載入程式（grainRipple.js 要在 xiuxingFrame.js 前面） -->
+<script src="../js/grainRipple.js"></script>
+<script src="xiuxingFrame.js"></script>
+
+<!-- ④ 你的遊戲程式 -->
+<script>
+  // ── 假遊戲：三根蠟燭一根一根亮 ──
+  var c = document.getElementById('c'), x = c.getContext('2d'), raf = 0, t = 0;
+  function size() { c.width = innerWidth; c.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  function draw() {
+    raf = requestAnimationFrame(draw); t += 1 / 60;
+    x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height);
+    for (var i = 0; i < 3; i++) {
+      var cx = c.width * (0.3 + i * 0.2), cy = c.height * 0.55;
+      x.fillStyle = '#ddd'; x.fillRect(cx - 18, cy, 36, 160);
+      var f = 1 + Math.sin(t * 8 + i) * 0.08;
+      var g = x.createRadialGradient(cx, cy - 30, 0, cx, cy - 30, 90 * f);
+      g.addColorStop(0, 'rgba(255,230,170,.9)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy - 30, 90 * f, 0, 7); x.fill();
+    }
+  }
+  function startGame() { draw(); /* 正式版：在這裡開鏡頭、開始偵測… */ }
+  function pauseGame()  { cancelAnimationFrame(raf); }
+  function resumeGame() { draw(); }
+
+  // ⑤ 啟動開始畫面（game 填這一關的 id，對照 xiuxingFrame.js 裡的 GAMES）
+  XiuxingFrame.init({
+    game: new URLSearchParams(location.search).get('game') || 'candle',
+    onStart:  startGame,     // 按下「開始休行」
+    onPause:  pauseGame,     // 按暫停（或 Esc）
+    onResume: resumeGame,    // 按繼續
+    onComplete: function () { document.getElementById('pass').style.display = 'none'; }
+    // 結束休行：預設直接關閉視窗；查看圖鑑：預設打開 ../collection/index.html（都不用寫）
+    // onSettings: function () { … 打開設定頁 … }
+  });
+
+  // ⑥ 過關時呼叫這一行
+  document.getElementById('pass').onclick = function () { XiuxingFrame.complete(); };
+</script>
+</body>
+</html>

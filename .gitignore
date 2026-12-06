@@ -1,0 +1,9 @@
+# Mac 系統檔
+.DS_Store
+
+# 每個人自己的 VS Code 設定
+.vscode/
+
+# Python 暫存
+__pycache__/
+*.pyc

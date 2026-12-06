@@ -1,0 +1,29 @@
+/* =========================================================
+   休行觀鳥｜樣式
+   改字體：改 --font-display
+   改字級：改 .big、.small 的 font-size
+   ========================================================= */
+:root{
+  --bg:#141416;          /* 主色：近黑 */
+  --ink:#EDEBE6;         /* 大字：米白 */
+  --ink-soft:#BDBBB8;    /* 小字：淺灰 */
+  --font-display:"ZevHeiTC-N Web","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --track-title:.34em;
+  --track-hint:.36em;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#txt{position:fixed;inset:0;pointer-events:none;font-family:var(--font-display);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.t{position:absolute;left:0;right:0;margin:0;text-align:center;white-space:nowrap;font-weight:400;
+  opacity:0;filter:blur(3px);transition:opacity 1.1s ease,filter 1.1s ease,letter-spacing 1.6s ease;
+  text-shadow:0 0 16px var(--bg),0 0 5px var(--bg)}
+.t.on{opacity:1;filter:none}
+.big{font-size:clamp(26px,3.6vw,48px);letter-spacing:var(--track-title);text-indent:var(--track-title);color:var(--ink);line-height:1.2}
+.small{font-size:clamp(15px,1.6vw,21px);letter-spacing:var(--track-hint);text-indent:var(--track-hint);color:var(--ink-soft);line-height:1.4}
+.t.big:not(.on){letter-spacing:calc(var(--track-title) * .7)}
+#title,#end{top:44%;transform:translateY(-50%)}
+#sub,#endSub{top:calc(44% + clamp(40px,4.6vw,64px))}
+#hint{top:50%;transform:translateY(-50%)}   /* 提示字放在畫面正中間 */
+@media (prefers-reduced-motion: reduce){.t{transition:opacity .6s ease;filter:none!important}.t.big:not(.on){letter-spacing:var(--track-title)}}

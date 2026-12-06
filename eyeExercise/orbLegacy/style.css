@@ -1,0 +1,114 @@
+/* =========================================================
+   光球目修｜樣式
+   改字體：改 --font-display
+   改字距：改 --track-title（大字）、--track-hint（小字）
+   改字級：改 .big、.small 的 font-size
+   ========================================================= */
+/* Layout: full-bleed WebGL halftone field + a 2D overlay for dots + a DOM text layer centred on the orb. */
+:root {
+  --bg: #141416; /* 主色：近黑 */
+  --deep: #060607; /* 眼皮：純黑 */
+  --ink: #edebe6; /* 主文字：米白（程式會依底色微調） */
+  --ink-soft: #807f80; /* 提示文字：灰 */
+  --font-display:
+    "momochidori-wide", "Momochidori Wide", "Momochidori", "Noto Sans TC",
+    "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --track-title: 0.34em; /* Wide 字體再加一點字距，呼吸感 */
+  --track-hint: 0.36em;
+  color-scheme: dark;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#ov {
+  pointer-events: none;
+}
+#cam {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#txt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-display);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.t {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(3px);
+  transition:
+    opacity 1s ease,
+    filter 1s ease,
+    letter-spacing 1.6s ease;
+  font-weight: 400;
+  text-shadow:
+    0 0 14px var(--bg),
+    0 0 4px var(--bg);
+} /* 深色光暈：字經過亮網點時也清楚 */
+.t.on {
+  opacity: 1;
+  filter: none;
+}
+.big {
+  font-size: clamp(26px, 3.6vw, 48px);
+  letter-spacing: var(--track-title);
+  text-indent: var(--track-title);
+  color: var(--ink);
+  line-height: 1.2;
+}
+.small {
+  font-size: clamp(15px, 1.6vw, 21px);
+  letter-spacing: var(--track-hint);
+  text-indent: var(--track-hint);
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+.t.big:not(.on) {
+  letter-spacing: calc(var(--track-title) * 0.7);
+} /* 出現時字距慢慢舒展開 */
+#title {
+  top: 46%;
+  transform: translateY(-50%);
+}
+#sub {
+  top: calc(46% + clamp(40px, 4.6vw, 64px));
+}
+#gather {
+  top: calc(50% + max(96px, 16vmin));
+}
+#end {
+  top: calc(50% + max(150px, 25vmin));
+  transform: translateY(-50%);
+} /* 放在中心大花下方，不疊在白光上 */
+@media (prefers-reduced-motion: reduce) {
+  .t {
+    transition: opacity 0.6s ease;
+    filter: none !important;
+  }
+  .t.big:not(.on) {
+    letter-spacing: var(--track-title);
+  }
+}
