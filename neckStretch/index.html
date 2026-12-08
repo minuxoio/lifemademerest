@@ -44,15 +44,15 @@
 
     <style>
       /* ── 顏色與字體（要換色就改這裡） ──
-   --paper = 底色　--ink = 網點人物、線條、文字的顏色
+   --paper = 底色　--ink = 線條、文字、背景顆粒的顏色　--body = 噪點人物的顏色
    白底版在 :root，黑底版在下面的 [data-theme="dark"]                     */
       :root {
         --paper: #fbfaf6;
         --ink: #242322;
         --ink-soft: #6f6d68; /* 次要文字 */
-        --dot: #d6d2c8; /* 背景網點 */
+        --dot: #d6d2c8; /* 量尺底色 */
         --on-accent: #242322; /* 馬卡龍色塊上的文字 */
-        --body: #242322; /* 人物網點的顏色 */
+        --body: #242322; /* 噪點人物的顏色 */
         --pink: #f5c6d0;
         --mint: #bfe5d2;
         --lemon: #f6e7a1;
@@ -65,14 +65,14 @@
         --font-body: "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
         color-scheme: light;
       }
-      /* 黑底版：近黑底、米白網點，馬卡龍只當點綴 */
+      /* 黑底版：近黑底、米白噪點，馬卡龍只在光裡 */
       :root[data-theme="dark"] {
         --paper: #141416;
         --ink: #edebe6;
         --ink-soft: #8a898a;
         --dot: #2c2c2f;
         --on-accent: #141416;
-        --body: #c9c6bf; /* 人物網點：比文字暗一點，不會刺眼 */
+        --body: #c9c6bf; /* 噪點人物：比文字暗一點，不會刺眼 */
         --veil: rgba(20, 20, 22, 0.62);
         --pause-veil: rgba(20, 20, 22, 0.45);
         --glow: rgba(20, 20, 22, 0.9);
@@ -752,7 +752,7 @@
         ].forEach((k) => (C[k] = css.getPropertyValue("--" + k).trim()));
         C.line = C["on-accent"];
         const DARK = document.documentElement.dataset.theme === "dark";
-        const OBJ_HI = "#fffdf8"; // 物件上的亮色（翅膀、色塊錯位露出的白邊）   // 物件的外框線（深色，放在米白網點的肩膀上也看得清楚）
+        const OBJ_HI = "#fffdf8"; // 物件上的亮色（翅膀、色塊錯位露出的白邊）   
         const FONT = css.getPropertyValue("--font-display").trim();
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const lerp = (a, b, t) => a + (b - a) * t;
@@ -1039,9 +1039,51 @@
         }
 
         // ============================================================
-        // 畫面與網點場
+        // 畫面與噪點場
         // ============================================================
-        let W, H, DPR, cell, cols, rows, grid, bg;
+        // 風格：無襯線＋顆粒光暈。人、背景、漣漪、計時圈全部用噪點堆出來，不用網點、不用模糊
+        const GR = CFG.grain || {};
+        const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+        const rgba = (h, a) => `rgba(${hexRGB(h).join(",")},${a})`;
+        const mkCv = (w, h) => {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          return c;
+        };
+        // 一整張噪點：每個像素隨機亮或不亮，左下、右上角落比較密（跟共用的 grainRipple 同一套）
+        function grainLayer(d0, d1, rgb) {
+          const c = mkCv(W, H),
+            g = c.getContext("2d"),
+            img = g.createImageData(W, H),
+            d = img.data,
+            R = Math.max(W, H),
+            bl = [
+              { x: W * 0.03, y: H * 0.98, r: R * 0.47 },
+              { x: W * 0.98, y: H * 0.04, r: R * 0.42 },
+            ];
+          for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++) {
+              let v = 0;
+              for (const b of bl) {
+                const dx = x - b.x,
+                  dy = y - b.y;
+                v = Math.max(v, 1 - Math.sqrt(dx * dx + dy * dy) / b.r);
+              }
+              if (Math.random() < d0 + d1 * v * v) {
+                const i = (y * W + x) * 4;
+                d[i] = rgb[0];
+                d[i + 1] = rgb[1];
+                d[i + 2] = rgb[2];
+                d[i + 3] = 70 + Math.random() * 185;
+              }
+            }
+          g.putImageData(img, 0, 0);
+          return c;
+        }
+
+        let W, H, DPR, cell, cols, rows, grid, bg, spark, fx, fctx;
+        let GS, gw, gh, gCv, gctx, gImg, gBuf, RND;
         const synthC = document.createElement("canvas");
         const sctx = synthC.getContext("2d", { willReadFrequently: true });
         function resize() {
@@ -1051,29 +1093,44 @@
           cv.width = W * DPR;
           cv.height = H * DPR;
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-          cell = Math.max(3.5, Math.min(W, H) / CFG.dots.density);
+          // 人像遮罩的取樣格（看不到，只是用來決定哪裡有人）
+          cell = Math.max(4, Math.min(W, H) / (GR.detail || 120));
           cols = Math.ceil(W / cell) + 1;
           rows = Math.ceil(H / cell) + 1;
           grid = new Float32Array(cols * rows);
           synthC.width = cols;
           synthC.height = rows;
-          bg = document.createElement("canvas");
-          bg.width = W * DPR;
-          bg.height = H * DPR;
+          // 背景：底色＋一層很淡的細噪點
+          bg = mkCv(W, H);
           const b = bg.getContext("2d");
-          b.setTransform(DPR, 0, 0, DPR, 0, 0);
           b.fillStyle = C.paper;
           b.fillRect(0, 0, W, H);
-          b.fillStyle = C.ink;
-          b.globalAlpha =
-            document.documentElement.dataset.theme === "dark" ? 0.035 : 0.05; // 紙張顆粒
-          for (let i = 0; i < (W * H) / 80; i++)
-            b.fillRect(Math.random() * W, Math.random() * H, 1, 1);
+          b.globalAlpha = DARK ? 0.12 : 0.16;
+          const bgD = GR.bg || [0.024, 0.11];
+          b.drawImage(grainLayer(bgD[0], bgD[1], hexRGB(C.ink)), 0, 0);
+          // 會被漣漪點亮的那層顆粒
+          spark = grainLayer(0.22, 0.16, [255, 255, 255]);
+          fx = mkCv(W, H);
+          fctx = fx.getContext("2d");
+          // 人物、計時圈的噪點緩衝區（每 GS px 一顆）
+          GS = Math.max(1, GR.size || 2);
+          gw = Math.ceil(W / GS);
+          gh = Math.ceil(H / GS);
+          gCv = mkCv(gw, gh);
+          gctx = gCv.getContext("2d");
+          gImg = gctx.createImageData(gw, gh);
+          gBuf = new Uint32Array(gImg.data.buffer);
+          RND = new Float32Array(gw * gh * 2);
+          for (let i = 0; i < RND.length; i++) RND[i] = Math.random();
         }
-        addEventListener("resize", resize);
+        let resizeT;
+        addEventListener("resize", () => {
+          clearTimeout(resizeT);
+          resizeT = setTimeout(resize, 150);
+        });
         resize();
 
-        // 漣漪：網點受到干擾時往外擴散的波
+        // 漣漪：往外擴散的一圈發亮顆粒
         const ripples = [];
         function burstAt(x, y, c, power) {
           if (reduced) return;
@@ -1146,7 +1203,7 @@
             x: cv_.ox + (1 - l.x) * cv_.dw,
             y: cv_.oy + l.y * cv_.dh,
           });
-          // 人像遮罩 → 網點格
+          // 人像遮罩 → 取樣格
           let maskOK = false;
           const mask = res.segmentationMasks && res.segmentationMasks[0];
           if (mask && !useSynth) {
@@ -1157,11 +1214,8 @@
               let sum = 0;
               for (let j = 0; j < rows; j++) {
                 const my = Math.floor(((j * cell - cv_.oy) / cv_.dh) * mh);
-                const off = j & 1 ? cell / 2 : 0;
                 for (let i = 0; i < cols; i++) {
-                  const mx = Math.floor(
-                    (1 - (i * cell + off - cv_.ox) / cv_.dw) * mw,
-                  );
+                  const mx = Math.floor((1 - (i * cell - cv_.ox) / cv_.dw) * mw);
                   const val =
                     mx >= 0 && mx < mw && my >= 0 && my < mh
                       ? data[my * mw + mx]
@@ -1506,50 +1560,20 @@
         }
 
         // ============================================================
-        // 繪製網點場：人、背景、漣漪、計時圈全部都是網點
-        // （每一格的資料存在固定的陣列裡重複使用，避免記憶體越用越多）
+        // 繪製噪點場：人、漣漪、計時圈全部用一顆顆噪點堆出來
+        // （緩衝區在 resize 時建好，每一幀重複使用，避免記憶體越用越多）
         // ============================================================
-        let FX,
-          FY,
-          FR,
-          FL,
-          fieldN = 0;
-        function ensureField() {
-          const n = cols * rows;
-          if (fieldN !== n) {
-            FX = new Float32Array(n);
-            FY = new Float32Array(n);
-            FR = new Float32Array(n);
-            FL = new Uint8Array(n);
-            fieldN = n;
-          }
-        }
+        const pack = (h, a) => {
+          const [r, g, b] = hexRGB(h);
+          return ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+        };
+        let rndOff = 0,
+          boilT = 0;
         function drawField() {
-          ensureField();
-          const base = cell * CFG.dots.size * (DARK ? 0.8 : 1),
-            bgR = cell * CFG.dots.bgSize;
           const active = running && pose.ok;
           const objCol = colOf(G.obj);
 
-          // 圖層（由下往上畫）：0 背景點、1~ 漣漪色、再來人物黑點、計時圈底、計時圈進度
-          const layerCols = [C.dot];
-          const ripLayer = new Map();
-          ripples.forEach((rp) => {
-            if (!ripLayer.has(rp.c)) {
-              ripLayer.set(rp.c, layerCols.length);
-              layerCols.push(rp.c);
-            }
-          });
-          const L_BODY = layerCols.length;
-          layerCols.push(C.body);
-          const L_TRACK_BG = layerCols.length;
-          layerCols.push(C.ink);
-          const L_TRACK_BODY = layerCols.length;
-          layerCols.push(C.paper);
-          const L_RING = layerCols.length;
-          layerCols.push(objCol);
-
-          // 頭：周圍的背景網點會被推開
+          // 頭的位置（頭附近的背景顆粒會微微亮起來）
           let hx = 0,
             hy = 0,
             hR = 0;
@@ -1559,12 +1583,39 @@
             hy = h.y;
             hR = Math.max(60, dist(pose.sL, pose.sR) * 0.7);
           }
-          // 計時圈：由網點組成，夾住的時間越久，染色的點越多（畫在人的前面）
+
+          // ① 顆粒光暈：漣漪、頭附近的那一圈背景顆粒亮起來，帶上顏色
+          if (ripples.length || hR) {
+            fctx.globalCompositeOperation = "source-over";
+            fctx.clearRect(0, 0, W, H);
+            for (const rp of ripples) {
+              const R = rp.speed * rp.t,
+                band = rp.w * 2.5,
+                o = R + band,
+                a = (GR.rippleGlow ?? 0.7) * rp.a * (1 - rp.t / rp.life);
+              const g = fctx.createRadialGradient(rp.x, rp.y, Math.max(0, R - band), rp.x, rp.y, o);
+              g.addColorStop(0, rgba(rp.c, 0));
+              g.addColorStop(0.5, rgba(rp.c, a));
+              g.addColorStop(1, rgba(rp.c, 0));
+              fctx.fillStyle = g;
+              fctx.fillRect(rp.x - o, rp.y - o, o * 2, o * 2);
+            }
+            if (hR) {
+              const o = hR * 1.4,
+                g = fctx.createRadialGradient(hx, hy, 0, hx, hy, o);
+              g.addColorStop(0, rgba(C.ink, GR.headGlow ?? 0.22));
+              g.addColorStop(1, rgba(C.ink, 0));
+              fctx.fillStyle = g;
+              fctx.fillRect(hx - o, hy - o, o * 2, o * 2);
+            }
+            fctx.globalCompositeOperation = "destination-in";
+            fctx.drawImage(spark, 0, 0);
+            ctx.drawImage(fx, 0, 0, W, H);
+          }
+
+          // 計時圈：夾住的時間越久，染上客人顏色的顆粒越多（畫在人的前面）
           let ring = null;
-          if (
-            active &&
-            ((G.phase === "ask" && G.pop > 0.9) || G.phase === "win")
-          ) {
+          if (active && ((G.phase === "ask" && G.pop > 0.9) || G.phase === "win")) {
             const a = objAnchor();
             ring = {
               x: a.x,
@@ -1575,105 +1626,80 @@
             };
           }
 
-          let k = 0;
-          for (let j = 0; j < rows; j++) {
-            const y0 = j * cell,
-              off = j & 1 ? cell / 2 : 0;
-            // 黑底：網點從頭往下慢慢變小、融進黑色；白底：維持原本由上往下變大
-            const g = DARK
-              ? 1 - (CFG.dots.fade ?? 0.6) * clamp((y0 / H - 0.3) / 0.7, 0, 1)
-              : 0.72 + 0.28 * (y0 / H);
-            for (let i = 0; i < cols; i++, k++) {
-              const x0 = i * cell + off,
-                m = grid[k];
-              let x = x0,
-                y = y0,
-                r,
-                layer;
+          // 噪點會慢慢「沸騰」：每隔一小段時間換一組亂數
+          const tNow = performance.now();
+          if (!reduced && tNow - boilT > (GR.boil ?? 0.09) * 1000) {
+            boilT = tNow;
+            rndOff = Math.floor(Math.random() * gw * gh);
+          }
 
-              if (m > 0.06) {
-                // 人物
-                r = base * Math.sqrt(m) * g;
-                layer = L_BODY;
-              } else {
-                // 背景
-                r = bgR;
-                layer = 0;
-                if (hR) {
-                  const dx = x0 - hx,
-                    dy = y0 - hy,
-                    d2 = dx * dx + dy * dy;
-                  if (d2 < hR * hR && d2 > 1) {
-                    const d = Math.sqrt(d2),
-                      f = (1 - d / hR) ** 2 * cell * 2.2;
-                    x += (dx / d) * f;
-                    y += (dy / d) * f;
-                    r += (1 - d / hR) * bgR * 0.8;
-                  }
-                }
-                for (let n = 0; n < ripples.length; n++) {
-                  const rp = ripples[n],
-                    rad = rp.speed * rp.t;
-                  const dx = x0 - rp.x,
-                    dy = y0 - rp.y,
-                    lim = rad + rp.w * 2.5;
-                  if (dx > lim || dx < -lim || dy > lim || dy < -lim) continue;
-                  const e = (Math.hypot(dx, dy) - rad) / rp.w;
-                  const w = Math.exp(-e * e) * rp.a * (1 - rp.t / rp.life);
-                  if (w > 0.04) {
-                    r += cell * 0.5 * w;
-                    if (w > 0.25) layer = ripLayer.get(rp.c);
-                  }
-                }
-              }
-              if (ring) {
-                const dx = x0 - ring.x,
-                  dy = y0 - ring.y;
-                if (
-                  dx < ring.r2 &&
-                  dx > -ring.r2 &&
-                  dy < ring.r2 &&
-                  dy > -ring.r2
-                ) {
-                  const d = Math.hypot(dx, dy);
+          // ② 人物：有人的地方撒噪點，越裡面越密、邊緣自然散開
+          const dens = GR.density ?? 0.75,
+            fadeAmt = GR.fade ?? 0.6;
+          const cBody = hexRGB(C.body),
+            cHi = hexRGB(DARK ? OBJ_HI : C.body),
+            hiPart = DARK ? 0.85 : 2; // 最亮的那 15% 顆粒用白色，像光
+          const pRing = pack(objCol, 255),
+            pTrackBg = pack(C.ink, 110),
+            pTrackBody = pack(C.paper, 200);
+          const invC = GS / cell;
+          gBuf.fill(0);
+          let idx = 0;
+          for (let gy = 0; gy < gh; gy++) {
+            const y = gy * GS;
+            // 黑底：從頭往下慢慢變稀、融進黑色；白底：越往下越密
+            const fade = DARK
+              ? 1 - fadeAmt * clamp((y / H - 0.3) / 0.7, 0, 1)
+              : 0.72 + 0.28 * (y / H);
+            const fy = y / cell,
+              j0 = Math.min(rows - 1, fy | 0),
+              j1 = Math.min(rows - 1, j0 + 1),
+              ty = fy - j0,
+              r0 = j0 * cols,
+              r1 = j1 * cols;
+            const ringRow = ring && Math.abs(y - ring.y) < ring.r2;
+            for (let gx = 0; gx < gw; gx++, idx++) {
+              const fxx = gx * invC,
+                i0 = Math.min(cols - 1, fxx | 0),
+                i1 = Math.min(cols - 1, i0 + 1),
+                tx = fxx - i0;
+              const top = grid[r0 + i0] + (grid[r0 + i1] - grid[r0 + i0]) * tx,
+                bot = grid[r1 + i0] + (grid[r1 + i1] - grid[r1 + i0]) * tx,
+                m = top + (bot - top) * ty;
+              const rnd = RND[idx + rndOff];
+
+              if (ringRow) {
+                const dx = gx * GS - ring.x,
+                  dy = y - ring.y;
+                if (dx < ring.r2 && dx > -ring.r2) {
+                  const d = Math.sqrt(dx * dx + dy * dy);
                   if (d > ring.r1 && d < ring.r2) {
                     const ang = ((Math.atan2(dx, -dy) + TAU) % TAU) / TAU;
-                    x = x0;
-                    y = y0;
                     if (ang <= ring.prog) {
-                      layer = L_RING;
-                      r = cell * 0.5;
-                    } else {
-                      layer = m > 0.06 ? L_TRACK_BODY : L_TRACK_BG;
-                      r = cell * 0.16;
+                      if (rnd < 0.8) gBuf[idx] = pRing;
+                    } else if (rnd < 0.2) {
+                      gBuf[idx] = m > 0.3 ? pTrackBody : pTrackBg;
                     }
+                    continue;
                   }
                 }
               }
-              FX[k] = x;
-              FY[k] = y;
-              FR[k] = r;
-              FL[k] = r > 0.25 ? layer : 255;
+
+              if (m > 0.03) {
+                const p = dens * Math.pow(m, 1.3) * fade;
+                if (rnd < p) {
+                  const q = rnd / p,
+                    c = q > hiPart ? cHi : cBody,
+                    a = (110 + 145 * q) | 0;
+                  gBuf[idx] = ((a << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+                }
+              }
             }
           }
-          const total = k;
-          for (let l = 0; l < layerCols.length; l++) {
-            ctx.beginPath();
-            let any = false;
-            for (let q = 0; q < total; q++) {
-              if (FL[q] !== l) continue;
-              const x = FX[q],
-                y = FY[q],
-                r = FR[q];
-              ctx.moveTo(x + r, y);
-              ctx.arc(x, y, r, 0, TAU);
-              any = true;
-            }
-            if (any) {
-              ctx.fillStyle = layerCols[l];
-              ctx.fill();
-            }
-          }
+          gctx.putImageData(gImg, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(gCv, 0, 0, gw * GS, gh * GS);
+          ctx.imageSmoothingEnabled = true;
         }
 
         function easeBack(t) {
