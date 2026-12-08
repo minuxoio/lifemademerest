@@ -25,7 +25,7 @@ STEPS = 8          # 正背面到側轉之間要幾張過渡畫面
 SAMPLES = 360      # 每個部位的輪廓取幾個點（越多越圓滑，檔案越大）
 
 # 每張圖兩隻腳中間的 x（拿來對齊，轉身時腳不會滑動）；身體一律貼齊圖的下緣
-FOOT_X = {"back.svg": 159.7, "backTurnLeft.svg": 183.9, "backTurnRight.svg": 204.3}
+# 由「左腳」「右腳」腳底的位置自動算出來
 
 # 所有畫面共用的畫框（以兩腳中間、圖的下緣為原點）
 BOX = (-235.0, -590.0, 470.0, 610.0)   # x, y, w, h
@@ -117,7 +117,9 @@ def to_segments(d):
             last_q, cur, last_c2 = q, p, None
         else:
             raise ValueError("不支援的 path 指令：" + cmd)
-    closed = bool(re.search(r"[Zz]\s*$", d.strip()))
+    # 結尾有 Z，或終點回到起點，都算封閉的形狀
+    closed = bool(re.search(r"[Zz]\s*$", d.strip())) or (
+        bool(segs) and math.dist(segs[0][0], segs[-1][3]) < 0.5)
     return segs, closed
 
 
@@ -190,17 +192,27 @@ PART_RE = re.compile(r'(<g\b[^>]*\bid="([^"]+)"[^>]*>)((?:(?!<g\b)[\s\S])*?)(</g
 def load(name):
     text = open(os.path.join(ASSETS, name), encoding="utf-8").read()
     vb = [float(v) for v in re.search(r'viewBox="([^"]*)"', text).group(1).split()]
-    parts = {}
+    raw = {}
     for m in PART_RE.finditer(text):
         pid, body = m.group(2), m.group(3)
         d = re.search(r'\sd="([^"]*)"', body)
         if not d:
             continue
         pts, closed = sample(d.group(1), SAMPLES)
-        # 換到共用座標：兩腳中間為 x=0，圖的下緣為 y=0
-        fx, h = FOOT_X[name], vb[3]
-        parts[pid] = ([(x - fx, y - h) for x, y in pts], closed)
-    return {"name": name, "text": text, "vb": vb, "parts": parts}
+        # 有填色的形狀（頭、耳朵）就算 path 沒寫 Z，看起來也是封閉的；只有尾巴這種線條才是開放的
+        first = re.search(r"<path\b[^>]*>", body).group(0)
+        if not closed and not re.search(r"fill:\s*none", first):
+            closed = True
+        raw[pid] = (pts, closed)
+    h = vb[3]
+    feet = []
+    for leg in ("左腳", "右腳"):
+        low = [x for x, y in raw[leg][0] if y > h - 12]
+        feet.append(sum(low) / len(low))
+    fx = sum(feet) / 2
+    # 換到共用座標：兩腳中間為 x=0，圖的下緣為 y=0
+    parts = {pid: ([(x - fx, y - h) for x, y in pts], closed) for pid, (pts, closed) in raw.items()}
+    return {"name": name, "text": text, "vb": vb, "fx": fx, "parts": parts}
 
 
 def swing(a, b, e, body_c):
@@ -225,13 +237,19 @@ def poly(pts, closed, dx, dy):
     return s + ("Z" if closed else "")
 
 
-def frame(template, shapes):
-    """以 template 這張 SVG 為底（圖層順序、漸層、濾鏡都用它的），換掉每個部位的形狀"""
-    fx, h = FOOT_X[template["name"]], template["vb"][3]
+def frame(template, shapes, extra=None):
+    """以 template 這張 SVG 為底（圖層順序、漸層、濾鏡都用它的），換掉每個部位的形狀
+    extra：只有這張圖才有的部位（例如側面的臉）→ (dx, dy, 不透明度)，跟著頭移動、慢慢淡入"""
+    fx, h = template["fx"], template["vb"][3]
     text = template["text"]
     if shapes:
         def repl(m):
             pid = m.group(2)
+            if extra and pid in extra:
+                dx, dy, op = extra[pid]
+                g = re.sub(r'\sopacity="[^"]*"', "", m.group(1))
+                g = g[:-1] + f' opacity="{op:.3f}" transform="translate({dx:.2f} {dy:.2f})">'
+                return g + m.group(3) + m.group(4)
             if pid not in shapes:
                 return m.group(0)
             pts, closed = shapes[pid]
@@ -278,7 +296,14 @@ def main():
                               else swing(a, b, e, body_c), closed)
                           for k, (a, b, closed) in pairs.items()}
                 # 前半段用正背面的圖層順序，後半段用側轉的（耳朵、尾巴前後遮擋才對）
-                svg = frame(back if p < 0.5 else side, shapes)
+                extra = None
+                if p >= 0.5 and "頭" in shapes:
+                    hc = centroid(shapes["頭"][0])
+                    sc = centroid(side["parts"]["頭"][0])
+                    op = (p - 0.5) / 0.5
+                    extra = {k: (hc[0] - sc[0], hc[1] - sc[1], op * op)
+                             for k in side["parts"] if k not in back["parts"]}
+                svg = frame(back if p < 0.5 else side, shapes, extra)
             path = os.path.join(OUT, f"turn{tag}_{i:02d}.svg")
             open(path, "w", encoding="utf-8").write(svg)
         print(f"{side_name} → assets/turn/turn{tag}_00～{STEPS + 1:02d}.svg")

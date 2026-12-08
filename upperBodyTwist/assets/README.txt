@@ -33,3 +33,10 @@ waterfall.svg：結尾的瀑布岩壁背景（1920×1080，下方留給程式畫
   出口放在很遠的地方，跟著進度越走越近；小徑是程式畫的，從腳下一路通到出口
 - forest/backdrop.jpg 現在沒用到了
 - 人體偵測放在 detect-worker.js（背景執行緒）；直接用檔案開啟時會自動退回舊的方式
+
+（12/8 更新：新的側轉猴子）
+- backSide_src.svg：Illustrator 畫的側轉猴子原圖（臉朝畫面左邊）。要改側轉的樣子就改這張
+- backTurnLeft.svg（原圖方向）、backTurnRight.svg（左右翻）由它自動產生，套上 back.svg 的質感，不要直接改
+- 換圖後在 upperBodyTwist 資料夾依序執行：
+    python3 tools/make_side_svgs.py
+    python3 tools/make_turn_frames.py

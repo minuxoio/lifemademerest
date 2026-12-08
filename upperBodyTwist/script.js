@@ -20,7 +20,8 @@ const ART = {
   birdSit: "assets/birdSit.png",
   birdFly: ["assets/birdFly_01.png", "assets/birdFly_02.png"],
   // 玩家猴子的背影：正背面 → 側轉的過渡畫面（tools/make_turn_frames.py 產生，換圖後重跑一次）
-  // 往畫面左邊轉（閃左邊的樹枝、左肩往後）用 backTurnRight.svg 那一組；往右轉用 backTurnLeft.svg 那一組
+  // yaw 正（玩家往右轉）用 backTurnRight.svg 那一組（臉朝右）；yaw 負（往左轉）用 backTurnLeft.svg 那一組（臉朝左）
+  // backTurnLeft/Right.svg 是 tools/make_side_svgs.py 從 assets/backSide_src.svg 產生的（一張原圖、一張左右翻）
   turnToLeft: (i) => `assets/turn/turnR_${String(i).padStart(2, "0")}.svg`,
   turnToRight: (i) => `assets/turn/turnL_${String(i).padStart(2, "0")}.svg`,
   turnFrames: 10, // 每一邊的張數（含正背面那張）
@@ -35,7 +36,15 @@ const ART = {
 };
 
 // ---------- 參數（可調） ----------
-const N = 4; // 一趟要穿過幾段樹枝（請用偶數，左右才會一樣多）
+// 一趟分兩半：前半是原本的慢速閃躲（停住 HOLD 秒），後半樹枝左右輪流、越來越快
+const N_SLOW = 4; // 前半有幾段（請用偶數，左右才會一樣多）
+const RAPID = {
+  n: 8, // 後半有幾根樹枝（左右輪流）
+  from: 2.6, // 後半第一根到第二根隔幾秒
+  to: 1.3, // 最後兩根隔幾秒（中間平均變快）
+  lead: 4.5, // 進入後半後，第一根樹枝幾秒後到（前面會先出現提示）
+};
+const N = N_SLOW + RAPID.n; // 一趟總共幾段
 const T = 12; // 轉幾度算有轉到（越小越靈敏）
 const GAIN = 1.4; // 轉身角度的放大倍率（越大越靈敏）
 const HOLD = 3; // 每段樹枝要停住幾秒
@@ -505,7 +514,7 @@ const FW = {
   holdSpeed: 0.5, // 停住閃樹枝時，速度剩幾成
   exitFrom: 14, // 出口一開始在多遠
   exitTo: 2.4, // 走完四段樹枝時出口在多遠（之後走到盡頭再一口氣進去）
-  perRound: 5, // 每一段樹枝大約走多遠（拿來估算出口靠近的速度）
+  perRound: 2.8, // 前半每一段樹枝大約走多遠（拿來估算出口靠近的速度）
   fog: "#8e8e8e", // 遠方的霧色
 };
 const TREE_ART = [
@@ -605,6 +614,9 @@ const RAYS = (() => {
   return c;
 })();
 
+// 一趟大約要走多遠（前半每段 perRound，後半照樹枝間隔算），拿來估算出口靠近的速度
+const TRIP_DIST = () =>
+  FW.perRound * N_SLOW + (RAPID.lead + ((RAPID.from + RAPID.to) / 2) * (RAPID.n - 1)) * FW.speed;
 const FOREST = { trees: [], spots: [], travel: 0, D: FW.exitFrom, next: { "-1": 0, "1": 0 }, pending: null, ready: false };
 let VP = { x: 0, y: 0 },
   FOC = 1;
@@ -628,6 +640,23 @@ function newTree(side, z) {
     G.cluster.push(t);
   }
   return t;
+}
+// 後半：每根樹枝在排好的距離長出一棵帶樹枝的樹（左右輪流，間隔越來越短）
+function spawnRapid(far) {
+  for (const b of G.plan) {
+    if (b.tree) continue;
+    const z = FW.zHit + (b.T - FOREST.travel);
+    if (z > far) break; // 後面的都還更遠
+    const t = newTree(b.side, Math.max(z, FW.zHit + 0.2));
+    t.br = { seed: Math.random(), hit: false, passed: false, main: true, born: S.time, rapid: b };
+    b.tree = t;
+    // 同一邊剛浮現、會跟它疊在一起的普通樹讓開
+    FOREST.trees = FOREST.trees.filter(
+      (o) => o.side !== b.side || o.br || o.z < far - 0.5 || Math.abs(o.z - t.z) > 0.45,
+    );
+    FOREST.trees.push(t);
+    if (t.z > far - 0.1) FOREST.next[b.side] = 0;
+  }
 }
 function newSpot(z) {
   return { z, X: (Math.random() * 2 - 1) * pathX() * 1.05, r: 0.06 + Math.random() * 0.12, a: 0.3 + Math.random() * 0.35, ph: Math.random() * 6 };
@@ -653,7 +682,7 @@ function updateForest(dt) {
     // 進度：每走一步都往前一點，但不會跑在遊戲前面（第 k 段還沒過，就停在第 k 段的位置之前）
     const done = G.results.length,
       cap = Math.min(1, (done + (G.phase === "dodge" ? 0.95 : 0.8)) / N);
-    FOREST.P = Math.min(cap, (FOREST.P || 0) + v / FW.perRound / N);
+    FOREST.P = Math.min(cap, (FOREST.P || 0) + v / TRIP_DIST());
     if (done >= N) FOREST.P = Math.min(1, FOREST.P + dt * 0.2);
     FOREST.D = lerp(FW.exitFrom, FW.exitTo, FOREST.P);
   }
@@ -667,6 +696,7 @@ function updateForest(dt) {
   });
   FOREST.trees = FOREST.trees.filter((t) => t.z > 0.45 && t.z < FOREST.D);
   const far = treeFar();
+  if (G.plan) spawnRapid(far);
   if (G.phase !== "arrive" && G.phase !== "ending")
     for (const side of [-1, 1]) {
       FOREST.next[side] += v;
@@ -821,7 +851,8 @@ function branchGeom(t) {
 function drawTreeBranch(t, far) {
   const im = FIMG.branch;
   if (!im.spr) return;
-  const a = smooth(far, far - 0.7, t.z);
+  let a = smooth(far, far - 0.7, t.z);
+  if (t.br.born != null) a *= smooth(t.br.born, t.br.born + 0.4, S.time);
   if (a <= 0) return;
   const { tip, w } = branchGeom(t),
     full = w * (1 + im.padK * 2),
@@ -886,7 +917,7 @@ const S = {
   raw: 0,
   tracked: false,
   time: 0,
-  flip: 1,
+  flip: -1, // 偵測到的轉身方向要不要反過來（遊戲中按 Shift+F 可以切換）
   cur: null,
   base: null,
   travel: 0,
@@ -1140,7 +1171,9 @@ function begin() {
   $("#intro").hidden = true;
   $("#end").hidden = true;
   G.completed = false;
-  G.seq = makeSeq(N);
+  G.seq = makeSeq(N_SLOW);
+  G.plan = null;
+  G.rapidI = 0;
   G.results = [];
   G.round = 0;
   G.samples = [];
@@ -1186,10 +1219,52 @@ function startBranch() {
   renderDots();
   setPhase("warn");
 }
-const correct = () => S.yaw * -G.dir > T; // yaw 正 = 往畫面左邊轉
+// 後半：把 RAPID.n 根樹枝排好（左右輪流），之後由 spawnRapid 一根根長出來
+function startRapid() {
+  const spd = FW.speed * (REDUCED ? 0.4 : 1);
+  let side = -(G.seq[N_SLOW - 1] || 1),
+    T = FOREST.travel + RAPID.lead * spd;
+  G.plan = [];
+  for (let i = 0; i < RAPID.n; i++) {
+    G.plan.push({ side, T, tree: null });
+    T += lerp(RAPID.from, RAPID.to, RAPID.n > 1 ? i / (RAPID.n - 1) : 0) * spd;
+    side = -side;
+  }
+  G.rapidI = 0;
+  G.dir = G.plan[0].side;
+  G.side = G.dir < 0 ? "左" : "右";
+  G.round++;
+  renderDots();
+  setPhase("rapid");
+}
+// 後半：樹枝掃過肩膀的那一刻有沒有轉對邊，就是這一根的結果；接著換下一根
+function rapidPassed(t) {
+  const ok = correct();
+  if (ok) {
+    const sh = monkeyGeom().shoulder(G.dir);
+    pop(sh.x, sh.y - 50, "穿過", "mint");
+  } else hit(t);
+  G.results.push(ok);
+  G.rapidI++;
+  if (G.rapidI < G.plan.length) {
+    G.dir = G.plan[G.rapidI].side;
+    G.side = G.dir < 0 ? "左" : "右";
+    G.round++;
+    G.t = 0;
+  } else {
+    G.plan = null;
+    setPhase("clear");
+  }
+  renderDots();
+}
+const correct = () => S.yaw * G.dir > T; // flip = -1 之後：yaw 負 = 玩家往左轉，正 = 往右轉；G.dir -1 = 左邊的樹枝
 
 // 某一棵樹的樹枝尖端剛好掃到肩膀的深度
 function branchPassed(t) {
+  if (t.br.rapid) {
+    if (G.phase === "rapid") rapidPassed(t);
+    return;
+  }
   if (G.phase === "warn" && t === G.mainTree) {
     setPhase("dodge");
     if (!correct()) hit(t);
@@ -1215,10 +1290,10 @@ function finish() {
   $("#endBadge").textContent =
     n === N ? "片葉不沾身" : n >= N * 0.6 ? "穿林而過" : "林中初行";
   $("#endLine").textContent =
-    `穿過 ${N} 段樹枝，其中 ${n} 段完全沒被刮到，伸展了大約 ${N * HOLD} 秒。佛猴在瀑布下休行，你也跟著牠，慢慢深呼吸三次。`;
+    `穿過 ${N} 段樹枝，其中 ${n} 段完全沒被刮到：前面停住伸展了 ${N_SLOW * HOLD} 秒，後面左右換邊 ${RAPID.n} 次。佛猴在瀑布下休行，你也跟著牠，慢慢深呼吸三次。`;
 }
 
-const PLAY = ["calib", "walk", "warn", "dodge", "clear"];
+const PLAY = ["calib", "walk", "warn", "dodge", "clear", "rapid"];
 // 共同規範的底部進度列：這一段樹枝停住了幾秒、穿過了幾段
 function syncLayout() {
   if (!window.GameLayout || !G.seq) return;
@@ -1243,6 +1318,7 @@ function update(dt) {
       case "walk":
         if (G.t >= G.walkFor) {
           if (G.round >= N) finish();
+          else if (G.round >= N_SLOW) startRapid();
           else startBranch();
         }
         break;
@@ -1425,6 +1501,15 @@ function updateCue() {
         } else {
           a = `往${G.side}轉身！`;
           b = "轉的時候慢慢吐氣";
+        }
+        break;
+      case "rapid":
+        if (G.rapidI === 0 && G.t < 2.6) {
+          a = "接下來樹枝會左右輪流";
+          b = "一根接一根，越來越快";
+        } else {
+          a = `往${G.side}轉`;
+          b = correct() ? "很好，下一根在另一邊" : "跟著樹枝左右換邊";
         }
         break;
       case "clear":
@@ -1814,7 +1899,7 @@ function drawPlant(p) {
 
 // 提示：猴子頭上一道往轉身方向的弧形光箭頭
 function drawHint() {
-  if (!["warn", "dodge"].includes(G.phase)) return;
+  if (!["warn", "dodge", "rapid"].includes(G.phase)) return;
   const g = monkeyGeom(),
     d = G.dir;
   const alpha = G.phase === "warn" ? smooth(0.3, 1, G.t) : correct() ? 0.35 : 1;
@@ -1903,7 +1988,7 @@ const TURN = {
   toRight: Array.from({ length: ART.turnFrames }, (_, i) => bakeMonkey(loadImg(ART.turnToRight(i)))),
 };
 const framesReady = () => !!(TURN.toLeft[0] && TURN.toLeft[0].sprite);
-// -1 = 完全轉向畫面右邊，0 = 背面，1 = 完全轉向畫面左邊
+// -1 = 完全往左轉（臉朝左），0 = 背面，1 = 完全往右轉（臉朝右）
 function monkeyTurn() {
   const t = Math.max(-1, Math.min(1, S.yaw / TURN_FULL));
   return Math.sign(t) * smooth(0.12, 1, Math.abs(t));
@@ -1950,11 +2035,11 @@ function monkeyGeom(scale = 1) {
     // 有圖時：頭、肩膀對到 SVG 上的位置（以 back.svg 的座標為準）
     const k = mh / BACK_H,
       t = monkeyTurn();
-    headX = cx + t * 60 * k;
+    headX = cx + t * 11 * k; // 側轉圖的頭只偏離兩腳中間 11（backTurnLeft/Right.svg）
     headY = base - mh + 145 * k;
     R = 117 * k;
     shY = base - mh + 255 * k;
-    shX = cx + t * 20 * k;
+    shX = cx + t * 5 * k;
     shW = 58 * k * (1 - Math.abs(t) * 0.15);
   }
   return {

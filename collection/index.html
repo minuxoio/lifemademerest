@@ -1417,10 +1417,12 @@
    title＝修行內容；parts＝伸展部位；keys＝關鍵字；gain＝增加能量值；purpose＝遊戲 concept 說明；steps＝遊戲指引
    art：圖鑑顯示主圖、anim：教學動畫，填檔案路徑；留空先用睡蓮葉代替
    artOpen：點開卡片後彈窗裡的圖（可另設 artOpenScale）；留空就沿用 art
-   game：卡片彈窗裡「開始休行」要打開的遊戲網址，例如 'neck/index.html' */
+   game：卡片彈窗裡「開始休行」要打開的遊戲網址，例如 'neck/index.html'
+   view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收集到）才能點開 */
       const CARDS = [
         {
           id: "qigong",
+          view: true,
           cat: "hand",
           color: "sky",
           name: "練5功",
@@ -1441,6 +1443,7 @@
         },
         {
           id: "neck",
+          view: true,
           cat: "body",
           color: "mint",
           name: "夾耳恭聽",
@@ -1465,6 +1468,7 @@
         },
         {
           id: "eye",
+          view: false,
           cat: "head",
           color: "lav",
           name: "眉來眼去",
@@ -1485,6 +1489,7 @@
         },
         {
           id: "beads",
+          view: true,
           cat: "hand",
           color: "butter",
           name: "盤珠格格",
@@ -1505,6 +1510,7 @@
         },
         {
           id: "ear",
+          view: true,
           cat: "head",
           color: "pink",
           name: "摸耳莊園",
@@ -1521,14 +1527,15 @@
           ],
           art: "",
           artScale: 2,
-          artOpen: "",
-          artOpenScale: 1,
+          artOpen: "img/earOpen.svg",
+          artOpenScale: 1.5,
           anim: "",
           animScale: 1,
           game: "",
         },
         {
           id: "cat",
+          view: true,
           cat: "hand",
           color: "peach",
           name: "喵手回春",
@@ -1544,8 +1551,8 @@
             "照著節奏敲畫面上的門",
             "敲對了，財運進門！",
           ],
-          art: "",
-          artScale: 2,
+          art: "img/cat.webp",
+          artScale: 1,
           artOpen: "",
           artOpenScale: 1,
           anim: "img/catAnim.svg",
@@ -1554,6 +1561,7 @@
         },
         {
           id: "twist",
+          view: true,
           cat: "body",
           color: "butter",
           name: "閃身步",
@@ -1574,6 +1582,7 @@
         },
         {
           id: "face",
+          view: true,
           cat: "head",
           color: "mint",
           name: "比一壓壓",
@@ -1599,6 +1608,7 @@
         },
         {
           id: "shrug",
+          view: true,
           cat: "body",
           color: "lav",
           name: "不要碰我肩膀",
@@ -1619,6 +1629,7 @@
         },
         {
           id: "muyu",
+          view: true,
           cat: "hand",
           color: "sky",
           name: "我敲棒",
@@ -1634,16 +1645,17 @@
             "跟著節奏對準畫面中的木魚敲下去",
             "敲中就功德 +1！",
           ],
-          art: "",
+          art: "img/muyu.svg",
           artScale: 2,
-          artOpen: "",
-          artOpenScale: 1,
+          artOpen: "img/muyu.svg",
+          artOpenScale: 2,
           anim: "",
           animScale: 1,
           game: "",
         },
         {
           id: "candle",
+          view: true,
           cat: "breath",
           color: "peach",
           name: "不費吹燭之力",
@@ -1662,12 +1674,13 @@
           artScale: 2,
           artOpen: "img/candleThumb.svg",
           artOpenScale: 2,
-          anim: "",
+          anim: "img/candleAnim.gif",
           animScale: 1,
           game: "",
         },
         {
           id: "lotus",
+          view: true,
           cat: "breath",
           color: "pink",
           name: "拈花吹草",
@@ -1824,6 +1837,8 @@
         } catch (e) {}
       };
       const has = (id) => !!rec[id],
+        /* 能不能點開看：卡片 view: true 就一律可以，否則要收集過 */
+        canView = (c) => c.view === true || has(c.id),
         sessions = () =>
           Object.values(rec).reduce((s, r) => s + (r.count || 0), 0),
         got = () => CARDS.filter((c) => has(c.id)).length;
@@ -2239,7 +2254,7 @@
         $("count").innerHTML =
           `${pad(L.filter((c) => has(c.id)).length)} <small>/ ${pad(L.length)}</small>`;
         $("row").innerHTML = L.map((c, k) => {
-          const on = has(c.id);
+          const on = canView(c);
           return `<div class="sp ${on ? "" : "lock"}" data-id="${c.id}" data-k="${k}" style="--c:${on ? c.c : "#888"};--y:${Y[k % 5]}px;--k:${k}">
       <div class="art">${on ? `<i class="glow" style="${glowVar(c.c)}"></i><div class="ripples"><i></i><i></i></div>` : ""}${on && c.id === nw ? `<span class="new">NEW</span>` : ""}
         <div class="fl">${c.art ? media(c.art, "", c.artScale || 1) : leaf(on ? PLACEHOLDER(c.color) : PLACEHOLDER_LOCKED, c.no)}</div>${on && !c.art ? `<div class="art-note">${esc(TEXT.artNote)}</div>` : ""}</div>
@@ -2405,7 +2420,7 @@
           .map((s, i) => `<li><span class="i">${i + 1}</span>${esc(s)}</li>`)
           .join("");
         $("under").innerHTML =
-          `<span>${esc(TEXT.parts)}<em>${esc(c.parts)}</em></span>${c.keys ? `<span>${esc(TEXT.dose)}<em>${esc(c.keys)}</em></span>` : ""}<span>${esc(TEXT.done)}<span class="i">${rec[c.id].count}</span>${esc(TEXT.times)}</span>`;
+          `<span>${esc(TEXT.parts)}<em>${esc(c.parts)}</em></span>${c.keys ? `<span>${esc(TEXT.dose)}<em>${esc(c.keys)}</em></span>` : ""}<span>${esc(TEXT.done)}<span class="i">${rec[c.id] ? rec[c.id].count : 0}</span>${esc(TEXT.times)}</span>`;
         setFlip(false);
         $("modal").classList.add("on");
         clearTimeout(window.__peek);

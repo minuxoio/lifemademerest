@@ -38,13 +38,13 @@ const MAC=['#C9B8F0','#BDE3B4','#F7C4AE','#B6D4F2','#F2E2A0','#F2BCD2'];   // �
    同一種鳥每一幀的畫布一樣大、眼睛在同一個位置，換幀時頭不會跳。
    eye：眼睛在圖片裡的位置；foot：停好時身體碰到樹枝的位置                */
 const SPECIES={
-  bird1:{eye:[108.9,157.3],foot:[199,344]},
-  bird2:{eye:[95.4,149.9],foot:[250,340]},
-  bird3:{eye:[93.2,135.2],foot:[239,328]},
+  bird1:{eye:[87.3,135.7],foot:[157.9,325.8]},
+  bird2:{eye:[73.8,128.3],foot:[153.7,318.6]},
+  bird3:{eye:[71.6,113.6],foot:[141.4,305.1]},
 };
 const FLAP_N=12, FOLD_N=7, DOWN_I=6;   // DOWN_I：翅膀往下的那一幀（滑翔、開始收翅膀都從這裡）
 const pad=n=>String(n).padStart(2,'0');
-const ASSET_NAMES=['branchLeft','branchMid','branchTrunk','branchTop','leafGinkgo_01','leafGinkgo_02','leafOval_01','leafOval_02'];
+const ASSET_NAMES=['branchBg','branchLeft','branchMid','branchTrunk','branchTop','leafGinkgo_01','leafGinkgo_02','leafOval_01','leafOval_02'];
 for(const sp in SPECIES){for(let k=0;k<FLAP_N;k++)ASSET_NAMES.push(sp+'Flap_'+pad(k+1));for(let k=1;k<=FOLD_N;k++)ASSET_NAMES.push(sp+'Fold_'+pad(k))}
 const IMG={};let loaded=0;const total=ASSET_NAMES.length;
 for(const k of ASSET_NAMES){const im=new Image();im.onload=()=>{loaded++;if(loaded===total)onAssets()};
@@ -53,28 +53,14 @@ for(const k of ASSET_NAMES){const im=new Image();im.onload=()=>{loaded++;if(load
 /* ---------------- 樹枝擺放（設計稿座標 1920×1080） ----------------
    side：貼齊畫面左邊(L)或右邊(R)，畫面比例不同時樹枝會跟著邊緣走
    perch：這根樹枝上可以停的位置（圖片內的座標）                      */
-const BRANCHES=[
-  {img:'branchTop',  x:-90,  y:-30, s:.78, flip:true,  side:'L', perch:[[180,193]]},                   // 左上（右上那根翻過來）
-  {img:'branchLeft', x:0,    y:364, s:1,   flip:false, side:'L', perch:[[400,198],[620,212]]},         // 左中
-  {img:'branchTop',  x:1115, y:0,   s:1,   flip:false, side:'R', perch:[[180,193]]},                   // 右上
-  {img:'branchMid',  x:804,  y:369, s:1,   flip:false, side:'R', perch:[[240,431],[850,178],[530,386]]}, // 中下、右
-  {img:'branchTrunk',x:1278, y:395, s:1,   flip:false, side:'R', perch:[]},                            // 右下樹幹
+const BRANCHES=[   // 依照「樹枝 (1).svg」切出來的四段，x、y 就是在原稿 1920×1080 裡的位置
+  {img:'branchTrunk', x:1328, y:441, s:1, flip:false, side:'R', perch:[]},                                  // 右下樹幹（畫在最底下）
+  {img:'branchTop',   x:1115, y:0,   s:1, flip:false, side:'R', perch:[[335,159]],            piv:[785,10]},  // 右上
+  {img:'branchLeft',  x:0,    y:384, s:1, flip:false, side:'L', perch:[[330,167]],            piv:[0,86]},    // 左邊
+  {img:'branchMid',   x:858,  y:480, s:1, flip:false, side:'R', perch:[[212,364],[487,317],[722,170]], piv:[742,455]}, // 右下橫枝（長在樹幹上）
 ];
-// 背景：同一批樹枝重複、縮小、變暗、模糊，排出遠近層次
-//        [圖, x, y（畫面比例）, 大小, 翻轉, 模糊(px), 透明度]
-const BG_FAR=[
-  ['branchTrunk',-.14,.10,1.3,true,12,.09],
-  ['branchMid',   .26,-.12,.9,true,9,.12],
-  ['branchTop',  -.06,.42,.8,false,9,.11],
-  ['branchTop',   .60,.26,.7,true,8,.11],
-  ['branchLeft',  .52,.64,.9,true,9,.11],
-  ['branchMid',   .70,-.20,.7,false,10,.09],
-];
-const BG_MID=[
-  ['branchLeft',  .60,.40,.72,true,3.5,.24],
-  ['branchMid',  -.14,.64,.68,false,3,.22],
-  ['branchTop',   .27,.02,.62,true,3,.2],
-];
+// 背景：原稿裡模糊的遠景樹枝，整張鋪滿畫面（branchBg）
+const BG_ALPHA=1;
 
 /* ---------------- 畫面 ---------------- */
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
@@ -96,7 +82,8 @@ function layout(){
     }
     // 每根樹枝一張染色用的畫布
     b.bA=0;b.bT=-9;b.ph=Math.random()*9;
-    b.px=b.side==='L'?b.sx:b.sx+b.sw; b.py=b.sy+b.sh*.35;   // 樹枝晃動的支點（貼著畫面邊緣那一端）
+    // 樹枝晃動的支點：長出來的那一端（piv），沒有寫就用貼著畫面邊緣那一端
+    if(b.piv){b.px=b.sx+b.piv[0]*b.s*S;b.py=b.sy+b.piv[1]*b.s*S}else{b.px=b.side==='L'?b.sx:b.sx+b.sw;b.py=b.sy+b.sh*.35}
     b.stC=b.stC||document.createElement('canvas');b.stC.width=Math.ceil(w*DPR);b.stC.height=Math.ceil(h*DPR);b.stX=b.stC.getContext('2d');
   }
   buildBg();
@@ -110,10 +97,8 @@ function buildBg(){
   bgC.width=cv.width;bgC.height=cv.height;bg.setTransform(DPR,0,0,DPR,0,0);
   const gr=bg.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#17171a');gr.addColorStop(1,'#0f0f11');
   bg.fillStyle=gr;bg.fillRect(0,0,W,H);
-  for(const layer of[BG_FAR,BG_MID])for(const [k,x,y,sc,fl,bl,al] of layer){
-    const im=IMG[k],w=im.width*sc*S,h=im.height*sc*S;
-    bg.save();bg.filter=`blur(${bl*S}px)`;bg.globalAlpha=al;bg.translate(x*W+(fl?w:0),y*H);bg.scale(fl?-1:1,1);bg.drawImage(im,0,0,w,h);bg.restore();
-  }
+  const im=IMG.branchBg,sb=Math.max(W/1920,H/1080);      // 鋪滿畫面
+  bg.globalAlpha=BG_ALPHA;bg.drawImage(im,(W-1920*sb)/2,(H-1080*sb)/2,1920*sb,1080*sb);bg.globalAlpha=1;
 }
 
 /* ---------------- 底片顆粒 ---------------- */
@@ -292,12 +277,12 @@ const PASS=[
   [[.1,1.1],[.08,.5],[.25,.09],[.5,.05],[.75,.09],[.92,.5],[.9,1.1]],  // 從左下沿著左邊往上、橫過頂端、沿右邊往下
 ];
 // 2 停枝：每隻從不同邊緣飛進來，先飛到對角的遠處繞一下，再從外側降落到樹枝上
-// 停靠點編號：0 左上、1 左中、2 左中尾端、3 右上、4 中下、5 右、6 中下偏右
+// 停靠點編號：0 右上、1 左邊、2 右下橫枝中段、3 右下橫枝靠樹幹、4 右下橫枝往上的小枝
 const PERCH_PLAN=[   // [停靠點編號, 路線（畫面比例）]
-  [0,[[1.08,.62],[.78,.86],[.42,.6],[.3,.3]]],          // 從右邊進來 → 停左上
-  [5,[[-.08,1.05],[.18,.7],[.42,.18],[.66,.12]]],       // 從左下進來 → 停右邊
-  [4,[[.3,-.1],[.12,.35],[.4,.62],[.75,.5]]],           // 從上面進來 → 停中下
-  [3,[[-.08,.78],[.32,.92],[.62,.58],[.48,.42]]],       // 從左邊進來 → 停右上
+  [1,[[1.08,.3],[.72,.12],[.4,.38],[.16,.8]]],          // 從右邊進來 → 停左邊
+  [0,[[-.08,1.05],[.25,.75],[.5,.32],[.82,.42]]],       // 從左下進來 → 停右上
+  [2,[[.35,-.1],[.14,.36],[.42,.56],[.86,.6]]],         // 從上面進來 → 停右下橫枝
+  [3,[[-.08,.4],[.3,.18],[.6,.38],[.96,.52]]],          // 從左邊進來 → 停右下橫枝靠樹幹
 ];
 function perchRoute(b,plan){
   const p=perches[plan[0]%perches.length];p.taken=true;b.perch=p;
