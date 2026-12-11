@@ -39,7 +39,8 @@
   /* ======================================== */
 
   let O, cvs, ctx, base, spark, fx, f, W, H, waves = [], mouse = null, ms = 0, raf, acc = [201, 184, 240];
-  const now = () => performance.now() / 1000;
+  let pausedAt, pausedDuration = 0, resumeFrame = false, resizePending = false;
+  const now = () => ((pausedAt ?? performance.now()) - pausedDuration) / 1000;
   const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 
@@ -64,7 +65,7 @@
 
   const A = a => `rgba(${acc[0]},${acc[1]},${acc[2]},${a})`;
   function wave(x, y, s = 1) {
-    if (!cvs || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!cvs || pausedAt !== undefined || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     waves.push({ x, y, s, t0: now() }); if (waves.length > 6) waves.shift();
   }
 
@@ -93,10 +94,17 @@
     ctx.drawImage(fx, 0, 0);
   }
 
-  const onMove = e => { mouse = { x: e.clientX, y: e.clientY }; };
+  const onMove = e => { if (pausedAt === undefined) mouse = { x: e.clientX, y: e.clientY }; };
   const onLeave = () => { mouse = null; };
   const onDown = e => { if (O.clickWave) wave(e.clientX, e.clientY, 1); };
-  let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(build, 200); };
+  let rt;
+  const onResize = () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      if (pausedAt !== undefined) resizePending = true;
+      else build();
+    }, 200);
+  };
 
   function init(opts = {}) {
     destroy();
@@ -114,16 +122,45 @@
   }
   function destroy() {
     if (!cvs) return;
-    cancelAnimationFrame(raf); cvs.remove(); cvs = null;
+    stop();
+    clearTimeout(rt);
+    pausedAt = undefined; pausedDuration = 0;
+    resumeFrame = resizePending = false;
+    waves = []; mouse = null; ms = 0;
+    cvs.remove(); cvs = null;
     removeEventListener('pointermove', onMove); document.removeEventListener('pointerleave', onLeave);
     removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
   }
   /* ↓ 新增（開始/結束畫面用）：遊戲進行中暫停繪製，省效能給鏡頭偵測 */
-  function stop() { cancelAnimationFrame(raf); raf = 0; }
-  function start() { if (cvs && !raf) frame(); }
+  function stop() { cancelAnimationFrame(raf); raf = 0; resumeFrame = false; }
+  function start() {
+    if (!cvs) return;
+    if (pausedAt !== undefined) resumeFrame = true;
+    else if (!raf) frame();
+  }
+
+  // 凍結當前畫格與漣漪時間，關閉視窗後恢復原本的繪製狀態。
+  function setPaused(paused) {
+    if (!cvs || paused === (pausedAt !== undefined)) return;
+    if (paused) {
+      const wasDrawing = !!raf;
+      stop();
+      resumeFrame = wasDrawing;
+      pausedAt = performance.now();
+      return;
+    }
+    pausedDuration += performance.now() - pausedAt;
+    pausedAt = undefined;
+    if (resumeFrame) {
+      if (resizePending) build();
+      resizePending = false;
+      resumeFrame = false;
+      start();
+    }
+  }
   function set(opts) { Object.assign(O, opts); if (opts.accent) acc = hexRGB(opts.accent); if (opts.ink || opts.density) build(); }
 
-  window.GrainRipple = { init, wave, destroy, set, stop, start };
+  window.GrainRipple = { init, wave, destroy, set, stop, start, setPaused };
   // 自動啟動；如果之後有呼叫 GrainRipple.init({...}) 會用新設定重來
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (!cvs) init(); });
   else init();

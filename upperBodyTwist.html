@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-Hant" class="gameTemplate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>林中小徑</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/upperBodyTwist.css" />
+    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/upperBodyTwistFrame.css" />
+    <style>
+      #xf-game { font-family: var(--body); }
+      #xf-game header .brand, .xf-ready #end { display: none !important; }
+      #xf-game header { justify-content: center; padding-top: calc(56 * var(--u)); }
+      #xf-game header .right { align-items: center; }
+      .xf-ready #intro .eyebrow, .xf-ready #intro h1, .xf-ready #intro .card > p { display: none; }
+      #xf-game::after { display: none; }
+    </style>
+  </head>
+  <body data-dialog-breath-cursor data-dialog-freeze-frame>
+    <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader">
+      <div class="gameLogo">生活逼我修行</div>
+      <div class="gameActions">
+        <button
+          id="pauseToggle"
+          class="pillControl"
+          type="button"
+          aria-label="暫停修行"
+          aria-pressed="false"
+          aria-haspopup="dialog"
+        >
+          <span class="controlTitle" aria-hidden="true">
+            <span class="pauseLabel">暫停</span
+            ><span class="resumeLabel">繼續</span>
+          </span>
+          <span class="controlIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <g class="pauseGlyph">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </g>
+              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+            </svg>
+          </span>
+        </button>
+        <button
+          id="menuToggle"
+          class="settingsTrigger"
+          type="button"
+          aria-label="設定"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+        >
+          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+              transform="translate(0 -1)"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="gameMain" aria-label="遊戲進度">
+      <!-- 底部進度列：左側為這一段剩下的秒數，右側為累積完成次數。 -->
+      <div class="gameHud">
+        <span id="seconds" aria-label="剩餘秒數">00:40</span>
+        <progress
+          id="progress"
+          value="0"
+          max="40"
+          aria-label="本次進度"
+        ></progress>
+        <span id="repetitions" data-goal="5" aria-label="累積完成次數"
+          >0/5</span
+        >
+      </div>
+    </main>
+
+    <!-- 共用 JS 負責暫停與設定視窗的開關與音量。 -->
+    <dialog
+      id="pause-modal"
+      class="pauseModal pauseModalPause"
+      aria-labelledby="pause-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="pause-modal-title">暫停</h2>
+      <form method="dialog" class="pauseModalActions">
+        <button class="pauseModalAction" type="submit" value="restart">
+          重新開始
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 20a8 8 0 1 1 8-8m-4-3 4 4 3-4"
+            />
+          </svg>
+        </button>
+        <button
+          class="pauseModalAction pauseModalResume"
+          type="submit"
+          value="resume"
+          autofocus
+        >
+          繼續休行
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z" />
+          </svg>
+        </button>
+      </form>
+    </dialog>
+
+    <dialog
+      id="settings-modal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settings-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
+            />
+          </svg>
+          <span>音樂</span>
+          <input type="range" name="music" min="0" max="100" step="1" />
+        </label>
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
+            />
+          </svg>
+          <span>音效</span>
+          <input type="range" name="effects" min="0" max="100" step="1" />
+        </label>
+      </div>
+    </dialog>
+    <!-- ===== 共同規範 gameLayout 結束 ===== -->
+
+    <div id="xf-game">
+      <canvas id="stage"></canvas>
+
+      <header>
+        <div class="brand"><b>林中小徑</b><small>休行 · 上半身轉體</small></div>
+        <div class="right">
+          <div id="dots" aria-label="進度"></div>
+          <div id="track"><i></i><span>偵測中</span></div>
+        </div>
+      </header>
+
+      <div id="cuebox" aria-live="polite">
+        <div id="cue"></div>
+        <div id="sub"></div>
+      </div>
+      <div id="debug-panel" hidden></div>
+
+      <div class="overlay" id="intro">
+        <div class="card">
+          <div class="eyebrow">休行 · 上半身轉體</div>
+          <h1>閃身步</h1>
+          <p>
+            沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。
+          </p>
+          <div class="status" id="status">
+            <i></i><span id="statusText">開啟鏡頭中…</span>
+          </div>
+          <div class="err" id="err" hidden></div>
+          <button class="btn" id="retry" type="button" hidden>再試一次</button>
+        </div>
+      </div>
+
+      <div class="overlay clear" id="end" hidden>
+        <div class="card small">
+          <div class="eyebrow">走到森林深處</div>
+          <div class="score" id="endScore">0<small> / 8</small></div>
+          <div class="badge" id="endBadge"></div>
+          <p id="endLine"></p>
+          <button class="btn" id="again" type="button">再走一次</button>
+        </div>
+      </div>
+
+      <video id="video" playsinline muted hidden></video>
+    </div>
+
+    <!-- 共同規範：漣 ripple 背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
+    <script src="js/grainRipple.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/gameLayout.js"></script>
+    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/upperBodyTwist.js"></script>
+    <script>
+      XiuxingFrame.init({
+        game: "twist",
+        onStart: startCamera,
+        onPause: pauseGame,
+        onResume: resumeGame,
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-Hant" class="gameTemplate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>摸耳狀元｜生活逼我修行</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/earPulling.css" />
+  </head>
+  <body class="earPullingPage" data-dialog-freeze-frame>
+  <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
+  <header class="gameHeader">
+      <div class="gameLogo">生活逼我修行</div>
+      <div class="gameActions">
+        <button
+          id="pauseToggle"
+          disabled
+          class="pillControl"
+          type="button"
+          aria-label="暫停修行"
+          aria-pressed="false"
+          aria-haspopup="dialog"
+        >
+          <span class="controlTitle" aria-hidden="true">
+            <span class="pauseLabel">暫停</span
+            ><span class="resumeLabel">繼續</span>
+          </span>
+          <span class="controlIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <g class="pauseGlyph">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </g>
+              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+            </svg>
+          </span>
+        </button>
+        <button
+          id="menuToggle"
+          class="settingsTrigger"
+          type="button"
+          aria-label="設定"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+        >
+          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+              transform="translate(0 -1)"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="gameMain" aria-label="遊戲進度">
+      <div class="gameHud">
+        <span id="seconds">00:40</span>
+        <progress id="progress" max="40" value="0" aria-label="挑戰時間進度"></progress>
+      </div>
+    </main>
+
+    <!-- 暫停與設定由共用 Game Layout 管理。 -->
+    <dialog
+      id="pause-modal"
+      class="pauseModal pauseModalPause"
+      aria-labelledby="pause-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="pause-modal-title">暫停</h2>
+      <form method="dialog" class="pauseModalActions">
+        <button class="pauseModalAction" type="submit" value="restart">
+          重新開始
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 20a8 8 0 1 1 8-8m-4-3 4 4 3-4"
+            />
+          </svg>
+        </button>
+        <button
+          class="pauseModalAction pauseModalResume"
+          type="submit"
+          value="resume"
+          autofocus
+        >
+          繼續休行
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z" />
+          </svg>
+        </button>
+      </form>
+    </dialog>
+
+    <dialog
+      id="settings-modal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settings-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
+            />
+          </svg>
+          <span>音樂</span>
+          <input type="range" name="music" min="0" max="100" step="1" />
+        </label>
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
+            />
+          </svg>
+          <span>音效</span>
+          <input type="range" name="effects" min="0" max="100" step="1" />
+        </label>
+      </div>
+    </dialog>
+
+    <!-- 1.1：白色 3 → 2 → 1 與同時填滿的長條進度。 -->
+    <section id="countdown" class="practiceCountdown" aria-label="修行倒數" hidden>
+      <div class="practiceCountdownInner gameHud">
+        <strong class="practiceCountdownNumber" id="count" role="status">3</strong>
+        <progress class="practiceCountdownProgress" id="count-progress" max="3" value="0" aria-label="倒數進度"></progress>
+      </div>
+    </section>
+
+    <!-- 1.2：主指示置中，插畫使用透明尺寸框，計時與關卡進度置於底部。 -->
+    <div id="xf-game">
+      <section id="game" class="ear-game practiceStage" aria-labelledby="instruction" hidden>
+        <div class="game-heading">
+          <h2 class="practiceHeading" id="instruction">雙手放到耳邊</h2>
+          <p class="practiceHint" id="hint"></p>
+        </div>
+        <div class="ear-score" role="status" aria-label="成功拉耳次數">
+          <strong id="round">0</strong><small>/20</small>
+        </div>
+        <div class="ear-game-art">
+          <!-- 三張圖共用畫布位置，預先載入以避免轉身時閃爍。 -->
+          <div class="ear-monkey" role="img" aria-label="猴猴">
+            <svg class="ear-extension" data-pose="01" viewBox="0 0 1116.35 1014" aria-hidden="true">
+              <image href="./img/earPulling/monkey_01.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 365.5px"/>
+            </svg>
+            <img data-pose="01" src="./img/earPulling/monkey_01.svg#ear-body" alt="">
+            <svg class="ear-extension pose-inactive" data-pose="02" viewBox="0 0 1116.35 1014" aria-hidden="true">
+              <image href="./img/earPulling/monkey_02.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 335.5px"/>
+            </svg>
+            <img data-pose="02" src="./img/earPulling/monkey_02.svg#ear-body" alt="" class="pose-inactive">
+            <svg class="ear-extension pose-inactive" data-pose="03" viewBox="0 0 1116.35 1014" aria-hidden="true">
+              <image href="./img/earPulling/monkey_03.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 337px"/>
+            </svg>
+            <img data-pose="03" src="./img/earPulling/monkey_03.svg#ear-body" alt="" class="pose-inactive">
+            <svg class="ear-extension pose-inactive" data-pose="04" viewBox="0 0 1116.35 1014" aria-hidden="true">
+              <image href="./img/earPulling/monkey_04.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 334.5px"/>
+            </svg>
+            <img data-pose="04" src="./img/earPulling/monkey_04.svg#ear-body" alt="" class="pose-inactive">
+            <!-- 火焰與猴猴使用同一個 viewBox，縮放時保持對準雙眼。 -->
+            <svg class="ear-eye-fire" viewBox="0 0 1116.35 1014" aria-hidden="true">
+              <image href="./img/earPulling/fire.svg" x="494.5" y="307" width="54" height="84"/>
+              <image href="./img/earPulling/fire.svg" x="631" y="307" width="54" height="84"/>
+              <path class="ear-anger-lines" d="M355 300l-37-22m22 65l-46-6m515-37l37-22m-23 65l46-6"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+    </div>
+    <audio id="ear-pull-sound" preload="auto" src="./assets/audio/earPulling_bubble.mp3"></audio>
+    <video id="camera" class="ear-camera" autoplay muted playsinline aria-hidden="true"></video>
+
+    <section class="xf-end" id="result">
+      <h2 class="xf-end-title" id="resultTitle"></h2>
+      <p class="xf-end-line" id="resultMessage"></p>
+      <div class="xf-end-btns">
+        <button id="retry" class="xf-btn" type="button">重新開始</button>
+      </div>
+    </section>
+
+    <script src="js/grainRipple.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/gameLayout.js"></script>
+    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/earPulling.js"></script>
+  </body>
+</html>

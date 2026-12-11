@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>休行｜開始／結束畫面 demo</title>
+<!-- ① 載入樣式 -->
+<link rel="stylesheet" href="css/xiuxingFrame.css">
+<link rel="stylesheet" href="css/xiuxingFrameDemo.css">
+</head>
+<body>
+
+<!-- ② 你的遊戲內容放在 #xf-game 裡（沒放也可以，程式會自動把頁面內容包進去） -->
+<div id="xf-game">
+  <div id="fake">
+    <canvas id="c"></canvas>
+    <button id="pass">（測試用）模擬過關</button>
+  </div>
+</div>
+
+<div id="pick">測試其他遊戲：
+  <a href="?game=candle">吹蠟燭</a><a href="?game=neck">夾脖子</a><a href="?game=ear">捏耳朵</a>
+  <a href="?game=cat">招財喵</a><a href="?game=face">點穴</a><a href="?game=muyu">敲木魚</a>
+  <a href="?game=lotus">拈花</a><br>
+  文案待定：<a href="?game=qigong">練5功</a><a href="?game=eye">眉來眼去</a><a href="?game=beads">盤珠格格</a>
+  <a href="?game=twist">閃身步</a><a href="?game=shrug">不要碰我肩膀</a>
+</div>
+
+<!-- ③ 載入程式（grainRipple.js 要在 xiuxingFrame.js 前面） -->
+<script src="js/grainRipple.js"></script>
+<script src="js/xiuxingFrame.js"></script>
+
+<!-- ④ 你的遊戲程式 -->
+<script src="js/xiuxingFrameDemo.js"></script>
+</body>
+</html>

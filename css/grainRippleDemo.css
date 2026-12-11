@@ -1,0 +1,2 @@
+body{margin:0;height:100vh;background:#0a0a0b;color:#f4f3f0;font-family:'Noto Sans TC',sans-serif;display:grid;place-items:center}
+main{position:relative;z-index:1;text-align:center;letter-spacing:.1em} button{margin-top:20px;padding:10px 20px;border-radius:20px;border:1px solid #555;background:none;color:inherit;cursor:pointer}
