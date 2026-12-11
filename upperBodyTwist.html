@@ -1,19 +1,24 @@
 <!doctype html>
 <html lang="zh-Hant" class="gameTemplate">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>林中小徑</title>
-<!-- 字體：全組統一宙黑體（本機檔案，在 assets/fonts） -->
-<link rel="stylesheet" href="css/zevheitc_n.css">
-<link rel="stylesheet" href="css/upperBodyTwist.css">
-<!-- 休行 開始／結束畫面（共用） -->
-<!-- 共同規範：遊戲中介面 -->
-<link rel="stylesheet" href="css/gameLayout.css" />
-<link rel="stylesheet" href="css/xiuxingFrame.css">
-<link rel="stylesheet" href="css/upperBodyTwistFrame.css">
-</head>
-<body data-dialog-freeze-frame>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>林中小徑</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/upperBodyTwist.css" />
+    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/upperBodyTwistFrame.css" />
+    <style>
+      #xf-game { font-family: var(--body); }
+      #xf-game header .brand, .xf-ready #end { display: none !important; }
+      #xf-game header { justify-content: center; padding-top: calc(56 * var(--u)); }
+      #xf-game header .right { align-items: center; }
+      .xf-ready #intro .eyebrow, .xf-ready #intro h1, .xf-ready #intro .card > p { display: none; }
+      #xf-game::after { display: none; }
+    </style>
+  </head>
+  <body data-dialog-breath-cursor data-dialog-freeze-frame>
     <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
     <header class="gameHeader">
       <div class="gameLogo">生活逼我修行</div>
@@ -142,50 +147,64 @@
     </dialog>
     <!-- ===== 共同規範 gameLayout 結束 ===== -->
 
-<div id="xf-game">
-<canvas id="stage"></canvas>
+    <div id="xf-game">
+      <canvas id="stage"></canvas>
 
-<header>
-  <div class="brand"><b>林中小徑</b><small>休行 · 上半身轉體</small></div>
-  <div class="right">
-    <div id="dots" aria-label="進度"></div>
-    <div id="track"><i></i><span>偵測中</span></div>
-  </div>
-</header>
+      <header>
+        <div class="brand"><b>林中小徑</b><small>休行 · 上半身轉體</small></div>
+        <div class="right">
+          <div id="dots" aria-label="進度"></div>
+          <div id="track"><i></i><span>偵測中</span></div>
+        </div>
+      </header>
 
-<div id="cuebox" aria-live="polite"><div id="cue"></div><div id="sub"></div></div>
-<div id="debug-panel" hidden></div>
+      <div id="cuebox" aria-live="polite">
+        <div id="cue"></div>
+        <div id="sub"></div>
+      </div>
+      <div id="debug-panel" hidden></div>
 
-<div class="overlay" id="intro">
-  <div class="card">
-    <div class="eyebrow">休行 · 上半身轉體</div>
-    <h1>林中小徑</h1>
-    <p>沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。</p>
-    <div class="status" id="status"><i></i><span id="statusText">開啟鏡頭中…</span></div>
-    <div class="err" id="err" hidden></div>
-    <button class="btn" id="retry" type="button" hidden>再試一次</button>
-  </div>
-</div>
+      <div class="overlay" id="intro">
+        <div class="card">
+          <div class="eyebrow">休行 · 上半身轉體</div>
+          <h1>閃身步</h1>
+          <p>
+            沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。
+          </p>
+          <div class="status" id="status">
+            <i></i><span id="statusText">開啟鏡頭中…</span>
+          </div>
+          <div class="err" id="err" hidden></div>
+          <button class="btn" id="retry" type="button" hidden>再試一次</button>
+        </div>
+      </div>
 
-<div class="overlay clear" id="end" hidden>
-  <div class="card small">
-    <div class="eyebrow">走到森林深處</div>
-    <div class="score" id="endScore">0<small> / 8</small></div>
-    <div class="badge" id="endBadge"></div>
-    <p id="endLine"></p>
-    <button class="btn" id="again" type="button">再走一次</button>
-  </div>
-</div>
+      <div class="overlay clear" id="end" hidden>
+        <div class="card small">
+          <div class="eyebrow">走到森林深處</div>
+          <div class="score" id="endScore">0<small> / 8</small></div>
+          <div class="badge" id="endBadge"></div>
+          <p id="endLine"></p>
+          <button class="btn" id="again" type="button">再走一次</button>
+        </div>
+      </div>
 
-<video id="video" playsinline muted hidden></video>
-</div>
+      <video id="video" playsinline muted hidden></video>
+    </div>
 
-<!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
-<script src="js/grainRipple.js"></script>
-<script src="js/breathCursor.js"></script>
-<script src="js/gameLayout.js"></script>
-<script src="js/xiuxingFrame.js"></script>
-<script src="js/upperBodyTwist.js"></script>
-<script src="js/upperBodyTwistInit.js"></script>
-</body>
+    <!-- 共同規範：漣 ripple 背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
+    <script src="js/grainRipple.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/gameLayout.js"></script>
+    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/upperBodyTwist.js"></script>
+    <script>
+      XiuxingFrame.init({
+        game: "twist",
+        onStart: startCamera,
+        onPause: pauseGame,
+        onResume: resumeGame,
+      });
+    </script>
+  </body>
 </html>

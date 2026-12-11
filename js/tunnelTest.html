@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隧道前進測試</title>
+<style>
+  html,body{height:100%;margin:0;background:#050505;color:#F2F0EB;font-family:"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #panel{position:fixed;left:16px;bottom:16px;z-index:2;background:rgba(15,15,15,.78);border:1px solid rgba(242,240,235,.2);
+    border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.9;min-width:290px;backdrop-filter:blur(6px)}
+  #panel label{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #panel input[type=range]{width:150px}
+  #panel button{font:inherit;color:inherit;background:rgba(242,240,235,.1);border:1px solid rgba(242,240,235,.3);border-radius:8px;padding:2px 10px;cursor:pointer}
+  #panel .row{display:flex;gap:6px;margin-bottom:4px}
+  #panel .hint{opacity:.55;font-size:12px}
+  #hide{position:fixed;right:16px;bottom:16px;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="panel">
+  <div class="row">
+    <button id="play">暫停</button>
+    <button id="restart">從頭</button>
+    <button id="modeBtn">模式：一趟</button>
+  </div>
+  <label>進度 <input id="prog" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <label>一趟幾秒 <input id="dur" type="range" min="10" max="180" step="1" value="60"><span id="durV">60</span></label>
+  <label>前面幾段 <input id="segs" type="range" min="2" max="8" step="1" value="5"><span id="segsV">5</span></label>
+  <label>藤蔓 <input id="vines" type="checkbox" checked></label>
+  <label>猴子背影 <input id="monkey" type="checkbox" checked></label>
+  <label>標出接縫 <input id="debug" type="checkbox"></label>
+  <div class="hint">空白鍵：暫停／繼續　H：隱藏面板</div>
+</div>
+<script>
+// =====================================================
+// 隧道前進測試：同一張隧道圖疊好幾段（巢狀），一起慢慢放大
+// 最裡面是原圖（縮得很小），前面幾段是挖了洞的樹叢版；
+// 每段放大到洞比畫面還大就拿掉，原圖最後放大到滿版＝走到盡頭。
+// =====================================================
+const TUN2 = {
+  layer: "assets/tunnel2/layer.webp", // 挖洞的樹叢版（tools/make_tunnel_layers.py 產生）
+  vines: "assets/tunnel2/vines.webp", // 藤蔓、樹枝（透明底）
+  end: "assets/tunnel2/end.webp", // 原圖：最裡面那段
+  back: "assets/back.svg", // 猴子背影（只是放上來看比例）
+  vp: [992, 670], // 隧道盡頭在 1920×1080 圖上的位置（每段都繞這點放大）
+  vpY: 0.46, // 隧道盡頭放在畫面高度的哪裡（原圖在 0.62，會被猴子的頭擋住，所以整張往上移、放大一點）
+  k: 0.45, // 後一段是前一段的幾倍大（要配合 make_tunnel_layers.py 的洞）
+  sMax: 5, // 一段放大到幾倍就拿掉（洞已經比畫面大，看不到它了）
+  sMin: 0.004, // 小於這個就不畫（只剩一個點）
+};
+
+const cv = document.getElementById("cv"),
+  ctx = cv.getContext("2d");
+let W, H, C, OX, OY;
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  W = innerWidth;
+  H = innerHeight;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 隧道盡頭放在畫面正中間、高度 vpY 的地方，圖要放大到四邊都還蓋得住
+  const [vx, vy] = TUN2.vp,
+    py = H * TUN2.vpY;
+  C = Math.max(W / 2 / vx, W / 2 / (1920 - vx), py / vy, (H - py) / (1080 - vy));
+  OX = W / 2 - vx * C;
+  OY = py - vy * C;
+}
+addEventListener("resize", resize);
+resize();
+
+// 讀圖，順便做幾張縮小版（畫很小的時候用小張的，不會閃爍、也比較快）
+function loadMip(src) {
+  const o = { levels: null };
+  const im = new Image();
+  im.onload = () => {
+    const lv = [im];
+    let w = im.naturalWidth, h = im.naturalHeight, prev = im;
+    while (w > 300) {
+      w = Math.round(w / 2);
+      h = Math.round(h / 2);
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      g.drawImage(prev, 0, 0, w, h);
+      lv.push(c);
+      prev = c;
+    }
+    o.levels = lv;
+  };
+  im.src = src;
+  return o;
+}
+const IMG = { layer: loadMip(TUN2.layer), vines: loadMip(TUN2.vines), end: loadMip(TUN2.end), back: new Image() };
+IMG.back.src = TUN2.back;
+
+// 把一段（縮放 s，繞 vp）畫上去；只取畫面看得到的那一塊來畫
+function drawSeg(mip, s, flip) {
+  if (!mip.levels) return;
+  const [vx, vy] = TUN2.vp;
+  // 這一段在畫面上的位置
+  const dw = 1920 * s * C,
+    dh = 1080 * s * C,
+    sx0 = OX + (vx - vx * s) * C,
+    sy0 = OY + (vy - vy * s) * C;
+  // 挑一張夠大的縮小版
+  let src = mip.levels[0];
+  for (const l of mip.levels) if (l.width >= dw * 1.5) src = l;
+  const iw = src.width, ih = src.height;
+  // 和畫面相交的部分
+  const x0 = Math.max(0, sx0), y0 = Math.max(0, sy0),
+    x1 = Math.min(W, sx0 + dw), y1 = Math.min(H, sy0 + dh);
+  if (x1 <= x0 || y1 <= y0) return;
+  ctx.save();
+  if (flip) {
+    // 左右翻：繞這一段自己的 vp 翻
+    const cx = OX + vx * C;
+    ctx.translate(cx * 2, 0);
+    ctx.scale(-1, 1);
+  }
+  const u0 = ((x0 - sx0) / dw) * iw, v0 = ((y0 - sy0) / dh) * ih,
+    u1 = ((x1 - sx0) / dw) * iw, v1 = ((y1 - sy0) / dh) * ih;
+  if (flip) ctx.drawImage(src, sx0, sy0, dw, dh); // 翻過來就畫整張（簡單就好）
+  else ctx.drawImage(src, u0, v0, u1 - u0, v1 - v0, x0, y0, x1 - x0, y1 - y0);
+  ctx.restore();
+}
+const smooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// 每段固定一個亂數：藤蔓要不要翻、要不要出現
+const hash = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+// ---------- 狀態 ----------
+const ui = (id) => document.getElementById(id);
+const S = { p: 0, playing: true, mode: "trip", t: 0 };
+// 網址可以帶 ?p=0.5 直接停在某個進度（截圖、對照用）
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has("p")) {
+    S.p = +q.get("p");
+    S.playing = false;
+    ui("prog").value = S.p;
+    ui("play").textContent = "播放";
+  }
+  if (q.has("debug")) ui("debug").checked = true;
+  if (q.get("mode") === "loop") setTimeout(() => ui("modeBtn").click());
+  if (q.has("ui")) ui("panel").hidden = q.get("ui") === "0";
+}
+const dur = () => +ui("dur").value,
+  segs = () => +ui("segs").value;
+
+function frame(dt) {
+  if (S.playing) {
+    if (S.mode === "trip") {
+      S.p = Math.min(1, S.p + dt / dur());
+      ui("prog").value = S.p;
+    } else S.t += dt;
+  }
+  ctx.fillStyle = "#050505";
+  ctx.fillRect(0, 0, W, H);
+  const k = TUN2.k;
+  const showV = ui("vines").checked;
+  // 由裡到外畫：最小（最遠）先畫
+  let list = []; // { s, id, end }
+  if (S.mode === "trip") {
+    // 原圖的大小：一開始 k^segs（很小），最後 1（滿版）
+    const sEnd = Math.pow(k, segs() * (1 - S.p));
+    list.push({ s: sEnd, id: 0, end: true });
+    for (let j = 1; ; j++) {
+      const s = sEnd / Math.pow(k, j);
+      if (s > TUN2.sMax) break;
+      list.push({ s, id: j });
+    }
+  } else {
+    // 無限：每段 per 秒放大 1/k 倍，一直有新的從中間長出來
+    const per = dur() / segs(),
+      ph = S.t / per,
+      cyc = Math.floor(ph),
+      f = ph - cyc;
+    for (let j = -3; j <= 12; j++) {
+      const s = Math.pow(k, j - f);
+      if (s <= TUN2.sMax) list.push({ s, id: j + cyc + 1000 });
+    }
+    // 最裡面那個點放原圖（黑洞）
+    list.push({ s: Math.pow(k, 13 - f), id: -1, end: true });
+  }
+  list.sort((a, b) => a.s - b.s);
+  for (const L of list) {
+    if (L.s < TUN2.sMin) continue;
+    if (L.end) drawSeg(IMG.end, L.s, false);
+    else {
+      drawSeg(IMG.layer, L.s, false);
+      // 藤蔓：每段隨機左右翻，大約四成的段沒有，看起來比較不像同一張圖重複
+      const r = hash(L.id);
+      // 經過身邊時（放大超過 1.6 倍）慢慢淡掉，不會有一片巨大的葉子糊在畫面上
+      const va = 1 - smooth(1.6, 3, L.s);
+      if (showV && r > 0.4 && va > 0) {
+        ctx.globalAlpha = va;
+        drawSeg(IMG.vines, L.s, r > 0.7);
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (ui("debug").checked) {
+      const [vx, vy] = TUN2.vp;
+      ctx.strokeStyle = L.end ? "#F7B8C8" : "#BDE5D3";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(OX + (vx - vx * L.s) * C, OY + (vy - vy * L.s) * C, 1920 * L.s * C, 1080 * L.s * C);
+    }
+  }
+  // 猴子背影
+  if (ui("monkey").checked && IMG.back.complete && IMG.back.naturalWidth) {
+    const mh = Math.min(H * 0.44, 400),
+      mw = (mh * IMG.back.naturalWidth) / IMG.back.naturalHeight;
+    ctx.drawImage(IMG.back, W / 2 - mw / 2, H - mh, mw, mh);
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- 面板 ----------
+function setPlay(v) {
+  S.playing = v;
+  ui("play").textContent = v ? "暫停" : "播放";
+}
+ui("play").onclick = () => setPlay(!S.playing);
+ui("restart").onclick = () => {
+  S.p = 0;
+  S.t = 0;
+  setPlay(true);
+};
+ui("modeBtn").onclick = () => {
+  S.mode = S.mode === "trip" ? "loop" : "trip";
+  ui("modeBtn").textContent = "模式：" + (S.mode === "trip" ? "一趟" : "無限");
+  ui("prog").disabled = S.mode !== "trip";
+};
+ui("prog").oninput = (e) => {
+  S.p = +e.target.value;
+  setPlay(false);
+};
+ui("dur").oninput = (e) => (ui("durV").textContent = e.target.value);
+ui("segs").oninput = (e) => (ui("segsV").textContent = e.target.value);
+addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    setPlay(!S.playing);
+  }
+  if (e.key === "h" || e.key === "H") ui("panel").hidden = !ui("panel").hidden;
+});
+</script>
+</body>
+</html>
