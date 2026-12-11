@@ -1,0 +1,487 @@
+/* ── 接上共用開始／結束畫面後的調整 ── */
+#xf-game { font-family: var(--font-body); }
+/* 暫停改用共同規範右上角的暫停鈕，這頁自己的暫停鈕不顯示 */
+html.gameTemplate #btn-pause { display: none !important; }
+/* 這頁自己的提示字和角度條往上移，讓出底部給共同規範的進度列 */
+html.gameTemplate #hud-bottom { bottom: calc(clamp(24px, 9dvh, 96px) + 36px); }
+/* 左上 logo、右上設定/暫停改用共用的；這頁自己的標題、暫停鈕、開始卡、完成卡都不顯示 */
+.xf-ready .brand b, .xf-ready .brand span[data-t], .xf-ready .pause-btn,
+.xf-ready #pause, .xf-ready #done { display: none !important; }
+/* 客人標籤、次數移到共用頂部列下面，不和 logo、按鈕重疊 */
+.xf-ready .hud-top {
+  padding-top: calc(124 * var(--u));
+  padding-left: calc(88 * var(--u));
+  padding-right: calc(88 * var(--u));
+}
+
+/* ── 顏色與字體（要換色就改這裡） ──
+--paper = 底色　--ink = 線條、文字、背景顆粒的顏色　--body = 噪點人物的顏色
+白底版在 :root，黑底版在下面的 [data-theme="dark"]                     */
+   :root {
+     --paper: #fbfaf6;
+     --ink: #242322;
+     --ink-soft: #6f6d68; /* 次要文字 */
+     --dot: #d6d2c8; /* 量尺底色 */
+     --on-accent: #242322; /* 馬卡龍色塊上的文字 */
+     --body: #242322; /* 噪點人物的顏色 */
+     --pink: #f5c6d0;
+     --mint: #bfe5d2;
+     --lemon: #f6e7a1;
+     --sky: #c3dbf1;
+     --lav: #d7cdf0;
+     --veil: rgba(251, 250, 246, 0.6);
+     --pause-veil: rgba(251, 250, 246, 0.35);
+     --glow: transparent;
+     --font-display: "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
+     --font-body: "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
+     color-scheme: light;
+   }
+   /* 黑底版：近黑底、米白噪點，馬卡龍只在光裡 */
+   :root[data-theme="dark"] {
+     --paper: #141416;
+     --ink: #edebe6;
+     --ink-soft: #8a898a;
+     --dot: #2c2c2f;
+     --on-accent: #141416;
+     --body: #c9c6bf; /* 噪點人物：比文字暗一點，不會刺眼 */
+     --veil: rgba(20, 20, 22, 0.62);
+     --pause-veil: rgba(20, 20, 22, 0.45);
+     --glow: rgba(20, 20, 22, 0.9);
+     color-scheme: dark;
+   }
+   html,
+   body {
+     height: 100%;
+   }
+   body {
+     margin: 0;
+     background: var(--paper);
+     color: var(--ink);
+     font-family: var(--font-body);
+     overflow: hidden;
+     -webkit-font-smoothing: antialiased;
+   }
+   [hidden] {
+     display: none !important;
+   }
+   #stage {
+     position: fixed;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     display: block;
+   }
+   .cam {
+     position: fixed;
+     left: 0;
+     top: 0;
+     width: 2px;
+     height: 2px;
+     opacity: 0;
+     pointer-events: none;
+   }
+
+   .hud-top {
+     position: fixed;
+     top: 0;
+     left: 0;
+     right: 0;
+     display: flex;
+     justify-content: space-between;
+     align-items: flex-start;
+     gap: 12px;
+     padding-top: calc(14px + env(safe-area-inset-top, 0px));
+     padding-left: max(16px, env(safe-area-inset-left, 0px));
+     padding-right: max(16px, env(safe-area-inset-right, 0px));
+     pointer-events: none;
+     text-shadow: 0 0 12px var(--glow);
+   }
+   .brand {
+     display: grid;
+     gap: 6px;
+     justify-items: start;
+   }
+   .brand b {
+     font-family: var(--font-display);
+     font-size: 22px;
+     letter-spacing: 0.14em;
+     font-weight: 900;
+   }
+   .brand span {
+     font-size: 12px;
+     letter-spacing: 0.24em;
+     color: var(--ink-soft);
+   }
+   .guest {
+     font-size: 13px;
+     font-weight: 700;
+     letter-spacing: 0.08em;
+     border: 1.5px solid var(--c);
+     color: var(--c);
+     border-radius: 999px;
+     padding: 3px 12px;
+     text-shadow: none;
+   }
+   .count {
+     font-family: var(--font-display);
+     font-size: 30px;
+     font-weight: 900;
+     font-variant-numeric: tabular-nums;
+     min-width: 3.2em;
+     text-align: right;
+   }
+   .count small {
+     font-size: 15px;
+     color: var(--ink-soft);
+   }
+   .hud-right {
+     display: flex;
+     align-items: center;
+     gap: 12px;
+   }
+   .pause-btn {
+     pointer-events: auto;
+     width: 44px;
+     height: 44px;
+     border-radius: 50%;
+     border: 1.5px solid var(--ink);
+     background: transparent;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     gap: 5px;
+     cursor: pointer;
+     padding: 0;
+     transition:
+       background 0.2s,
+       border-color 0.2s;
+   }
+   .pause-btn span {
+     width: 4px;
+     height: 15px;
+     border-radius: 2px;
+     background: var(--ink);
+   }
+   .pause-btn:hover {
+     border-color: var(--lav);
+   }
+   .pause-btn:hover span {
+     background: var(--lav);
+   }
+   .pause-btn:focus-visible {
+     outline: 2px solid var(--lav);
+     outline-offset: 3px;
+   }
+   .overlay.pause {
+     background: var(--pause-veil);
+     -webkit-backdrop-filter: blur(14px);
+     backdrop-filter: blur(14px);
+   }
+   .pause-box {
+     display: grid;
+     justify-items: center;
+     gap: 32px;
+     text-align: center;
+   }
+   .pause-q {
+     margin: 0;
+     font-family: var(--font-display);
+     font-size: clamp(24px, 4.2vw, 40px);
+     font-weight: 900;
+     letter-spacing: 0.2em;
+     text-indent: 0.2em;
+     text-wrap: balance;
+     text-shadow: 0 0 16px var(--glow);
+   }
+   .btn.big {
+     font-family: var(--font-display);
+     font-size: clamp(22px, 3.4vw, 30px);
+     font-weight: 900;
+     letter-spacing: 0.2em;
+     text-indent: 0.2em;
+     padding: 16px 64px;
+     background: var(--lemon);
+   }
+   .btn.big:active {
+     transform: scale(0.97);
+   }
+
+   .hud-bottom {
+     position: fixed;
+     left: 0;
+     right: 0;
+     bottom: 0;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     gap: 12px;
+     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+     padding-left: max(16px, env(safe-area-inset-left, 0px));
+     padding-right: max(16px, env(safe-area-inset-right, 0px));
+     pointer-events: none;
+   }
+   .say {
+     background: var(--paper);
+     border: 1.5px solid var(--ink);
+     border-radius: 18px;
+     padding: 9px 22px;
+     font-size: clamp(16px, 2.2vw, 21px);
+     font-weight: 700;
+     letter-spacing: 0.12em;
+     text-align: center;
+     text-wrap: balance;
+     max-width: 34em;
+   }
+   .meter-wrap {
+     width: min(420px, 100%);
+     display: grid;
+     gap: 6px;
+   }
+   .meter {
+     position: relative;
+     height: 12px;
+     border: 1.5px solid var(--ink);
+     border-radius: 999px;
+     background: var(--paper);
+   }
+   .zone {
+     position: absolute;
+     top: 0;
+     bottom: 0;
+     background: var(--dot);
+   }
+   .zone.l {
+     left: 0;
+     border-radius: 999px 0 0 999px;
+   }
+   .zone.r {
+     right: 0;
+     border-radius: 0 999px 999px 0;
+   }
+   .zone.on {
+     background: var(--pink);
+   }
+   .zone.c {
+     left: 50%;
+     transform: translateX(-50%);
+     background: transparent;
+   }
+   .zone.c.on {
+     background: var(--mint);
+   }
+   .mid {
+     position: absolute;
+     left: 50%;
+     top: -5px;
+     bottom: -5px;
+     width: 1.5px;
+     background: var(--ink);
+     transform: translateX(-50%);
+   }
+   .knob {
+     position: absolute;
+     top: 50%;
+     left: 50%;
+     width: 18px;
+     height: 18px;
+     border-radius: 50%;
+     background: var(--ink);
+     border: 3px solid var(--paper);
+     transform: translate(-50%, -50%);
+   }
+   .ticks {
+     display: flex;
+     justify-content: space-between;
+     font-size: 12px;
+     letter-spacing: 0.2em;
+     color: var(--ink);
+     text-shadow:
+       0 0 6px var(--glow),
+       0 0 2px var(--glow);
+   }
+
+   .overlay {
+     position: fixed;
+     inset: 0;
+     display: grid;
+     place-items: center;
+     overflow: auto;
+     background: var(--veil);
+     padding-left: max(16px, env(safe-area-inset-left, 0px));
+     padding-right: max(16px, env(safe-area-inset-right, 0px));
+     padding-block: 24px;
+   }
+   .card {
+     background: var(--paper);
+     border: 1.5px solid var(--ink);
+     border-radius: 26px;
+     padding: 28px 26px;
+     max-width: 420px;
+     width: 100%;
+     display: grid;
+     gap: 14px;
+     box-sizing: border-box;
+   }
+   .card .eyebrow {
+     font-size: 12px;
+     letter-spacing: 0.26em;
+     color: var(--ink-soft);
+   }
+   .card h1 {
+     margin: 0;
+     font-family: var(--font-display);
+     font-size: 28px;
+     line-height: 1.3;
+     font-weight: 900;
+     letter-spacing: 0.1em;
+     text-wrap: balance;
+   }
+   .card p {
+     margin: 0;
+     line-height: 1.8;
+     font-size: 15px;
+     letter-spacing: 0.04em;
+   }
+   .steps {
+     margin: 0;
+     padding-left: 1.2em;
+     line-height: 1.9;
+     font-size: 14px;
+     color: var(--ink-soft);
+   }
+
+   /* 抽籤：亮起時用客人的顏色描邊 */
+   .lottery {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 10px;
+     margin-top: 4px;
+   }
+   .opt {
+     display: grid;
+     justify-items: center;
+     gap: 4px;
+     padding: 10px 4px 8px;
+     border: 1.5px solid var(--dot);
+     border-radius: 18px;
+     background: var(--paper);
+     color: var(--ink-soft);
+     font-weight: 700;
+     font-size: 14px;
+     letter-spacing: 0.1em;
+     transition:
+       border-color 0.08s,
+       color 0.08s,
+       opacity 0.3s,
+       transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+       box-shadow 0.25s;
+   }
+   .opt canvas {
+     width: 64px;
+     height: 64px;
+   }
+   .opt.lit {
+     border-color: var(--c);
+     color: var(--c);
+   }
+   .opt.picked {
+     border-color: var(--c);
+     color: var(--c);
+     transform: translateY(-4px) scale(1.06);
+     box-shadow:
+       0 0 0 1.5px var(--c),
+       0 0 22px -4px var(--c);
+   }
+   .lottery.settled .opt:not(.picked) {
+     opacity: 0.3;
+   }
+   .result {
+     text-align: center;
+     font-weight: 700;
+     font-size: 16px;
+     letter-spacing: 0.1em;
+     min-height: 1.6em;
+   }
+
+   .btn {
+     border: none;
+     border-radius: 999px;
+     padding: 14px 18px;
+     font: inherit;
+     font-size: 17px;
+     font-weight: 700;
+     letter-spacing: 0.16em;
+     cursor: pointer;
+     background: var(--mint);
+     color: var(--on-accent);
+     transition:
+       opacity 0.3s,
+       transform 0.2s;
+   }
+   .btn:disabled {
+     opacity: 0.25;
+     cursor: default;
+   }
+   .btn.ready {
+     animation: nudge 1.6s ease-in-out infinite;
+   }
+   .btn:focus-visible {
+     outline: 2px solid var(--ink);
+     outline-offset: 3px;
+   }
+   @keyframes nudge {
+     0%,
+     100% {
+       transform: scale(1);
+     }
+     50% {
+       transform: scale(1.035);
+     }
+   }
+   .badge {
+     justify-self: start;
+     border: 1.5px solid var(--lemon);
+     color: var(--lemon);
+     border-radius: 999px;
+     padding: 4px 14px;
+     font-weight: 700;
+     font-size: 14px;
+     letter-spacing: 0.1em;
+   }
+   :root:not([data-theme="dark"]) .badge {
+     background: var(--lemon);
+     color: var(--on-accent);
+   }
+   .err {
+     margin: 0;
+     font-size: 14px;
+     line-height: 1.6;
+     border: 1.5px solid var(--pink);
+     color: var(--pink);
+     border-radius: 12px;
+     padding: 8px 12px;
+   }
+   :root:not([data-theme="dark"]) .err {
+     background: var(--pink);
+     color: var(--on-accent);
+   }
+   @media (max-width: 520px) {
+     .brand b {
+       font-size: 18px;
+     }
+     .count {
+       font-size: 24px;
+     }
+     .opt canvas {
+       width: 52px;
+       height: 52px;
+     }
+   }
+   @media (prefers-reduced-motion: reduce) {
+     .btn.ready {
+       animation: none;
+     }
+     .opt {
+       transition: none;
+     }
+   }

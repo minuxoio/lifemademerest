@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>休行圖鑑</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/collection.css">
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <pattern
+          id="xe-dw"
+          width="3.2"
+          height="3.2"
+          patternUnits="userSpaceOnUse"
+        >
+          <circle cx="1.6" cy="1.6" r=".85" fill="#efece6" />
+        </pattern>
+      </defs>
+    </svg>
+
+    <div class="stage" id="stage">
+      <canvas class="field" id="field" width="1920" height="1080"></canvas>
+
+      <div class="brand" id="brand"></div>
+      <div class="tabs">
+        <button class="tab on" data-v="cards" id="tab-cards"></button
+        ><button class="tab" data-v="ach" id="tab-ach"></button>
+      </div>
+      <button class="close" id="close"></button>
+
+      <div class="ip" id="ip">
+        <i class="glow" id="ip-glow"></i
+        ><img class="leaf ip-leaf" src="img/collection/lily.png" alt="" /><canvas
+          id="ring"
+          width="1160"
+          height="1160"
+        ></canvas>
+        <div class="lbl" id="ip-lbl"></div>
+        <div class="tip" id="ip-tip"></div>
+      </div>
+      <div class="lvl">
+        <div class="num"><small id="lv-l"></small><b id="lv-num"></b></div>
+        <div class="who">
+          <div class="rank" id="rank"></div>
+          <div class="ttl" id="ttl"></div>
+          <div class="xpt" id="xpt"></div>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+
+      <div class="view on" id="v-cards">
+        <div class="filters" id="filters"></div>
+        <div class="count" id="count"></div>
+        <div class="strip" id="strip"><div class="row" id="row"></div></div>
+        <div class="hint">
+          <span id="hint"></span><span class="bar"><i id="hint-i"></i></span>
+        </div>
+      </div>
+      <div class="view" id="v-ach">
+        <div class="filters"><span class="flt on" id="ach-sub"></span></div>
+        <div class="count" id="ach-count"></div>
+        <div class="pond" id="pond"></div>
+      </div>
+
+      <div class="modal" id="modal">
+        <div class="big gc-hover" id="big" title="">
+          <div class="flipper">
+            <div class="face f">
+              <i class="glow" id="f-glow"></i>
+              <div class="art" id="f-art"></div>
+              <div class="meta">
+                <div class="hd">
+                  <span class="i" id="f-no"></span
+                  ><span class="tag" id="f-cat"></span>
+                </div>
+                <h2 id="f-name"></h2>
+                <div class="rule"></div>
+                <div class="lab" id="f-lab"></div>
+                <div class="txt" id="f-txt"></div>
+                <div class="gain" id="f-gain"></div>
+              </div>
+              <div class="tap" id="f-tap"></div>
+            </div>
+            <div class="face b">
+              <i class="glow" id="b-glow"></i>
+              <div class="anim" id="b-anim"></div>
+              <div class="meta" style="top: 400px">
+                <div class="hd">
+                  <span class="i" id="b-no"></span
+                  ><span class="tag" id="b-tag"></span>
+                </div>
+                <div class="rule"></div>
+                <div class="lab" id="b-lab"></div>
+                <ol class="steps" id="b-steps"></ol>
+              </div>
+              <div class="tap" id="b-tap"></div>
+            </div>
+          </div>
+        </div>
+        <div class="under" id="under"></div>
+        <div class="acts">
+          <button class="start" id="start">
+            <i></i><span id="start-t"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="demo">
+      <button id="d-seed">隨機收集</button><button id="d-reset">清空</button
+      ><span class="lb" style="display: none">中文</span
+      ><span id="d-fonts" style="display: flex; gap: 8px"></span
+      ><span class="lb" style="display: none">數字英文</span
+      ><span id="d-nums" style="display: flex; gap: 8px"></span
+      ><span class="lb">等級圈</span><button id="d-ring1">網點圈</button
+      ><button id="d-ring2">小點圈</button><button id="d-mac">馬卡龍</button>
+    </div>
+
+    <script src="js/collection.js"></script>
+    <!-- ===== 圖鑑游標 ===== -->
+    <link rel="stylesheet" href="css/collectionCursor.css" id="gc-style">
+
+    <script src="js/collectionCursor.js"></script>
+    <!-- ===== Glow Cursor 結束 ===== -->
+  </body>
+</html>

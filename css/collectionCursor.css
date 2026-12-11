@@ -1,0 +1,271 @@
+html.gc-on,
+html.gc-on * {
+  cursor: none !important;
+}
+.gc {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  will-change: transform;
+  transition: opacity 0.3s;
+}
+.gc.out {
+  opacity: 0;
+}
+.gc-halo {
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--gc-rgb) / 0.72) 0%,
+    rgb(var(--gc-rgb) / 0.28) 20%,
+    rgb(var(--gc-rgb) / 0.07) 42%,
+    transparent 66%
+  );
+  mix-blend-mode: var(--gc-blend, screen);
+  filter: blur(4px);
+  transition:
+    width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s;
+}
+.gc-halo::after {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--gc-rgb) / 0.75),
+    transparent 70%
+  );
+  filter: blur(6px);
+}
+.gc-halo.hover {
+  width: 210px;
+  height: 210px;
+  margin: -105px 0 0 -105px;
+}
+.gc-halo.down {
+  opacity: 0.6;
+}
+
+/* 中心記號：反色混合，任何背景都看得見 */
+.gc-core {
+  width: 0;
+  height: 0;
+  mix-blend-mode: difference;
+  color: #fff;
+}
+.gc-core svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--r, 0deg))
+    scale(var(--s, 1));
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s;
+}
+.gc-core svg * {
+  vector-effect: non-scaling-stroke;
+}
+.gc-core .ln {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gc-core .fl {
+  fill: currentColor;
+}
+.gc-core .tr {
+  transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.gc-core.down svg {
+  --s: 0.78;
+}
+
+/* 只顯示選到的那個 */
+.s-breath .m-breath,
+.s-eye .m-eye,
+.s-moon .m-moon,
+.s-glass .m-glass,
+.s-leaf .m-leaf,
+.s-drop .m-drop,
+.s-cross .m-cross {
+  opacity: 1;
+}
+
+/* ---- 呼吸：內圈隨 4.8 秒的呼吸節奏脹縮 ---- */
+.m-breath .inner {
+  animation: gc-breath 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes gc-breath {
+  0%,
+  100% {
+    transform: scale(0.45);
+  }
+  42%,
+  58% {
+    transform: scale(1.55);
+  }
+}
+.m-breath .side {
+  opacity: 0;
+}
+.hover .m-breath {
+  --r: 45deg;
+  --s: 1.2;
+}
+.hover .m-breath .side {
+  opacity: 1;
+}
+
+/* ---- 閉眼：平常是閉著的眼，hover 時睜開 ---- */
+.m-eye .up {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+}
+.m-eye .pupil {
+  transform: scale(0);
+}
+.m-eye .lid {
+  animation: gc-doze 4.8s ease-in-out infinite;
+}
+@keyframes gc-doze {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1px);
+  }
+}
+.hover .m-eye {
+  --s: 1.2;
+}
+.hover .m-eye .up {
+  stroke-dashoffset: 0;
+}
+.hover .m-eye .pupil {
+  transform: scale(1);
+}
+.hover .m-eye .lash {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+/* ---- 月：hover 轉向、旁邊亮起兩顆小星點 ---- */
+.m-moon .star {
+  transform: scale(0);
+}
+.m-moon .sway {
+  animation: gc-sway 6s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 15px 15px;
+}
+@keyframes gc-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+.hover .m-moon {
+  --r: -40deg;
+  --s: 1.2;
+}
+.hover .m-moon .star {
+  transform: scale(1);
+}
+.hover .m-moon .star.b {
+  transition-delay: 0.12s;
+}
+
+/* ---- 沙漏：沙一直往下掉，hover 翻轉 180° ---- */
+.m-glass .grain {
+  animation: gc-fall 1.4s cubic-bezier(0.5, 0, 0.9, 0.5) infinite;
+}
+@keyframes gc-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.hover .m-glass {
+  --r: 180deg;
+  --s: 1.15;
+}
+
+/* ---- 葉：輕輕擺動，hover 轉 45° ---- */
+.m-leaf .sway {
+  animation: gc-sway 4.8s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 15px 27px;
+}
+.m-leaf .vein {
+  stroke-dasharray: 6;
+  stroke-dashoffset: 6;
+  transition: stroke-dashoffset 0.5s 0.1s;
+}
+.hover .m-leaf {
+  --r: 45deg;
+  --s: 1.2;
+}
+.hover .m-leaf .vein {
+  stroke-dashoffset: 0;
+}
+
+/* ---- 水滴：hover 微傾、水位升起 ---- */
+.m-drop .water {
+  transform: translateY(14px);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.m-drop .wave {
+  animation: gc-wave 2.4s linear infinite;
+}
+@keyframes gc-wave {
+  to {
+    transform: translateX(-12px);
+  }
+}
+.hover .m-drop {
+  --r: 20deg;
+  --s: 1.2;
+}
+.hover .m-drop .water {
+  transform: translateY(3px);
+}
+
+/* ---- 十字（對照用） ---- */
+.hover .m-cross {
+  --r: 45deg;
+  --s: 1.25;
+}

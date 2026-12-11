@@ -1,0 +1,11 @@
+/* ── 接上共用開始／結束畫面後的調整 ── */
+#xf-game{font-family:var(--body)}
+/* 左上 logo、右上設定/暫停改用共用的；這頁自己的標題、完成卡不顯示 */
+#xf-game header .brand, .xf-ready #end{display:none!important}
+/* 進度點、偵測狀態移到畫面上方中間 */
+#xf-game header{justify-content:center;padding-top:calc(56 * var(--u))}
+#xf-game header .right{align-items:center}
+/* 開鏡頭時的卡片只留狀態／錯誤／重試 */
+.xf-ready #intro .eyebrow, .xf-ready #intro h1, .xf-ready #intro .card > p{display:none}
+/* 全螢幕的顆粒疊層（mix-blend-mode）每一格都要重新混合整個畫面，會造成卡頓；圖本身已經有顆粒 */
+#xf-game::after{display:none}

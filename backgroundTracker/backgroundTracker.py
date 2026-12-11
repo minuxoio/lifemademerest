@@ -43,8 +43,8 @@ CONFIG = {
     #   進階：某個條件想要完全不同的版面，可以在那個條件裡直接放 "layer1": [...] / "layer2": [...]
     #         想要不同的網址，放 "link_url": "..."
     #
-    #   👀 預覽：python3 background_tracker.py preview      ← 列出所有條件的編號
-    #           python3 background_tracker.py preview 3    ← 直接看第 3 個條件的彈窗
+    #   👀 預覽：python3 backgroundTracker.py preview      ← 列出所有條件的編號
+    #           python3 backgroundTracker.py preview 3    ← 直接看第 3 個條件的彈窗
     # ----------------------------------------------------------
     "triggers": [
         # ---------- ⌨️ 鍵盤 ----------
@@ -106,7 +106,7 @@ CONFIG = {
         #                         （AirPods 有入耳偵測，戴上時聲音會切過去、拿下來會切回喇叭）
         #                 False = 只要藍牙連上就算
         # minor_types：哪些種類算耳機；names：只認名字裡有這些字的裝置（空的 = 不限）
-        # 🔍 檢查戴上／拿下有沒有被偵測到：python3 background_tracker.py earbuds
+        # 🔍 檢查戴上／拿下有沒有被偵測到：python3 backgroundTracker.py earbuds
         {"name": "戴上藍牙耳機", "type": "bluetooth", "require_in_ear": True,
          "minor_types": ["Headphones", "Headset"], "names": [],
          "fire_if_already_connected": False,
@@ -127,7 +127,7 @@ CONFIG = {
     "blur_radius": 22,              # 第一層背景模糊程度（越大越看不清後面的畫面）
     "bg_tint": (14, 14, 16, 150),   # 蓋在模糊背景上的墨色（最後一個數字 = 濃度 0~255）
     "vignette_strength": 150,       # 四周暗角深淺（0 = 沒有）
-    "noise_img": "noise.png",       # 噪點圖（不要就填 None）
+    "noise_img": "../img/backgroundTracker/noise.png",       # 噪點圖（不要就填 None）
     "noise_flicker": False,         # True = 噪點會微微跳動
     "glass_opacity": 0.6,           # 第二層玻璃背景的不透明度（0~1）
     "glass_brightness": 0.85,
@@ -156,13 +156,13 @@ CONFIG = {
     # 🔤 字體
     #   填「字體名稱」→ 用 Mac 已安裝的字體（例如 "Momochidori Wide Medium"）
     #   填「.ttf / .otf 檔名」→ 用資料夾裡的字體檔
-    #   查名稱：python3 background_tracker.py fonts zevhei
+    #   查名稱：python3 backgroundTracker.py fonts zevhei
     # ----------------------------------------------------------
     "default_font": "ZevHeiTC-N",
-    "fallback_font": "fontRegular.ttf",
+    "fallback_font": "../assets/fonts/fontRegular.ttf",
 
     # ----------------------------------------------------------
-    # 📐 字型規範（跟 xiuxing-frame.css 的「字型設定」一樣）
+    # 📐 字型規範（跟 xiuxingFrame.css 的「字型設定」一樣）
     #   數字都照 1920 寬的設計稿寫，畫面會依螢幕寬度等比縮放（跟網頁的 --u 一樣）
     #     size     字級            weight  粗細 200–900      width  寬度 75–125
     #     tracking 字距（千分之一個字寬，跟設計軟體的「距 135」一樣）
@@ -212,7 +212,7 @@ CONFIG = {
     # ======== 第一層 ========
     "layer1": [
         # 版面：葉子在左、文字在右（文字都靠左對齊，左邊緣對齊在 x = 120）
-        {"img": "bottomPic.png", "width": 1000, "x": -250, "y": 10,
+        {"img": "../img/backgroundTracker/bottomPic.png", "width": 1000, "x": -250, "y": 10,
          "breathe": 0.012, "breathe_period": 8,   # 放大縮小 1.2%，8 秒一次（吸 4 秒、吐 4 秒）
          "behind_alert": True},     # 👈 第二層時也留在玻璃後面
 
@@ -1324,7 +1324,7 @@ def show_popup(index, values):
 def run_preview(arg):
     triggers = CONFIG["triggers"]
     if arg is None or not arg.isdigit() or not (1 <= int(arg) <= len(triggers)):
-        print("\n要預覽哪一個？輸入：python3 background_tracker.py preview 編號\n")
+        print("\n要預覽哪一個？輸入：python3 backgroundTracker.py preview 編號\n")
         for i, t in enumerate(triggers, 1):
             print(f"  {i:>2}. {t.get('name', t['type'])}")
         return
@@ -1415,7 +1415,7 @@ def run_tracker():
 
 
 if __name__ == "__main__":
-    # 圖片、字體檔都以「這個 .py 所在的資料夾」為準，不管從哪裡執行都找得到
+    # 從此檔案所在目錄解析相對路徑。
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     cmd = sys.argv[1] if len(sys.argv) > 1 else None
     arg = sys.argv[2] if len(sys.argv) > 2 else None

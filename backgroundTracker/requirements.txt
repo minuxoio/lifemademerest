@@ -1,0 +1,5 @@
+Pillow
+pygame
+pynput
+pyobjc-framework-Cocoa
+pyobjc-framework-Quartz

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>生活逼我修行</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/index.css" />
+    <script defer src="js/grainRipple.js"></script>
+    <script defer src="js/breathCursor.js"></script>
+    <script defer src="js/index.js"></script>
+  </head>
+  <body>
+    <main class="home">
+      <nav class="homeNav" aria-label="首頁導覽">
+        <button
+          class="homeNavButton"
+          id="openAbout"
+          type="button"
+          aria-haspopup="dialog"
+        >
+          關於
+        </button>
+        <a class="homeNavButton" href="collection.html">圖鑑</a>
+      </nav>
+      <header class="homeTitleBlock">
+        <h1 class="homeTitle"><span>生活</span><span>逼我休行</span></h1>
+        <p class="homeSubtitle" lang="en">LIFE MADE ME DO IT</p>
+      </header>
+      <img
+        class="homeArt"
+        src="img/index/bkg.svg"
+        width="1920"
+        height="1080"
+        alt=""
+      />
+    </main>
+    <dialog class="homeAbout" id="homeAbout" aria-labelledby="homeAboutTitle">
+      <h2 id="homeAboutTitle">關於生活逼我修行</h2>
+      <p>
+        在長時間使用電腦的日常裡，透過短小的互動遊戲活動身體，留一點時間休息。
+      </p>
+      <form method="dialog">
+        <button class="homeNavButton" type="submit">關閉</button>
+      </form>
+    </dialog>
+  </body>
+</html>
