@@ -1,0 +1,10 @@
+body { margin: 0; background: #0d0e0e; color: #ddd; font-family: "Noto Sans TC", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 60px 24px; }
+h2 { font-size: 14px; letter-spacing: .2em; font-weight: 500; margin: 48px 0 12px; }
+pre { background: #161818; padding: 14px 16px; border-radius: 10px; font-size: 12px; overflow: auto; color: #bbb; }
+.box { height: 420px; border-radius: 16px; overflow: hidden; background: #0d0e0e; outline: 1px solid #222; }
+.row { display: flex; gap: 10px; margin: 10px 0; }
+button { background: none; border: 1px solid #555; color: #ddd; border-radius: 20px; padding: 6px 16px; cursor: pointer; }
+
+/* 範例 1：蓋在整頁上的載入畫面 */
+#overlay { position: fixed; inset: 0; z-index: 10; }
