@@ -40,3 +40,21 @@ waterfall.svg：結尾的瀑布岩壁背景（1920×1080，下方留給程式畫
 - 換圖後在 upperBodyTwist 資料夾依序執行：
     python3 tools/make_side_svgs.py
     python3 tools/make_turn_frames.py
+
+（12/10 更新：新的隧道，一段段往前放大）
+- tunnel2/layer.webp：樹叢版隧道，中間挖了柔邊拱形洞（後面那段從洞裡透出來）
+- tunnel2/vines.webp：藤蔓、樹枝（透明底），每段隨機出現、左右翻
+- tunnel2/end.webp：原圖，最後走進去的那段
+- 三張都是 tools/make_tunnel_layers.py 從 Illustrator 的三張 svg 算出來的，換圖後在 upperBodyTwist 執行：
+  python3 tools/make_tunnel_layers.py 原圖.svg 樹叢.svg 藤蔓.svg
+- 原圖裡隧道盡頭的黑洞、小徑兩旁的黑色地面是透明的，工具會自動補上深色地面
+- 速度、藤蔓多寡等在 script.js 的 TUN2 裡調；TUN2.on = false 就改回上一版的森林（forest/ 那些圖）
+- tunnelTest.html：單獨看隧道效果的測試頁（可以拖進度、調段數）
+
+（12/10 第二版）
+- 要閃的不再是樹枝，是從上面垂下來的藤蔓：tunnel2/vine_long.png（make_tunnel_layers.py 從藤蔓圖切出來的）
+- 隧道每段有深有淺、越遠霧越濃；不再疊裝飾用的藤蔓（vines.webp 現在只拿來切 vine_long.png）
+- 盡頭（原圖）跟著進度慢慢靠近，最後一串藤蔓過去時已經快到了；走出去要 5.5 秒（script.js 的 ARRIVE）
+- 鳥拿掉了
+- waterfall2.webp：新的瀑布場景（tools/svg_to_webp.py 從 Illustrator 的 svg 算出來），佛猴坐在中間那顆石頭上
+  waterfall.svg 現在沒用到了

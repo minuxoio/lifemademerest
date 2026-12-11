@@ -1113,7 +1113,7 @@
           fx = mkCv(W, H);
           fctx = fx.getContext("2d");
           // 人物、計時圈的噪點緩衝區（每 GS px 一顆）
-          GS = Math.max(1, GR.size || 2);
+          GS = Math.max(1, GR.size || 1);
           gw = Math.ceil(W / GS);
           gh = Math.ceil(H / GS);
           gCv = mkCv(gw, gh);
@@ -1626,26 +1626,59 @@
             };
           }
 
-          // 噪點會慢慢「沸騰」：每隔一小段時間換一組亂數
-          const tNow = performance.now();
-          if (!reduced && tNow - boilT > (GR.boil ?? 0.09) * 1000) {
+          // 噪點預設是靜止的（跟背景漣漪一樣細膩）；config 的 boil 設成大於 0 才會閃動
+          const tNow = performance.now(),
+            boil = GR.boil ?? 0;
+          if (!reduced && boil > 0 && tNow - boilT > boil * 1000) {
             boilT = tNow;
             rndOff = Math.floor(Math.random() * gw * gh);
           }
 
-          // ② 人物：有人的地方撒噪點，越裡面越密、邊緣自然散開
-          const dens = GR.density ?? 0.75,
+          // 只處理有人（或計時圈）的範圍，省效能
+          let i0b = cols,
+            i1b = -1,
+            j0b = rows,
+            j1b = -1;
+          for (let j = 0, k = 0; j < rows; j++)
+            for (let i = 0; i < cols; i++, k++)
+              if (grid[k] > 0.03) {
+                if (i < i0b) i0b = i;
+                if (i > i1b) i1b = i;
+                if (j < j0b) j0b = j;
+                if (j > j1b) j1b = j;
+              }
+          let bx0 = (i0b - 1) * cell,
+            bx1 = (i1b + 2) * cell,
+            by0 = (j0b - 1) * cell,
+            by1 = (j1b + 2) * cell;
+          if (i1b < 0) {
+            bx0 = by0 = Infinity;
+            bx1 = by1 = -Infinity;
+          }
+          if (ring) {
+            bx0 = Math.min(bx0, ring.x - ring.r2);
+            bx1 = Math.max(bx1, ring.x + ring.r2);
+            by0 = Math.min(by0, ring.y - ring.r2);
+            by1 = Math.max(by1, ring.y + ring.r2);
+          }
+          const gx0 = clamp(Math.floor(bx0 / GS), 0, gw),
+            gx1 = clamp(Math.ceil(bx1 / GS), 0, gw),
+            gy0 = clamp(Math.floor(by0 / GS), 0, gh),
+            gy1 = clamp(Math.ceil(by1 / GS), 0, gh);
+          if (gx1 <= gx0 || gy1 <= gy0) return;
+
+          // ② 人物：有人的地方撒細噪點，越裡面越密、邊緣自然散開
+          const dens = GR.density ?? 0.38,
             fadeAmt = GR.fade ?? 0.6;
           const cBody = hexRGB(C.body),
             cHi = hexRGB(DARK ? OBJ_HI : C.body),
-            hiPart = DARK ? 0.85 : 2; // 最亮的那 15% 顆粒用白色，像光
+            hiPart = DARK ? 0.8 : 2; // 最亮的那 20% 顆粒用白色，像光
           const pRing = pack(objCol, 255),
-            pTrackBg = pack(C.ink, 110),
-            pTrackBody = pack(C.paper, 200);
+            pTrackBg = pack(C.ink, 90),
+            pTrackBody = pack(C.paper, 180);
           const invC = GS / cell;
           gBuf.fill(0);
-          let idx = 0;
-          for (let gy = 0; gy < gh; gy++) {
+          for (let gy = gy0; gy < gy1; gy++) {
             const y = gy * GS;
             // 黑底：從頭往下慢慢變稀、融進黑色；白底：越往下越密
             const fade = DARK
@@ -1658,7 +1691,8 @@
               r0 = j0 * cols,
               r1 = j1 * cols;
             const ringRow = ring && Math.abs(y - ring.y) < ring.r2;
-            for (let gx = 0; gx < gw; gx++, idx++) {
+            let idx = gy * gw + gx0;
+            for (let gx = gx0; gx < gx1; gx++, idx++) {
               const fxx = gx * invC,
                 i0 = Math.min(cols - 1, fxx | 0),
                 i1 = Math.min(cols - 1, i0 + 1),
@@ -1676,8 +1710,8 @@
                   if (d > ring.r1 && d < ring.r2) {
                     const ang = ((Math.atan2(dx, -dy) + TAU) % TAU) / TAU;
                     if (ang <= ring.prog) {
-                      if (rnd < 0.8) gBuf[idx] = pRing;
-                    } else if (rnd < 0.2) {
+                      if (rnd < 0.5) gBuf[idx] = pRing;
+                    } else if (rnd < 0.12) {
                       gBuf[idx] = m > 0.3 ? pTrackBody : pTrackBg;
                     }
                     continue;
@@ -1690,7 +1724,7 @@
                 if (rnd < p) {
                   const q = rnd / p,
                     c = q > hiPart ? cHi : cBody,
-                    a = (110 + 145 * q) | 0;
+                    a = (70 + 185 * q) | 0; // 透明度跟背景顆粒一樣有深有淺
                   gBuf[idx] = ((a << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
                 }
               }

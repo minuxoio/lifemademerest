@@ -32,7 +32,8 @@ const ART = {
   // 留空 "" 就改回程式畫的版本
   // tunnel.jpg 是 tunnel.svg 先算好的圖（svg 有 30MB，直接讀會很卡）；改了 svg 要重新輸出成 2560×1440 的 jpg
   // 走路的森林改成「背景＋一棵棵往前走的樹」，設定在 FW（assets/forest/）
-  sceneWaterfall: "assets/waterfall.svg",
+  // waterfall2.webp：12/10 的新瀑布（tools/svg_to_webp.py 從 Illustrator 的 svg 算出來）
+  sceneWaterfall: "assets/waterfall2.webp",
 };
 
 // ---------- 參數（可調） ----------
@@ -534,7 +535,8 @@ function canvasOf(w, h) {
   c.height = h;
   return c;
 }
-function prepSprite(im, maxH, glow) {
+// fadeRoot：樹枝根部（圖的左邊）淡出的比例。隧道版沒有樹幹可以藏根部，所以讓它從牆裡慢慢長出來
+function prepSprite(im, maxH, glow, fadeRoot = 0) {
   const go = () => {
     const h = Math.min(maxH, im.naturalHeight),
       w = Math.round((im.naturalWidth * h) / im.naturalHeight),
@@ -549,6 +551,16 @@ function prepSprite(im, maxH, glow) {
     fg.globalCompositeOperation = "source-in";
     fg.fillStyle = FW.fog;
     fg.fillRect(0, 0, f.width, f.height);
+    if (fadeRoot > 0)
+      [g, fg].forEach((x) => {
+        x.filter = "none";
+        x.globalCompositeOperation = "destination-in";
+        const lg = x.createLinearGradient(pad, 0, pad + w * fadeRoot, 0);
+        lg.addColorStop(0, "rgba(0,0,0,0)");
+        lg.addColorStop(1, "rgba(0,0,0,1)");
+        x.fillStyle = lg;
+        x.fillRect(0, 0, c.width, c.height);
+      });
     im.spr = c;
     im.fogSpr = f;
     im.padK = pad / w;
@@ -557,12 +569,82 @@ function prepSprite(im, maxH, glow) {
   else im.addEventListener("load", go);
   return im;
 }
-const FIMG = {
-  sky: loadImg(FW.sky),
-  exit: loadImg(FW.exit),
-  trees: TREE_ART.map((a) => prepSprite(loadImg(a.src), 1100)),
-  branch: prepSprite(loadImg(ART.branches[0].src), 700, "rgba(242,240,235,.22)"),
+// =====================================================
+// 隧道版背景：同一張隧道圖疊好幾段（巢狀），一起慢慢放大（測試頁：tunnelTest.html）
+// 前面幾段是挖了洞的樹叢版，最裡面那段在走完時換成原圖，走進去就到盡頭。
+// 樹還在（看不到），只用來決定樹枝什麼時候、從哪一邊伸出來，所以遊戲節奏完全不變。
+// 圖是 tools/make_tunnel_layers.py 從三張 svg 算出來的；on: false 就改回原本的森林
+// =====================================================
+const TUN2 = {
+  on: true,
+  layer: "assets/tunnel2/layer.webp", // 挖洞的樹叢版
+  end: "assets/tunnel2/end.webp", // 原圖：最裡面那段，一路慢慢靠近，最後走進去
+  vine: "assets/tunnel2/vine_long.png", // 要閃的藤蔓（從藤蔓圖切出來的長的那根）
+  vineMid: "assets/tunnel2/vine_mid.png", // 短一點的那根（藤蔓簾外側會混著用）
+  vineBranch: "assets/tunnel2/vine_branch.png", // 藤蔓簾掛在這根樹枝上（從隧道牆伸出來）
+  // 隧道牆上的裝飾（樹枝、小枝、捲捲的藤；垂下來的藤蔓已經拿掉）：畫得淡淡的，不搶要閃的藤蔓
+  decor: "assets/tunnel2/decor.webp",
+  decorA: 0.45, // 裝飾的濃淡（要閃的藤蔓是全黑＋光暈）
+  decorAt: 0.35, // 大約幾成的段沒有裝飾
+  vp: [992, 670], // 隧道盡頭在 1920×1080 圖上的位置（畫面上對齊 FW.horizon，猴子頭的上方）
+  k: 0.45, // 後一段是前一段的幾倍大（要配合 make_tunnel_layers.py 的洞）
+  vineFar: 6, // 藤蔓從多遠的地方開始浮現（原本森林版是 4.3；越大越早看到，但每段等比較久）
+  zStar: 4, // 隧道放大的快慢：走 zStar 的距離放大 e 倍（越大越慢、越不暈）
+  // 每段的深淺：有的段暗一點、有的亮一點，比較不會像同一張圖一直重複
+  dark: 0.35, // 大約幾成的段比較暗
+  light: 0.3, // 大約幾成的段比較亮
+  // 遠處的霧：越遠越淡，中間不會變成一圈圈對比很強的漩渦
+  fog: "#5e5e5c",
+  fogA: 0.16, // 每往遠一段疊多少霧
+  // 盡頭（原圖）跟著遊戲進度慢慢靠近：
+  endId: 12, // 原圖一開始在第幾段（越大一開始越遠）
+  endNear: 0.55, // 最後一根藤蔓過去時，原圖已經放大到多少（1 = 滿版）
+  endOut: 1.5, // 走出去時放大到多少（再大就是走進盡頭的洞裡）
+  // 估算每一段大約會走多遠（用來分配「盡頭靠近」的進度）：前半每段、後半每根
+  wSlow: 6.5,
+  wRapid: 1.5,
+  sMax: 5, // 一段放大到幾倍就拿掉（洞已經比畫面大）
+  sMin: 0.004, // 小於這個就不畫
 };
+// 讀圖，順便做幾張縮小版（畫很小的時候用小張的，不會閃爍、也比較快）
+function loadMip(src) {
+  const o = { levels: null };
+  const im = new Image();
+  im.onload = () => {
+    const lv = [im];
+    let w = im.naturalWidth,
+      h = im.naturalHeight,
+      prev = im;
+    while (w > 300) {
+      w = Math.round(w / 2);
+      h = Math.round(h / 2);
+      const c = canvasOf(w, h),
+        g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      g.drawImage(prev, 0, 0, w, h);
+      lv.push(c);
+      prev = c;
+    }
+    o.levels = lv;
+  };
+  im.onerror = () => console.warn("[林中小徑] 找不到隧道圖：" + src);
+  im.src = src;
+  return o;
+}
+const TZ = TUN2.on
+  ? { layer: loadMip(TUN2.layer), end: loadMip(TUN2.end), decor: loadMip(TUN2.decor), L: 0, endId: TUN2.endId, arriveFrom: null, lastDone: 0, lastTravel: 0 }
+  : null;
+const FIMG = {
+  sky: TUN2.on ? null : loadImg(FW.sky),
+  exit: TUN2.on ? null : loadImg(FW.exit),
+  trees: TREE_ART.map((a) => (TUN2.on ? {} : prepSprite(loadImg(a.src), 1100))),
+  branch: TUN2.on ? {} : prepSprite(loadImg(ART.branches[0].src), 700, "rgba(242,240,235,.22)"),
+  vine: TUN2.on ? prepSprite(loadImg(TUN2.vine), 900, "rgba(242,240,235,.25)") : {},
+  vineMid: TUN2.on ? prepSprite(loadImg(TUN2.vineMid), 600, "rgba(242,240,235,.25)") : {},
+  vineBranch: TUN2.on ? prepSprite(loadImg(TUN2.vineBranch), 410, "rgba(242,240,235,.25)") : {},
+};
+// 走到盡頭要幾秒（越長越慢、越平靜）；白光在最後 1.6 秒蓋上來
+const ARRIVE = TUN2.on ? 5.5 : 2.6;
 // 預先畫好的小圖：光斑、樹影、從出口灑下來的光
 const SPOT = (() => {
   const c = canvasOf(64, 64),
@@ -623,7 +705,8 @@ let VP = { x: 0, y: 0 },
 const proj = (X, Y, z) => ({ x: VP.x + (X * FOC) / z, y: VP.y + (Y * FOC) / z });
 const laneX = () => (FW.lane * W * FW.zHit) / FOC;
 const pathX = () => (FW.pathHalf * W * FW.zHit) / FOC;
-const treeFar = () => Math.min(FW.zVis, FOREST.D - 0.3); // 比出口遠的地方不長樹
+// 比出口遠的地方不長樹；隧道版沒有那個出口，藤蔓從 TUN2.vineFar 那麼遠就出現
+const treeFar = () => (TUN2.on ? TUN2.vineFar : Math.min(FW.zVis, FOREST.D - 0.3));
 function forestView() {
   VP = { x: W / 2, y: H * FW.horizon };
   FOC = (H - VP.y) * FW.zHit; // 猴子站的地方剛好是畫面最下緣
@@ -676,6 +759,7 @@ function updateForest(dt) {
   if (!FOREST.ready) initForest();
   const v = FW.speed * S.speed * (REDUCED ? 0.4 : 1) * dt;
   FOREST.travel += v;
+  if (TZ) updateTunnelZoom(v, dt);
   // 出口：跟著走路的距離慢慢靠近；走到盡頭時一口氣走進去
   if (G.phase === "arrive" || G.phase === "ending") FOREST.D += (0.7 - FOREST.D) * Math.min(1, dt * 1.6);
   else if (G.phase !== "boot" && G.phase !== "calib") {
@@ -694,7 +778,7 @@ function updateForest(dt) {
       branchPassed(t);
     }
   });
-  FOREST.trees = FOREST.trees.filter((t) => t.z > 0.45 && t.z < FOREST.D);
+  FOREST.trees = FOREST.trees.filter((t) => t.z > 0.45 && (TUN2.on || t.z < FOREST.D));
   const far = treeFar();
   if (G.plan) spawnRapid(far);
   if (G.phase !== "arrive" && G.phase !== "ending")
@@ -711,6 +795,19 @@ function updateForest(dt) {
   });
 }
 function drawForest() {
+  if (TZ) {
+    ctx.fillStyle = "#050505";
+    ctx.fillRect(0, 0, W, H);
+    drawTunnelZoom();
+    if (!FOREST.ready) return;
+    // 只畫要閃的藤蔓（樹看不到，只用來決定藤蔓什麼時候、從哪一邊過來）
+    const far = treeFar();
+    FOREST.trees
+      .filter((t) => t.br)
+      .sort((a, b) => b.z - a.z)
+      .forEach((t) => drawTreeVine(t, far));
+    return;
+  }
   // 天空（深色底＋上方葉子）
   ctx.fillStyle = "#050505";
   ctx.fillRect(0, 0, W, H);
@@ -794,6 +891,132 @@ function drawForest() {
       drawTree(t, far);
     });
 }
+// ---------- 隧道版 ----------
+// 第 id 段的大小 = k^id × e^L；L 跟著走路的距離增加，所以停住閃樹枝時隧道也跟著慢下來
+// 盡頭（原圖）跟著遊戲進度靠近：照「已經過了幾段」算出這時候原圖應該多大，
+// 走得太快就放慢、落後就加快一點（最多 0.35～2 倍），隧道不會突然停住或衝出去
+function tunnelProgress() {
+  const done = G.results.length,
+    w = (i) => (i < N_SLOW ? TUN2.wSlow : TUN2.wRapid),
+    total = TUN2.wSlow * N_SLOW + TUN2.wRapid * RAPID.n;
+  if (done !== TZ.lastDone) {
+    TZ.lastDone = done;
+    TZ.lastTravel = FOREST.travel;
+  }
+  let sum = 0;
+  for (let i = 0; i < Math.min(done, N); i++) sum += w(i);
+  if (done < N) sum += Math.min(w(done) * 0.9, FOREST.travel - TZ.lastTravel); // 這一段走到哪了
+  return Math.min(1, sum / total);
+}
+const endScale = () => Math.pow(TUN2.k, TZ.endId) * Math.exp(TZ.L);
+function updateTunnelZoom(v, dt) {
+  if (G.phase === "arrive" || G.phase === "ending") {
+    // 走出去：從現在的位置慢慢走進盡頭（ARRIVE 秒），白光在最後蓋上來
+    if (TZ.arriveFrom == null) TZ.arriveFrom = TZ.L;
+    const Lt = Math.log(TUN2.endOut) - TZ.endId * Math.log(TUN2.k);
+    TZ.L = lerp(TZ.arriveFrom, Math.max(Lt, TZ.arriveFrom), smooth(0, ARRIVE, G.endT || 0));
+    return;
+  }
+  if (v <= 0) return;
+  const s0 = Math.pow(TUN2.k, TZ.endId),
+    want = Math.exp(lerp(Math.log(s0), Math.log(TUN2.endNear), tunnelProgress())),
+    m = Math.max(0.35, Math.min(2, Math.exp(1.5 * (Math.log(want) - Math.log(endScale())))));
+  TZ.L += (v / TUN2.zStar) * m;
+}
+function tunnelView() {
+  const [vx, vy] = TUN2.vp,
+    py = H * FW.horizon;
+  const c = Math.max(W / 2 / vx, W / 2 / (1920 - vx), py / vy, (H - py) / (1080 - vy));
+  return { c, ox: W / 2 - vx * c, oy: py - vy * c };
+}
+function drawTunnelSeg(mip, s, view, flip) {
+  if (!mip.levels) return false;
+  const [vx, vy] = TUN2.vp,
+    { c, ox, oy } = view;
+  const dw = 1920 * s * c,
+    dh = 1080 * s * c,
+    sx0 = ox + (vx - vx * s) * c,
+    sy0 = oy + (vy - vy * s) * c;
+  let src = mip.levels[0];
+  for (const l of mip.levels) if (l.width >= dw * 1.5) src = l;
+  const x0 = Math.max(0, sx0),
+    y0 = Math.max(0, sy0),
+    x1 = Math.min(W, sx0 + dw),
+    y1 = Math.min(H, sy0 + dh);
+  if (x1 <= x0 || y1 <= y0) return true;
+  if (flip) {
+    // 繞隧道盡頭左右翻，整張畫（只有藤蔓會翻）
+    ctx.save();
+    ctx.translate(2 * (ox + vx * c), 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(src, sx0, sy0, dw, dh);
+    ctx.restore();
+    return true;
+  }
+  // 只取畫面看得到的那一塊來畫（放大好幾倍時省很多）
+  const iw = src.width,
+    ih = src.height;
+  ctx.drawImage(
+    src,
+    ((x0 - sx0) / dw) * iw,
+    ((y0 - sy0) / dh) * ih,
+    ((x1 - x0) / dw) * iw,
+    ((y1 - y0) / dh) * ih,
+    x0,
+    y0,
+    x1 - x0,
+    y1 - y0,
+  );
+  return true;
+}
+const segHash = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+function drawTunnelZoom() {
+  const view = tunnelView(),
+    lk = -Math.log(TUN2.k),
+    eL = Math.exp(TZ.L);
+  // 由小（遠）到大（近）畫；原圖（endId）後面就沒有了
+  const idFar = Math.floor((TZ.L - Math.log(TUN2.sMin)) / lk),
+    idNear = Math.ceil((TZ.L - Math.log(TUN2.sMax)) / lk);
+  for (let id = idFar; id >= idNear; id--) {
+    const s = Math.pow(TUN2.k, id) * eL;
+    if (s > TUN2.sMax || s < TUN2.sMin) continue;
+    if (id > TZ.endId) continue;
+    const mip = id === TZ.endId ? TZ.end : TZ.layer;
+    if (!drawTunnelSeg(mip, s, view, false)) continue;
+    // 這一段的深淺：同一張圖再疊一次，multiply 變暗、screen 變亮（只影響這一段自己的像素）
+    const r = segHash(id);
+    let op = null,
+      a = 0;
+    if (r < TUN2.dark) (op = "multiply"), (a = 0.6 + (r / TUN2.dark) * 0.4);
+    else if (r > 1 - TUN2.light) (op = "screen"), (a = 0.3 + ((r - (1 - TUN2.light)) / TUN2.light) * 0.3);
+    if (op) {
+      ctx.globalCompositeOperation = op;
+      ctx.globalAlpha = a;
+      drawTunnelSeg(mip, s, view, false);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+    // 裝飾：靠近的段才有（遠的會擠成一團），經過身邊時淡掉；每段隨機有沒有、左右翻
+    const r2 = segHash(id + 0.5),
+      da = TUN2.decorA * smooth(0.25, 0.5, s) * (1 - smooth(1.6, 3, s));
+    if (id !== TZ.endId && r2 > TUN2.decorAt && da > 0.01) {
+      ctx.globalAlpha = da;
+      drawTunnelSeg(TZ.decor, s, view, r2 > 0.7);
+      ctx.globalAlpha = 1;
+    }
+    // 霧：每畫完一段就薄薄蓋一層（近的段會把洞以外的地方蓋掉），所以越遠的段霧越濃
+    const fa = TUN2.fogA * (1 - smooth(0.15, 0.7, s));
+    if (fa > 0.003) {
+      ctx.globalAlpha = fa;
+      ctx.fillStyle = TUN2.fog;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
 function drawExitHole(D) {
   const im = FIMG.exit;
   if (!okImg(im)) return;
@@ -864,6 +1087,68 @@ function drawTreeBranch(t, far) {
   ctx.scale(t.side < 0 ? 1 : -1, 1);
   drawSpr(im, fogAt(t.z) * 0.6, a, -pad - w * BRANCH_TIP[0], -pad - hc * BRANCH_TIP[1], full, h, false);
   ctx.restore();
+}
+// 要閃的藤蔓：從上面垂下來，最下面幾片葉子剛好掃過那一側的肩膀。
+// 先算好它在猴子身邊（zHit）時畫面上的位置，再照遠近縮放到 t.z
+// 要閃的藤蔓：一小片「藤蔓簾」，從那一側的隧道牆一路垂到肩膀旁邊（像之前的樹枝從牆伸到肩膀）。
+// 全部照真的遠近放大：遠遠就看得出在左邊還是右邊，然後慢慢靠近。
+// 最內側那根的莖在肩膀外側一點，內側的葉子剛好掃過肩膀；外側幾根長短不一
+const VINE_WALL = 0.44; // 最外側那根在身邊時離畫面中間多遠（佔畫面寬）
+const VINE_STRANDS = 3; // 一片簾子有幾根
+function drawTreeVine(t, far) {
+  const L = FIMG.vine,
+    M = FIMG.vineMid;
+  if (!L.spr) return;
+  let a = smooth(far, far - 1.6, t.z) * smooth(0.5, 0.95, t.z); // 遠處慢慢浮現、過了身邊淡掉
+  if (t.br.born != null) a *= smooth(t.br.born, t.br.born + 0.4, S.time);
+  if (a <= 0) return;
+  const sh = monkeyGeom().shoulder(t.side),
+    f = FW.zHit / t.z, // 遠近縮放（在身邊時 = 1）
+    bottom = sh.y + H * 0.05, // 最內側那根的下端，比肩膀低一點
+    ceil = -H * 0.12, // 所有藤蔓都從畫面上緣再上面一點垂下來（在身邊時）
+    full = bottom - ceil;
+  const padOf = (im) => (im.padK * im.spr.width) / (1 + 2 * im.padK),
+    innerW = (full * (L.spr.width - 2 * padOf(L))) / (L.spr.height - 2 * padOf(L)),
+    xIn = sh.x + t.side * innerW * 0.45,
+    xWall = VP.x + t.side * W * VINE_WALL;
+  // 由外往內畫（內側那根在最前面）
+  for (let i = VINE_STRANDS - 1; i >= 0; i--) {
+    const r = segHash(t.br.seed * 977 + i * 13.1),
+      u = VINE_STRANDS > 1 ? i / (VINE_STRANDS - 1) : 0,
+      im = i > 0 && M.spr && r > 0.45 ? M : L,
+      len = i === 0 ? full : full * (0.5 + r * 0.4),
+      xs = lerp(xIn, xWall, u) + (i > 0 ? (r - 0.5) * W * 0.04 : 0);
+    const pad = padOf(im),
+      sc = (len * f) / (im.spr.height - pad * 2),
+      w = im.spr.width * sc,
+      hFull = im.spr.height * sc,
+      x = VP.x + (xs - VP.x) * f,
+      yTop = VP.y + (ceil - VP.y) * f;
+    ctx.save();
+    ctx.translate(x, yTop);
+    if (r > 0.5) ctx.scale(-1, 1);
+    drawSpr(im, fogAt(t.z) * 0.6, a, -w / 2, -pad * sc, w, hFull, false);
+    ctx.restore();
+  }
+  // 掛藤蔓的樹枝：粗的一端插進那一側的隧道牆，細的一端伸到最內側那根藤蔓再過去一點。
+  // 藤蔓的上端藏在樹枝後面，看起來是從樹枝上垂下來的（在身邊時樹枝在畫面上緣外面）
+  const B = FIMG.vineBranch;
+  if (B.spr) {
+    const pad = padOf(B),
+      xTip = xIn - t.side * innerW * 0.5,
+      xEnd = VP.x + t.side * W * (VINE_WALL + 0.14),
+      bw = Math.abs(xEnd - xTip),
+      sc = (bw * f) / (B.spr.width - pad * 2),
+      limbY = ceil + H * 0.015, // 主枝的高度
+      cx = VP.x + ((xTip + xEnd) / 2 - VP.x) * f,
+      cy = VP.y + (limbY - VP.y) * f;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (t.side < 0) ctx.scale(-1, 1); // 圖上粗的一端在右邊；左邊的簾子翻過來
+    // 主枝大約在圖高 42% 的地方
+    drawSpr(B, fogAt(t.z) * 0.6, a, -B.spr.width * sc / 2, -(pad + (B.spr.height - pad * 2) * 0.42) * sc, B.spr.width * sc, B.spr.height * sc, false);
+    ctx.restore();
+  }
 }
 // 畫一張柔光樹：腳底中心在 (x, y)，高度 hh
 function drawSprite(sp, x, y, hh, flip, alpha) {
@@ -1182,6 +1467,13 @@ function begin() {
   FOREST.pending = null;
   FOREST.P = 0;
   FOREST.D = FW.exitFrom;
+  if (TZ) {
+    TZ.L = 0;
+    TZ.endId = TUN2.endId;
+    TZ.arriveFrom = null;
+    TZ.lastDone = 0;
+    TZ.lastTravel = FOREST.travel;
+  }
   S.yaw = 0;
   S.travel = 0;
   renderDots();
@@ -1218,12 +1510,15 @@ function startBranch() {
   G.round++;
   renderDots();
   setPhase("warn");
+  // 隧道版：這一段的藤蔓馬上在最遠的地方長出來（不用等下一棵看不到的樹）
+  if (TUN2.on) FOREST.next[G.dir] = FW.gap;
 }
 // 後半：把 RAPID.n 根樹枝排好（左右輪流），之後由 spawnRapid 一根根長出來
 function startRapid() {
   const spd = FW.speed * (REDUCED ? 0.4 : 1);
   let side = -(G.seq[N_SLOW - 1] || 1),
-    T = FOREST.travel + RAPID.lead * spd;
+    // 第一根要從最遠的地方慢慢過來，不要在半路突然冒出來
+    T = FOREST.travel + Math.max(RAPID.lead * spd, treeFar() - FW.zHit + 0.2);
   G.plan = [];
   for (let i = 0; i < RAPID.n; i++) {
     G.plan.push({ side, T, tree: null });
@@ -1290,7 +1585,7 @@ function finish() {
   $("#endBadge").textContent =
     n === N ? "片葉不沾身" : n >= N * 0.6 ? "穿林而過" : "林中初行";
   $("#endLine").textContent =
-    `穿過 ${N} 段樹枝，其中 ${n} 段完全沒被刮到：前面停住伸展了 ${N_SLOW * HOLD} 秒，後面左右換邊 ${RAPID.n} 次。佛猴在瀑布下休行，你也跟著牠，慢慢深呼吸三次。`;
+    `穿過 ${N} 段藤蔓，其中 ${n} 段完全沒被刮到：前面停住伸展了 ${N_SLOW * HOLD} 秒，後面左右換邊 ${RAPID.n} 次。佛猴在瀑布下休行，你也跟著牠，慢慢深呼吸三次。`;
 }
 
 const PLAY = ["calib", "walk", "warn", "dodge", "clear", "rapid"];
@@ -1346,11 +1641,11 @@ function update(dt) {
   }
   if (G.phase === "arrive" || G.phase === "ending") {
     G.endT += dt;
-    if (G.phase === "arrive" && G.endT > 2.6) {
+    if (G.phase === "arrive" && G.endT > ARRIVE) {
       G.phase = "ending";
     }
-    // 瀑布畫面在 endT = 4 秒時完全出現，再停留 END_HOLD 秒才進「休行成功」
-    if (G.phase === "ending" && G.endT > 4 + END_HOLD && !G.completed) {
+    // 瀑布畫面在 endT = ARRIVE + 1.4 秒時完全出現，再停留 END_HOLD 秒才進「休行成功」
+    if (G.phase === "ending" && G.endT > ARRIVE + 1.4 + END_HOLD && !G.completed) {
       G.completed = true;
       if (window.XiuxingFrame) XiuxingFrame.complete();
       else $("#end").hidden = false;
@@ -1376,7 +1671,6 @@ function update(dt) {
   updateForest(dt);
   updatePlants(dt);
   updateFalling(dt);
-  updateBirds(dt);
   updateFx(dt);
   updateCue();
 }
@@ -1491,13 +1785,13 @@ function updateCue() {
         b = "";
         break;
       case "warn":
-        a = `${G.side}邊有樹枝伸出來`;
+        a = `${G.side}邊有藤蔓垂下來`;
         b = `準備往${G.side}轉身`;
         break;
       case "dodge":
         if (correct()) {
           a = `停住　${Math.max(1, Math.ceil(HOLD - G.holdT))}`;
-          b = "讓這一段樹枝從身邊滑過";
+          b = "讓這一段藤蔓從身邊滑過";
         } else {
           a = `往${G.side}轉身！`;
           b = "轉的時候慢慢吐氣";
@@ -1505,11 +1799,11 @@ function updateCue() {
         break;
       case "rapid":
         if (G.rapidI === 0 && G.t < 2.6) {
-          a = "接下來樹枝會左右輪流";
+          a = "接下來藤蔓會左右輪流";
           b = "一根接一根，越來越快";
         } else {
           a = `往${G.side}轉`;
-          b = correct() ? "很好，下一根在另一邊" : "跟著樹枝左右換邊";
+          b = correct() ? "很好，下一串在另一邊" : "跟著藤蔓左右換邊";
         }
         break;
       case "clear":
@@ -1521,8 +1815,8 @@ function updateCue() {
         b = "";
         break;
       case "ending":
-        a = G.endT > 3.4 ? "佛猴正在瀑布下休行" : "";
-        b = G.endT > 3.4 ? "跟著牠，慢慢深呼吸" : "";
+        a = G.endT > ARRIVE + 0.8 ? "佛猴正在瀑布下休行" : "";
+        b = G.endT > ARRIVE + 0.8 ? "跟著牠，慢慢深呼吸" : "";
         break;
     }
   const key = a + "|" + b;
@@ -2338,7 +2632,7 @@ function drawRealm(alpha) {
   // 瀑布下那顆石頭（以 waterfall.svg 1920×1080 的座標量的）：頂面中間、底下的地面
   const P = (x, y) => ({ x: sr.x + (sr.w * x) / 1920, y: sr.y + (sr.h * y) / 1080 });
   const rockTop = img ? P(868, 828) : null,
-    rockBase = img ? P(867, 962) : null;
+    rockBase = img ? P(867, 940) : null;
   glowDot(cx, H * 0.4, Math.max(W, H) * 0.45, C.white, 0.07);
   if (img) ctx.drawImage(img, sr.x, sr.y, sr.w, sr.h);
   // 池塘後面一整片密密的葉牆
@@ -2550,7 +2844,7 @@ function drawRealm(alpha) {
   }
   } // 池塘（沒有場景圖時）結束
   // 佛猴：坐在瀑布下的石頭上，有光
-  const appear = smooth(1.2, 3.2, G.endT);
+  const appear = smooth(ARRIVE - 1.4, ARRIVE + 0.6, G.endT);
   const bh = img ? sr.h * 0.15 : Math.min(H * 0.17, 150),
     foot = img ? rockTop.y + sr.h * 0.008 : poolY + H * 0.05;
   if (img) cx = rockTop.x;
@@ -2607,8 +2901,6 @@ function drawRealm(alpha) {
     ctx.drawImage(IMG.buddha, -w / 2, -bh, w, bh);
     ctx.restore();
   }
-  // 停在石頭上的鳥
-  drawBird(cx + W * 0.2, cliffTop + H * 0.41, 40, -1, false, 0, 0.9);
   // 畫面四周的葉框，像從樹叢裡看出去；框上點綴馬卡龍色的花（場景圖已經有葉子剪影，就不疊）
   if (!img && TUN.frame) {
     ctx.save();
@@ -2634,9 +2926,8 @@ function render() {
   if (!inEnding) {
     drawForest(); // 往前走的森林（樹枝長在樹上）
   }
-  if (inEnding) drawRealm(smooth(2.6, 4, G.endT));
+  if (inEnding) drawRealm(smooth(ARRIVE, ARRIVE + 1.4, G.endT));
   drawFalling();
-  drawBirds();
   if (!inEnding) {
     // 結尾的瀑布畫面不放主角
     drawMonkeyBack();
@@ -2644,11 +2935,11 @@ function render() {
     drawFx();
   }
   // 走到小徑盡頭：一片白光再淡出到池塘
-  if (G.phase === "arrive" || (inEnding && G.endT < 4)) {
+  if (G.phase === "arrive" || (inEnding && G.endT < ARRIVE + 1.4)) {
     const f =
       G.phase === "arrive"
-        ? smooth(1.2, 2.6, G.endT)
-        : 1 - smooth(2.6, 4, G.endT);
+        ? smooth(ARRIVE - 1.6, ARRIVE, G.endT)
+        : 1 - smooth(ARRIVE, ARRIVE + 1.4, G.endT);
     ctx.fillStyle = rgba(C.white, f * 0.92);
     ctx.fillRect(0, 0, W, H);
   }

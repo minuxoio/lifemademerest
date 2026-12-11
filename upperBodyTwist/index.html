@@ -1,31 +1,47 @@
 <!doctype html>
 <html lang="zh-Hant" class="gameTemplate">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>林中小徑</title>
-<!-- 字體：全組統一宙黑體（本機檔案，在幣制/fonts） -->
-<link rel="stylesheet" href="../fonts/zevheitc/css/zevheitc_n.css">
-<link rel="stylesheet" href="style.css">
-<!-- 休行 開始／結束畫面（共用） -->
-<!-- 共同規範：遊戲中介面 -->
-<link rel="stylesheet" href="../css/gameLayout.css" />
-<link rel="stylesheet" href="../xiuxingFrame/xiuxingFrame.css">
-<style>
-  /* ── 接上共用開始／結束畫面後的調整 ── */
-  #xf-game{font-family:var(--body)}
-  /* 左上 logo、右上設定/暫停改用共用的；這頁自己的標題、完成卡不顯示 */
-  #xf-game header .brand, .xf-ready #end{display:none!important}
-  /* 進度點、偵測狀態移到畫面上方中間 */
-  #xf-game header{justify-content:center;padding-top:calc(56 * var(--u))}
-  #xf-game header .right{align-items:center}
-  /* 開鏡頭時的卡片只留狀態／錯誤／重試 */
-  .xf-ready #intro .eyebrow, .xf-ready #intro h1, .xf-ready #intro .card > p{display:none}
-  /* 全螢幕的顆粒疊層（mix-blend-mode）每一格都要重新混合整個畫面，會造成卡頓；圖本身已經有顆粒 */
-  #xf-game::after{display:none}
-</style>
-</head>
-<body data-dialog-breath-cursor>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>林中小徑</title>
+    <!-- 字體：全組統一宙黑體（本機檔案，在幣制/fonts） -->
+    <link rel="stylesheet" href="../fonts/zevheitc/css/zevheitc_n.css" />
+    <link rel="stylesheet" href="style.css" />
+    <!-- 休行 開始／結束畫面（共用） -->
+    <!-- 共同規範：遊戲中介面 -->
+    <link rel="stylesheet" href="../css/gameLayout.css" />
+    <link rel="stylesheet" href="../xiuxingFrame/xiuxingFrame.css" />
+    <style>
+      /* ── 接上共用開始／結束畫面後的調整 ── */
+      #xf-game {
+        font-family: var(--body);
+      }
+      /* 左上 logo、右上設定/暫停改用共用的；這頁自己的標題、完成卡不顯示 */
+      #xf-game header .brand,
+      .xf-ready #end {
+        display: none !important;
+      }
+      /* 進度點、偵測狀態移到畫面上方中間 */
+      #xf-game header {
+        justify-content: center;
+        padding-top: calc(56 * var(--u));
+      }
+      #xf-game header .right {
+        align-items: center;
+      }
+      /* 開鏡頭時的卡片只留狀態／錯誤／重試 */
+      .xf-ready #intro .eyebrow,
+      .xf-ready #intro h1,
+      .xf-ready #intro .card > p {
+        display: none;
+      }
+      /* 全螢幕的顆粒疊層（mix-blend-mode）每一格都要重新混合整個畫面，會造成卡頓；圖本身已經有顆粒 */
+      #xf-game::after {
+        display: none;
+      }
+    </style>
+  </head>
+  <body data-dialog-breath-cursor>
     <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
     <header class="gameHeader">
       <div class="gameLogo">生活逼我休行</div>
@@ -154,58 +170,65 @@
     </dialog>
     <!-- ===== 共同規範 gameLayout 結束 ===== -->
 
-<div id="xf-game">
-<canvas id="stage"></canvas>
+    <div id="xf-game">
+      <canvas id="stage"></canvas>
 
-<header>
-  <div class="brand"><b>林中小徑</b><small>休行 · 上半身轉體</small></div>
-  <div class="right">
-    <div id="dots" aria-label="進度"></div>
-    <div id="track"><i></i><span>偵測中</span></div>
-  </div>
-</header>
+      <header>
+        <div class="brand"><b>林中小徑</b><small>休行 · 上半身轉體</small></div>
+        <div class="right">
+          <div id="dots" aria-label="進度"></div>
+          <div id="track"><i></i><span>偵測中</span></div>
+        </div>
+      </header>
 
-<div id="cuebox" aria-live="polite"><div id="cue"></div><div id="sub"></div></div>
-<div id="debug-panel" hidden></div>
+      <div id="cuebox" aria-live="polite">
+        <div id="cue"></div>
+        <div id="sub"></div>
+      </div>
+      <div id="debug-panel" hidden></div>
 
-<div class="overlay" id="intro">
-  <div class="card">
-    <div class="eyebrow">休行 · 上半身轉體</div>
-    <h1>林中小徑</h1>
-    <p>沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。</p>
-    <div class="status" id="status"><i></i><span id="statusText">開啟鏡頭中…</span></div>
-    <div class="err" id="err" hidden></div>
-    <button class="btn" id="retry" type="button" hidden>再試一次</button>
-  </div>
-</div>
+      <div class="overlay" id="intro">
+        <div class="card">
+          <div class="eyebrow">休行 · 上半身轉體</div>
+          <h1>閃身步</h1>
+          <p>
+            沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。
+          </p>
+          <div class="status" id="status">
+            <i></i><span id="statusText">開啟鏡頭中…</span>
+          </div>
+          <div class="err" id="err" hidden></div>
+          <button class="btn" id="retry" type="button" hidden>再試一次</button>
+        </div>
+      </div>
 
-<div class="overlay clear" id="end" hidden>
-  <div class="card small">
-    <div class="eyebrow">走到森林深處</div>
-    <div class="score" id="endScore">0<small> / 8</small></div>
-    <div class="badge" id="endBadge"></div>
-    <p id="endLine"></p>
-    <button class="btn" id="again" type="button">再走一次</button>
-  </div>
-</div>
+      <div class="overlay clear" id="end" hidden>
+        <div class="card small">
+          <div class="eyebrow">走到森林深處</div>
+          <div class="score" id="endScore">0<small> / 8</small></div>
+          <div class="badge" id="endBadge"></div>
+          <p id="endLine"></p>
+          <button class="btn" id="again" type="button">再走一次</button>
+        </div>
+      </div>
 
-<video id="video" playsinline muted hidden></video>
-</div>
+      <video id="video" playsinline muted hidden></video>
+    </div>
 
-<!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
-<script src="../js/grainRipple.js"></script>
-<script src="../js/pauseModal.js"></script>
-<script src="../js/breathCursor.js"></script>
-<script src="../js/gameLayout.js"></script>
-<script src="../xiuxingFrame/xiuxingFrame.js"></script>
-<script src="script.js"></script>
-<script>
-  XiuxingFrame.init({
-    game: 'twist',
-    onStart:  startCamera,   // 按「開始休行」→ 開鏡頭、載入偵測、開始走
-    onPause:  pauseGame,
-    onResume: resumeGame
-  });
-</script>
-</body>
+    <!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
+    <script src="../js/grainRipple.js"></script>
+    <script src="../js/pauseModal.js"></script>
+    <script src="../js/breathCursor.js"></script>
+    <script src="../js/gameLayout.js"></script>
+    <script src="../xiuxingFrame/xiuxingFrame.js"></script>
+    <script src="script.js"></script>
+    <script>
+      XiuxingFrame.init({
+        game: "twist",
+        onStart: startCamera, // 按「開始休行」→ 開鏡頭、載入偵測、開始走
+        onPause: pauseGame,
+        onResume: resumeGame,
+      });
+    </script>
+  </body>
 </html>
