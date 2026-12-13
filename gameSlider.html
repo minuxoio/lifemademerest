@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>生活逼我修行｜遊戲進度列預覽</title>
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
+  </head>
+  <body class="gameTemplate">
+    <main class="gameMain" aria-label="遊戲進度">
+      <!-- 底部進度列：左側為本次倒數，右側為累積完成次數。 -->
+      <div class="gameHud">
+        <span id="seconds" aria-label="剩餘秒數">00:40</span>
+        <progress
+          id="progress"
+          value="0"
+          max="40"
+          aria-label="本次進度"
+        ></progress>
+        <span id="repetitions" data-goal="5" aria-label="累積完成次數"
+          >0/5</span
+        >
+      </div>
+    </main>
+  </body>
+</html>

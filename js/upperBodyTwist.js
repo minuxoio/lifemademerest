@@ -1591,8 +1591,8 @@ function finish() {
 const PLAY = ["calib", "walk", "warn", "dodge", "clear", "rapid"];
 // 共同規範的底部進度列：這一段樹枝停住了幾秒、穿過了幾段
 function syncLayout() {
-  if (!window.GameLayout || !G.seq) return;
-  GameLayout.setProgress(G.phase === "dodge" ? G.holdT : 0, {
+  if (!window.XiuxingFrame || !G.seq) return;
+  XiuxingFrame.setProgress(G.phase === "dodge" ? G.holdT : 0, {
     duration: HOLD,
     count: G.results.length,
     goal: N,

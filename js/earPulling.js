@@ -5,7 +5,7 @@
   const duration = 40;
   const goal = 20;
   const pullSound = $("ear-pull-sound");
-  window.GameLayout?.registerEffect(pullSound);
+  window.XiuxingFrame?.registerEffect(pullSound);
   const releaseDelay = 70;
   const monkey = document.querySelector(".ear-monkey");
   const poses = [...monkey.querySelectorAll("[data-pose]")];

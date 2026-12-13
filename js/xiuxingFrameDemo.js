@@ -19,12 +19,18 @@ function pauseGame()  { cancelAnimationFrame(raf); }
 function resumeGame() { draw(); }
 
 // ⑤ 啟動開始畫面（game 填這一關的 id，對照 xiuxingFrame.js 裡的 GAMES）
+const previewGame = new URLSearchParams(location.search).get('game') || 'candle';
+// 這兩個預覽保留原本的示意文案，正式頁沿用完整說明。
+const previewIntro = ['eye', 'twist'].includes(previewGame)
+  ? { ...XiuxingFrame.GAMES[previewGame], intro: '（文案待定）', steps: ['（文案待定）'], howto: ['（文案待定）'] }
+  : undefined;
 XiuxingFrame.init({
-  game: new URLSearchParams(location.search).get('game') || 'candle',
+  game: previewGame,
+  intro: previewIntro,
   onStart:  startGame,     // 按下「開始休行」
   onPause:  pauseGame,     // 按暫停（或 Esc）
   onResume: resumeGame,    // 按繼續
-  onComplete: function () { document.getElementById('pass').style.display = 'none'; }
+  onComplete: function () { cancelAnimationFrame(raf); document.getElementById('pass').style.display = 'none'; }
   // 結束休行：預設直接關閉視窗；查看圖鑑：預設打開 collection.html（都不用寫）
   // onSettings: function () { … 打開設定頁 … }
 });
