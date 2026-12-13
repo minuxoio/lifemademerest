@@ -1,10 +1,9 @@
+@import url("layoutGrid.css");
 @import url("zevheitc_n.css");
 
 .gameTemplate {
   --game-font: "ZevHeiTC-N Web", "ZevHeiTC-N", system-ui, sans-serif;
-  --page-side: clamp(18px, 3.125vw, 60px);
-  --safe-left: max(var(--page-side), env(safe-area-inset-left));
-  --safe-right: max(var(--page-side), env(safe-area-inset-right));
+  --page-side: var(--gridMargin);
   min-height: 100dvh;
   margin: 0;
   color: #fff;
@@ -30,23 +29,30 @@
 :is(.gameTemplate, .gameChrome) .gameHeader {
   position: fixed;
   z-index: 20;
-  top: max(clamp(20px, 4.54vh, 49px), env(safe-area-inset-top));
-  inset-inline: var(--safe-left) var(--safe-right);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  top: var(--headerTop);
+  inset-inline: 0;
+  align-items: start;
 }
 
 :is(.gameTemplate, .gameChrome) .gameLogo {
+  grid-column: 1 / 5;
+  white-space: nowrap;
   font: 400 24px/34px var(--game-font);
 }
 :is(.gameTemplate, .gameChrome) .gameActions {
+  grid-column: 9 / -1;
+  justify-self: end;
   display: flex;
   gap: clamp(10px, 2vw, 38px);
   align-items: center;
 }
-/* Default：白框圓形，顯示圖示。 */
+html.gameTemplate body:not([data-dialog-freeze-frame]) .gameHeader { z-index: 6; }
+html.gameTemplate body:not(.xf-ready) #pauseToggle,
+html.gameTemplate body.xf-state-start #pauseToggle {
+  display: none;
+}
+
+/* 頁首預設灰色圓框，滑鼠移入時才亮起。 */
 :is(.gameTemplate, .gameChrome) .gameActions button {
   display: inline-flex;
   align-items: center;
@@ -57,10 +63,10 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #fff;
+  border: 1px solid currentColor;
   border-radius: 999px;
-  background: #000;
-  color: #fff;
+  background: transparent;
+  color: rgb(170 170 170 / 80%);
   font: 400 16px/24px var(--game-font);
   letter-spacing: normal;
   transition:
@@ -122,8 +128,7 @@
   :is(.gameTemplate, .gameChrome) .gameActions button:hover {
     width: 104px;
     gap: 6px;
-    background: #fff;
-    color: #000;
+    color: #fff;
   }
   :is(.gameTemplate, .gameChrome)
     .gameActions
@@ -134,13 +139,6 @@
   }
 }
 
-/* Pressed：白底黑字。 */
-:is(.gameTemplate, .gameChrome)
-  .gameActions
-  button:is(:active, [aria-pressed="true"], [aria-expanded="true"]) {
-  background: #fff;
-  color: #000;
-}
 :is(.gameTemplate, .gameChrome) .pillControl :is(.resumeLabel, .resumeGlyph),
 :is(.gameTemplate, .gameChrome)
   .pillControl:is(:active, [aria-pressed="true"])
@@ -204,7 +202,7 @@
   background: rgb(45 45 45 / 90%);
 }
 
-body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
+:is(html.gameTemplate body, body.gameTemplate, body.gameChrome):not([data-dialog-freeze-frame]):has(
     .pauseModal:modal
   )
   > :not(.pauseModal, #grain-ripple) {
@@ -250,6 +248,41 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
   height: 20px;
   fill: currentColor;
   flex: none;
+}
+
+.pauseModalRow .volumeToggle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 聲波延伸到原本的欄距內，不改變圖示與滑桿的定位。 */
+.volumeToggle .pauseModalIcon {
+  overflow: visible;
+}
+.volumeWaves path,
+.volumeSlash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.volumeSlash {
+  stroke-width: 2.3;
+}
+.volumeToggle[data-level="0"] .volumeSlash,
+.volumeToggle:not([data-level="0"]) .volumeWaves path:first-child,
+.volumeToggle:is([data-level="2"], [data-level="3"]) .volumeWaves path:nth-child(2),
+.volumeToggle[data-level="3"] .volumeWaves path:last-child {
+  opacity: 1;
 }
 
 .pauseModal input[type="range"] {
@@ -313,31 +346,6 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
   margin: 24px 0 0;
 }
 
-.pauseModal .pauseModalAction {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  justify-content: center;
-  gap: 4px;
-  width: 150px;
-  min-height: 45px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 40px;
-  background: #fff;
-  color: #080909;
-  font: inherit;
-  font-size: clamp(18px, 5vw, 24px);
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.pauseModal .pauseModalResume {
-  background: #95b9b5;
-}
-
-.pauseModal .pauseModalAction:focus-visible,
 .pauseModal input[type="range"]:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
@@ -371,15 +379,13 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
 :is(.gameTemplate, .gameChrome) .pauseModalRow {
   font: 350 16px/24px var(--game-font);
 }
-:is(.gameTemplate, .gameChrome) .pauseModal .pauseModalAction {
-  font: 400 16px/24px var(--game-font);
-}
 :is(.gameTemplate, .gameChrome) :is(.gameLogo, .pauseModalTitle) {
   font-variation-settings:
     "wght" 400,
     "wdth" 125;
   letter-spacing: 0.135em;
 }
+
 
 @media (max-width: 480px) {
   :is(.gameTemplate, .gameChrome) .gameLogo {
@@ -390,27 +396,11 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
 /* 個別遊戲沿用模板的字體與安全距離。 */
 .gameChrome {
   --game-font: "ZevHeiTC-N Web", "ZevHeiTC-N", system-ui, sans-serif;
-  --page-side: clamp(18px, 3.125vw, 60px);
-  --safe-left: max(var(--page-side), env(safe-area-inset-left));
-  --safe-right: max(var(--page-side), env(safe-area-inset-right));
+  --page-side: var(--gridMargin);
 }
 .gameChrome .gameActions button:disabled {
   opacity: 0.65;
   cursor: default;
-}
-/* 暫停視窗：滑入加深，確認送出後保留短暫的按下顏色。 */
-#pause-modal .pauseModalAction:hover {
-  background-color: #d1d1d1;
-}
-#pause-modal .pauseModalResume:hover {
-  background-color: #759e98;
-}
-
-#pause-modal .pauseModalAction:is(:active, [data-committing]) {
-  background-color: #a8a8a8;
-}
-#pause-modal .pauseModalResume:is(:active, [data-committing]) {
-  background-color: #58827c;
 }
 
 /* =====================================================================
@@ -422,7 +412,6 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
    ===================================================================== */
 
 :root {
-  /* ✎ 縮放單位：1920 寬設計稿的 1px（最小以 1280 寬計算，避免太小） */
   --u: calc(max(100vw, 1280px) / 1920);
 
   /* ✎ 顏色 */
@@ -430,7 +419,6 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
   --xf-text: #f2f2f2; /* 主要文字 */
   --xf-text-sub: rgba(242, 242, 242, 0.62); /* 次要文字（前言、提示） */
   --xf-text-dim: rgba(242, 242, 242, 0.42); /* 最淡文字（鏡頭提示） */
-  --xf-line: rgba(242, 242, 242, 0.85); /* 按鈕外框 */
   --xf-dim: rgba(
     0,
     0,
@@ -458,10 +446,6 @@ body:is(.gameTemplate, .gameChrome):not([data-dialog-freeze-frame]):has(
   --xf-body-weight: 350;
   --xf-body-track: 0.1em;
   --xf-body-lead: calc(34 * var(--u));
-
-  /* ✎ 按鈕 hover 光暈（白色；數字越大越亮） */
-  --xf-btn-glow-1: rgba(255, 255, 255, 0.3);
-  --xf-btn-glow-2: rgba(255, 255, 255, 0.12);
 
   /* ✎ 速度 */
   --xf-start-fade: 900ms; /* 開始轉場：說明畫面淡出 */
@@ -641,9 +625,11 @@ body.xf-paused .xf-pause .xf-ico-pause {
   inset: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
   align-items: center;
-  padding: calc(150 * var(--u)) calc(160 * var(--u)) calc(100 * var(--u));
+  padding-inline: var(--safe-left) var(--safe-right);
+  padding-block: calc(150 * var(--u)) calc(100 * var(--u));
   transition: opacity var(--xf-start-fade) ease;
 }
 body.xf-state-play .xf-start,
@@ -653,12 +639,15 @@ body.xf-state-end .xf-start {
 }
 
 .xf-left {
+  grid-column: 2 / 7;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 .xf-visual {
+  max-width: 100%;
   position: relative;
   width: calc(520 * var(--u));
   height: calc(560 * var(--u));
@@ -740,7 +729,8 @@ body.xf-state-end .xf-start {
 }
 
 .xf-right {
-  max-width: calc(800 * var(--u));
+  grid-column: 7 / -2;
+  min-width: 0;
 }
 .xf-title {
   margin: 0 0 calc(44 * var(--u));
@@ -774,41 +764,51 @@ body.xf-state-end .xf-start {
 }
 
 /* ---------- 共用按鈕（開始休行／結束休行／查看圖鑑） ---------- */
-.xf-btn {
-  font-family: inherit;
-  color: var(--xf-text);
-  background: rgba(10, 10, 10, 0.72);
-  border: 1.5px solid var(--xf-line);
+.xf-root :is(.xf-btn, .pauseModalAction) {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: auto;
+  padding: 8px 22px;
+  border: 1px solid rgb(170 170 170 / 80%);
   border-radius: 999px;
-  min-width: calc(270 * var(--u));
-  height: calc(80 * var(--u));
-  padding: 0 calc(44 * var(--u));
-  font-size: calc(26 * var(--u));
-  font-weight: var(--xf-title-weight);
-  letter-spacing: 0.3em;
-  text-indent: 0.3em; /* 讓字距置中 */
+  background: transparent;
+  color: rgb(170 170 170 / 80%);
+  font: 350 16px/1.5 "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
+  font-variation-settings: "wdth" 100;
+  letter-spacing: 0.1em;
+  transition: color 0.3s, border-color 0.3s;
+  text-decoration: none;
   cursor: pointer;
-  transition:
-    transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1),
-    box-shadow 0.3s ease,
-    border-color 0.3s ease,
-    background 0.3s ease;
 }
-.xf-btn:hover,
-.xf-btn:focus-visible {
-  outline: none;
-  transform: scale(1.06);
-  border-color: #fff;
-  background: rgba(24, 24, 24, 0.85);
-  box-shadow:
-    0 0 calc(14 * var(--u)) var(--xf-btn-glow-1),
-    0 0 calc(40 * var(--u)) var(--xf-btn-glow-2);
+.xf-root :is(.xf-btn, .pauseModalAction):is(:hover, :focus-visible) {
+  border-color: #f4f3f0;
+  color: #f4f3f0;
 }
-.xf-btn:active {
-  transform: scale(1.02);
+.xf-root :is(.xf-btn, .pauseModalAction):focus-visible {
+  outline: 2px solid #eee;
+  outline-offset: 4px;
 }
+.xf-root .pauseModal .pauseModalAction {
+  display: inline-flex;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* 呼吸游標色盤中的薄荷綠 */
+#pause-modal .pauseModalResume {
+  background-color: rgb(189 230 211);
+  border-color: rgb(189 230 211);
+  color: rgb(0 0 0 / 60%);
+}
+#pause-modal .pauseModalResume:is(:hover, :active, [data-committing]) {
+  color: #000;
+}
+
 .xf-start .xf-btn {
-  margin-left: calc(240 * var(--u));
+  /* 右側說明佔五欄，按鈕從其中第三欄開始。 */
+  margin-left: calc((100% + var(--gridGutter)) * 2 / 5);
 }
 
 /* ---------- 結束畫面 ---------- */
@@ -878,16 +878,11 @@ body.xf-end-show-btns .xf-end-btns .xf-btn {
   transition:
     opacity 0.4s ease,
     transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.3s ease,
-    border-color 0.3s ease,
-    background 0.3s ease;
+    color 0.3s,
+    border-color 0.3s;
 }
 body.xf-end-show-btns .xf-end-btns .xf-btn.xf-codex {
-  transition-delay: 0.08s, 0.08s, 0s, 0s, 0s;
-}
-body.xf-end-show-btns .xf-end-btns .xf-btn:hover {
-  transform: scale(1.06);
-  transition-delay: 0s;
+  transition-delay: 0.08s, 0.08s, 0s, 0s;
 }
 
 /* ---------- 暫停畫面 ---------- */
@@ -1032,11 +1027,14 @@ html.gameTemplate .xf-header .xf-tools,
 html.gameTemplate .xf-pausebox { display: none !important; }
 /* 說明畫面的前言：接在 xiuxingFrame 的 Logo 右邊，跟 Logo 同一條水平線 */
 html.gameTemplate .xf-header {
-  top: max(clamp(20px, 4.54vh, 49px), env(safe-area-inset-top));
+  top: var(--headerTop);
   height: 34px;
-  padding-top: 0;
+  display: grid;
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
+  padding: 0 var(--safe-right) 0 var(--safe-left);
 }
-html.gameTemplate .xf-intro { margin-left: 250px; }
+html.gameTemplate .xf-intro { grid-column: 3 / -3; margin: 0; pointer-events: none; }
 html.gameTemplate .gameMain { z-index: 4; transition: opacity .6s ease; }
 /* 進度列只在遊戲進行中出現 */
 html.gameTemplate body:not(.xf-state-play) .gameMain { opacity: 0; pointer-events: none; }
@@ -1067,11 +1065,16 @@ body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  padding: calc(124 * var(--u)) calc(88 * var(--u)) var(--practiceContentBottom);
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
+  padding: calc(124 * var(--u)) var(--safe-right) var(--practiceContentBottom) var(--safe-left);
   text-align: center;
 }
 
+.xf-authored .practiceStage > :not(.game-heading) { grid-column: 1 / -1; }
+
 .xf-authored .game-heading {
+  grid-column: 3 / -3;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -1118,6 +1121,9 @@ body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
   z-index: 25;
   display: grid;
   place-items: center;
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
+  padding-inline: var(--safe-left) var(--safe-right);
   background: var(--xf-bg);
 }
 
@@ -1126,7 +1132,8 @@ body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
   justify-items: center;
   grid-template-columns: minmax(0, 1fr);
   gap: calc(36 * var(--u));
-  width: min(calc(586 * var(--u)), 100% - 2 * var(--page-side));
+  grid-column: 5 / -5;
+  width: 100%;
 }
 
 .xf-authored .practiceCountdownNumber {
@@ -1141,32 +1148,19 @@ body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
   width: 100%;
 }
 
-.xf-authored .xf-left {
-  min-width: 0;
+/* 前兩欄放不下 Logo 時，將前言往後移。 */
+@media (width < 1320px) {
+  html.gameTemplate .xf-intro { grid-column: 4 / -3; }
 }
-
-.xf-authored .xf-visual {
-  max-width: 100%;
+@media (max-width: 1100px) {
+  .xf-left { grid-column: 1 / 7; }
+  .xf-right { grid-column: 7 / -1; }
+  .xf-start .xf-btn { margin-left: 0; }
 }
-
-.xf-authored .xf-start .xf-btn {
-  margin-left: clamp(0px, calc(100% - 270 * var(--u)), calc(240 * var(--u)));
+@media (max-width: 960px) {
+  html.gameTemplate .xf-intro { grid-column: 5 / -3; }
 }
-
-@media (max-width: 520px) {
-  .xf-authored .xf-start {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: var(--page-side);
-    padding-bottom: var(--practiceHudBottom);
-    overflow-y: auto;
-  }
-
-  .xf-authored .xf-visual {
-    aspect-ratio: 520 / 560;
-    height: auto;
-  }
-
-  .xf-authored .xf-start .xf-btn {
-    margin-left: 0;
-  }
+@media (max-width: 760px) {
+  .xf-authored .game-heading { grid-column: 1 / -1; }
+  .xf-authored .gameHud.practiceCountdownInner { grid-column: 3 / -3; }
 }

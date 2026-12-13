@@ -8,14 +8,30 @@
 
 :is(.gameTemplate, .gameChrome) .gameHud {
   display: grid;
-  grid-template-columns: auto minmax(0, 586px) auto;
+  grid-template-columns: var(--gridTracks);
   align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 2vw, 30px);
-  width: min(100%, 855px);
+  column-gap: var(--gridGutter);
+  width: 100%;
   margin-inline: auto;
   font: 350 12px/18px var(--game-font);
   font-variant-numeric: tabular-nums;
+}
+/* 時間與次數獨立佔欄，即使省略其中一項，進度條仍保持置中。 */
+.gameMain .gameHud > #seconds {
+  grid-column: 3 / 5;
+  justify-self: end;
+  white-space: nowrap;
+}
+.gameMain .gameHud > progress { grid-column: 5 / -5; }
+.gameMain .gameHud > #repetitions {
+  grid-column: -5 / -3;
+  justify-self: start;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .gameMain .gameHud > #seconds { grid-column: 1 / 4; }
+  .gameMain .gameHud > progress { grid-column: 4 / -4; }
+  .gameMain .gameHud > #repetitions { grid-column: -4 / -1; }
 }
 :is(.gameTemplate, .gameChrome) .gameHud progress {
   display: block;

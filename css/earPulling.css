@@ -4,14 +4,10 @@
   color: #fff;
 }
 
-.earPullingPage .gameMain .gameHud {
-  grid-template-columns: auto minmax(0, 586px);
-}
-
 .ear-score {
   position: absolute;
   top: calc(124 * var(--u));
-  right: max(calc(88 * var(--u)), env(safe-area-inset-right));
+  right: var(--safe-right);
   min-width: 3.2em;
   color: #edebe6;
   font: 900 30px/1.6 var(--xf-font);

@@ -349,7 +349,10 @@ function phrases(text) {
 }
 function createControls() {
   const storageKey = "practice-audio-volumes";
-  const volumes = { music: 0.5, effects: 0.5 };
+  const defaultVolume = 0.5;
+  const volumes = { music: defaultVolume, effects: defaultVolume };
+  const lastAudible = { ...volumes };
+  const volumeControls = new Map();
   const outputs = new Map();
   const effects = new Map();
   const pausedMusic = new Set();
@@ -358,19 +361,35 @@ function createControls() {
   let onPauseClose;
   let onSettingsClose;
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+  function readVolumes(saved) {
     for (const channel of Object.keys(volumes)) {
       const value = saved?.[channel];
       if (Number.isFinite(value) && value >= 0 && value <= 1) {
-        volumes[channel] = value;
+        volumes[channel] = Math.round(value * 100) / 100;
+        const previous = volumes[channel] || saved.lastAudible?.[channel];
+        if (Number.isFinite(previous) && previous >= 0.01 && previous <= 1) {
+          lastAudible[channel] = previous;
+        }
       }
     }
-  } catch {
-    // The sliders still work when storage is unavailable.
+  }
+
+  // 每個遊戲頁獨立起始，重玩時不覆寫其他分頁正在使用的音量。
+  function resetVolumes(channels = Object.keys(volumes)) {
+    for (const channel of channels) {
+      volumes[channel] = lastAudible[channel] = defaultVolume;
+    }
+    applyVolumes();
   }
 
   function applyVolumes() {
+    for (const [channel, { slider, button }] of volumeControls) {
+      const percent = Math.round(volumes[channel] * 100);
+      slider.value = percent;
+      slider.style.setProperty("--pause-volume", percent + "%");
+      button.dataset.level = percent === 0 ? 0 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3;
+      button.setAttribute("aria-pressed", String(percent === 0));
+    }
     for (const music of document.querySelectorAll("audio[data-pause-music]")) {
       music.volume = volumes.music;
     }
@@ -416,23 +435,72 @@ function createControls() {
     pausedMusic.clear();
   }
 
+  function setVolume(channel, value) {
+    volumes[channel] = value;
+    if (value > 0) lastAudible[channel] = value;
+    applyVolumes();
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ ...volumes, lastAudible }));
+    } catch {
+      // 儲存失敗時仍保留本頁的音量。
+    }
+  }
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== storageKey || !event.newValue) return;
+    try {
+      readVolumes(JSON.parse(event.newValue));
+    } catch {
+      return;
+    }
+    applyVolumes();
+  });
+
+  function setupVolumeControl(slider) {
+    const channel = slider.name;
+    const original = slider.closest(".pauseModalRow");
+    const icon = original.querySelector("svg");
+    const name = original.querySelector("span").textContent;
+    // 將圖示按鈕移出滑桿的 label，讓兩者可獨立操作與聚焦。
+    const row = document.createElement("div");
+    row.className = original.className;
+    const label = document.createElement("label");
+    label.textContent = name;
+    slider.id ||= channel + "Volume";
+    label.htmlFor = slider.id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "volumeToggle";
+    button.setAttribute("aria-label", name + "靜音");
+
+    // 喇叭原圖的第二段是固定音量線，改由三道動態弧線取代。
+    if (channel === "effects") {
+      const speaker = icon.querySelector("path");
+      speaker.setAttribute("d", speaker.getAttribute("d").split("zm")[0] + "z");
+    }
+    const x = channel === "music" ? 24 : 17;
+    icon.insertAdjacentHTML("beforeend", `
+      <g class="volumeWaves" transform="translate(${x} 12)">
+        <path d="M0 -3 Q2 0 0 3"/>
+        <path d="M3 -5 Q6.5 0 3 5"/>
+        <path d="M6 -7 Q11 0 6 7"/>
+      </g>
+      <path class="volumeSlash" d="M2 1 L23 23"/>`);
+    button.append(icon);
+    row.append(button, label, slider);
+    original.replaceWith(row);
+    volumeControls.set(channel, { slider, button });
+    slider.addEventListener("input", () => setVolume(channel, slider.valueAsNumber / 100));
+    button.addEventListener("click", () => {
+      setVolume(channel, volumes[channel] ? 0 : lastAudible[channel]);
+    });
+  }
+
   function createSettingsDialog() {
     const modal = getDialog("settings");
-    for (const slider of modal.querySelectorAll("input")) {
-      slider.value = Math.round(volumes[slider.name] * 100);
-      slider.style.setProperty("--pause-volume", slider.value + "%");
-      slider.addEventListener("input", () => {
-        volumes[slider.name] = slider.valueAsNumber / 100;
-        slider.style.setProperty("--pause-volume", slider.value + "%");
-        applyVolumes();
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(volumes));
-        } catch {
-          // Keep the current settings for this page.
-        }
-      });
-    }
-    modal.querySelector("button").addEventListener("click", () => modal.close());
+    modal.querySelectorAll('input[type="range"]').forEach(setupVolumeControl);
+    applyVolumes();
+    modal.querySelector(".pauseModalClose").addEventListener("click", () => modal.close());
     modal.addEventListener("close", () => {
       const callback = onSettingsClose;
       onSettingsClose = undefined;
@@ -533,6 +601,7 @@ function createControls() {
   }
 
   const controls = {
+    resetVolumes,
     setProgress,
     complete,
     registerEffect(audio, baseVolume = audio.volume) {
@@ -557,6 +626,9 @@ function createControls() {
     }
   }, true);
 
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) resetVolumes();
+  });
   applyVolumes();
 
   const pause = document.getElementById("pauseToggle");
@@ -759,6 +831,7 @@ function start() {
 
 var playTimer, endTitleTimer, endButtonsTimer;
 function enterPlay() {
+  controls.resetVolumes(["effects"]);
   clearTimeout(stepTimer);
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
@@ -769,6 +842,7 @@ function enterPlay() {
   playTimer = setTimeout(function () { if (state === 'play') ripple.stop(); }, 1200);
 }
 function showStart() {
+  controls.resetVolumes();
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
   clearTimeout(endButtonsTimer);

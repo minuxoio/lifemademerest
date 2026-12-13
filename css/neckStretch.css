@@ -3,15 +3,14 @@
 /* 暫停改用共同規範右上角的暫停鈕，這頁自己的暫停鈕不顯示 */
 html.gameTemplate #btn-pause { display: none !important; }
 /* 這頁自己的提示字和角度條往上移，讓出底部給共同規範的進度列 */
-html.gameTemplate #hud-bottom { bottom: calc(clamp(24px, 9dvh, 96px) + 36px); }
+html.gameTemplate #hud-bottom { padding-inline: var(--safe-left) var(--safe-right); bottom: calc(clamp(24px, 9dvh, 96px) + 36px); }
 /* 左上 logo、右上設定/暫停改用共用的；這頁自己的標題、暫停鈕、開始卡、完成卡都不顯示 */
 .xf-ready .brand b, .xf-ready .brand span[data-t], .xf-ready .pause-btn,
 .xf-ready #pause, .xf-ready #done { display: none !important; }
 /* 客人標籤、次數移到共用頂部列下面，不和 logo、按鈕重疊 */
 .xf-ready .hud-top {
   padding-top: calc(124 * var(--u));
-  padding-left: calc(88 * var(--u));
-  padding-right: calc(88 * var(--u));
+  padding-inline: var(--safe-left) var(--safe-right);
 }
 
 /* ── 顏色與字體（要換色就改這裡） ──
