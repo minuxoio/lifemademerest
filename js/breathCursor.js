@@ -21,7 +21,7 @@
  *   BreathCursor.setBackground('light');
  *   BreathCursor.destroy();     // 移除游標、恢復系統游標
  *
- * 只在視窗裡出現（共同規範 gameLayout 用）：
+ * 只在視窗裡出現（共同規範 xiuxingFrame 用）：
  *   <body data-dialog-breath-cursor>  平常是系統游標
  *   BreathCursor.setSurface(dialog);  打開視窗時，游標移進視窗裡（加上 .bc-surface）
  *   BreathCursor.setSurface();        關閉視窗後收起來，回到系統游標

@@ -1243,7 +1243,7 @@
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createGain();
       master.gain.value = 0.06;
-      master.connect(window.GameLayout?.effectOutput(ac) ?? ac.destination);
+      master.connect(window.XiuxingFrame?.effectOutput(ac) ?? ac.destination);
     } catch (e) {
       ac = null;
     }
@@ -1358,10 +1358,10 @@
     runSteps(DT);
     danceUpdate();
     // 共同規範的底部進度列：跟到第幾段（沒有時間限制，只顯示進度和次數）
-    if (window.GameLayout && mode !== "intro") {
+    if (window.XiuxingFrame && mode !== "intro") {
       const n = steps.length,
         k = Math.min(stepI, n);
-      GameLayout.setProgress(k, { duration: n, count: k, goal: n });
+      XiuxingFrame.setProgress(k, { duration: n, count: k, goal: n });
     }
     birds.forEach(updateBird);
     updateStains(DT);

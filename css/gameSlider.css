@@ -1,0 +1,70 @@
+/* 進度列固定於下方，並顯示在漣漪畫布上方。 */
+.gameTemplate .gameMain {
+  position: fixed;
+  z-index: 1;
+  inset-inline: var(--safe-left) var(--safe-right);
+  bottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
+}
+
+:is(.gameTemplate, .gameChrome) .gameHud {
+  display: grid;
+  grid-template-columns: auto minmax(0, 586px) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 30px);
+  width: min(100%, 855px);
+  margin-inline: auto;
+  font: 350 12px/18px var(--game-font);
+  font-variant-numeric: tabular-nums;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #484848;
+  accent-color: #fff;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-webkit-progress-bar {
+  background: #484848;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-webkit-progress-value {
+  background: #fff;
+  border-radius: 999px;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-moz-progress-bar {
+  background: #fff;
+  border-radius: 999px;
+}
+
+.gameChrome .gameHudDock {
+  position: fixed;
+  z-index: 8;
+  inset-inline: var(--safe-left) var(--safe-right);
+  bottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
+  width: auto;
+  margin: 0;
+  padding: 0;
+  transform: none;
+  background: none;
+}
+.gameChrome .gameHud .bar {
+  width: 100%;
+  height: 7px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #484848;
+}
+.gameChrome .gameHud .fill {
+  background: #fff;
+  border-radius: inherit;
+}
+
+.gameChrome .hudCaption {
+  grid-column: 1 / -1;
+  text-align: center;
+}

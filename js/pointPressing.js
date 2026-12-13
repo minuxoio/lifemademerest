@@ -197,7 +197,7 @@
   bell.src =
     "./assets/audio/pointPressingBell.mp3";
   document.body.append(bell);
-  window.GameLayout?.registerEffect(bell, 1);
+  window.XiuxingFrame?.registerEffect(bell, 1);
   function stopBell() {
     bell.pause();
     bell.currentTime = 0;
