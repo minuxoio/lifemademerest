@@ -1,0 +1,31 @@
+/* Figma 1920 × 1080：左右各 60px，12 欄平均分配扣除 11 個欄距後的寬度。 */
+:root {
+  --headerTop: max(40px, env(safe-area-inset-top));
+  --gridColumns: 12;
+  --gridMargin: 60px;
+  --gridGutter: 20px;
+  --gridTracks: repeat(var(--gridColumns), minmax(0, 1fr));
+  --safe-left: max(var(--gridMargin), env(safe-area-inset-left));
+  --safe-right: max(var(--gridMargin), env(safe-area-inset-right));
+}
+
+.layoutGrid,
+.layoutGuide {
+  display: grid;
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
+  padding-inline: var(--safe-left) var(--safe-right);
+  box-sizing: border-box;
+}
+
+.layoutGuide {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  user-select: none;
+}
+.layoutGuide > i {
+  background: rgb(250 93 141 / 12%);
+  box-shadow: inset 1px 0 rgb(250 93 141 / 38%), inset -1px 0 rgb(250 93 141 / 38%);
+}

@@ -1246,6 +1246,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
 
    function fit() {
      const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+     document.body.style.setProperty("--stageScale", k);
      stage.style.transform = `translate(-50%,-50%) scale(${k})`;
    }
    addEventListener("resize", fit);

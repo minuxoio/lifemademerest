@@ -1,3 +1,4 @@
+@import url("layoutGrid.css");
 :root {
   color-scheme: dark;
   background: #000;
@@ -10,31 +11,21 @@ body {
 }
 
 .home {
-  /* 對應圖鑑 1920 × 1080 舞台的縮放與垂直留白。 */
-  --collectionStageWidth: min(100vw, 100dvh * 1920 / 1080);
-  --collectionStageTop: max(0px, (100dvh - 100vw * 1080 / 1920) / 2);
-  --homeTitleTop: max(
-    env(safe-area-inset-top),
-    calc(var(--collectionStageTop) + var(--collectionStageWidth) * 62 / 1920)
-  );
-  --homeNavTop: max(
-    env(safe-area-inset-top),
-    calc(var(--collectionStageTop) + var(--collectionStageWidth) * 48 / 1920)
-  );
   position: relative;
   isolation: isolate;
   min-height: 100svh;
   box-sizing: border-box;
-  padding: var(--homeTitleTop) max(4.5vw, env(safe-area-inset-right))
+  padding: var(--headerTop) var(--safe-right)
     max(12svh, env(safe-area-inset-bottom))
-    max(4.5vw, env(safe-area-inset-left));
+    var(--safe-left);
   overflow: clip;
 }
 
 .homeTitleBlock {
   position: absolute;
-  inset-block-start: var(--homeTitleTop);
-  inset-inline-start: max(4vw, env(safe-area-inset-left));
+  inset-block-start: var(--headerTop);
+  grid-column: 1 / 9;
+  inset-inline-start: 0;
   color: #939393;
   font-size: min(clamp(44px, 5.3vw, 102px), 16vw);
   text-align: left;
@@ -83,8 +74,9 @@ body {
   justify-content: flex-end;
   gap: clamp(8px, 1.2vw, 18px);
   position: absolute;
-  inset-block-start: var(--homeNavTop);
-  inset-inline-end: max(4.5vw, env(safe-area-inset-right));
+  inset-block-start: var(--headerTop);
+  grid-column: 9 / -1;
+  inset-inline-end: 0;
 }
 
 .homeNavButton {
@@ -158,6 +150,6 @@ body {
 
 @media (max-width: 600px) {
   .homeTitleBlock {
-    inset-block-start: calc(var(--homeNavTop) + 57px);
+    inset-block-start: calc(var(--headerTop) + 57px);
   }
 }

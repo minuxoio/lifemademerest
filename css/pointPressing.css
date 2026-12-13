@@ -1,4 +1,4 @@
-/* ---------- 遊戲插畫、表情與痘痘 ---------- */
+/* ---------- 遊戲插畫、表情與光暈 ---------- */
 .game-figure {
   display: flex;
   justify-content: center;
@@ -50,19 +50,18 @@
   display: block;
 }
 
-#acneLayer {
+#haloLayer {
   position: absolute;
   inset: 0;
 }
 
-/* ---------- 題型、即時提示與痘痘狀態 ---------- */
+/* ---------- 題型、即時提示與光暈狀態 ---------- */
 .pointPressingPage {
-  --pp-waiting: #858585;
-  --pp-near: #b3a585;
-  --pp-active: #b6ceba;
+  --pp-waiting: #aaa;
+  --pp-near: #f2cd59;
+  --pp-active: #82da9b;
 }
 
-.pp-gesture,
 .pp-placement,
 .pp-dots {
   display: inline-flex;
@@ -79,7 +78,6 @@
   color: var(--pp-waiting);
 }
 
-.pp-gesture .pp-dots > span { color: currentColor; }
 
 #operationDots [data-state="near"] {
   color: var(--pp-near);
@@ -91,12 +89,12 @@
   background: currentColor;
 }
 
-.pp-operation {
+.pointPressingPage .practiceStage > .pp-operation {
+  grid-column: -3 / -1;
   position: absolute;
   z-index: 2;
   top: 53%;
-  right: var(--safe-right);
-  width: clamp(130px, 19vw, 248px);
+  inset-inline: 0;
   min-height: 5em;
   display: grid;
   align-content: start;
@@ -114,13 +112,8 @@
 .pp-operation[data-tone="active"] { color: var(--pp-active); }
 .pp-operation p { margin: 0; }
 
-@media (max-width: 700px) {
-  .pp-operation {
-    top: auto;
-    bottom: calc(var(--practiceHudBottom) + 26px);
-    width: min(100% - 2 * var(--page-side), 248px);
-    min-height: 3em;
-  }
+@media (max-width: 1360px) {
+  .pointPressingPage .practiceStage > .pp-operation { grid-column: -4 / -1; }
 }
 
 .pp-target {
@@ -140,46 +133,44 @@
   opacity: 0;
 }
 
-.pp-acne {
+.pointPressingPage #fingerGuides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.9;
+  letter-spacing: .08em;
+  color: #ddd;
+}
+.pointPressingPage #fingerGuides [data-state="near"] { color: var(--pp-near); }
+.pointPressingPage #fingerGuides [data-state="active"] { color: var(--pp-active); }
+
+/* 光心呼吸，只有整組到位時才加上一圈擴散波紋。 */
+.pointPressingPage .pp-target::before,
+.pointPressingPage .isHolding .pp-target::after {
+  content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(100% * 5.5 / 7);
-  height: auto;
-  transform: translate(-50%, -50%) scale(var(--acne-scale, 1));
+  border-radius: 50%;
 }
-
-.pp-acne[data-type="boss"] {
-  width: 80%;
+.pointPressingPage .pp-target::before {
+  inset: 22%;
+  background: currentColor;
+  box-shadow: 0 0 5px #fff9 inset, 0 0 9px currentColor, 0 0 19px currentColor;
+  animation: haloBreathe 1.2s ease-in-out infinite alternate;
 }
-
-.pp-ring {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transform: rotate(-90deg) scale(var(--acne-scale, 1));
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+.pointPressingPage .isHolding .pp-target::after {
+  inset: 10%;
+  border: 1px solid currentColor;
+  animation: holdWave 1.3s ease-out infinite;
 }
-
-.pp-ring .track { opacity: .4; }
-.pp-ring .fill {
-  stroke-dasharray: 100;
-  stroke-dashoffset: calc(100 - var(--progress, 0));
+@keyframes haloBreathe {
+  from { opacity: .7; transform: scale(.8); }
+  to { opacity: 1; transform: scale(1.1); }
 }
-
-.pp-target:has([data-type="boss"]) { width: 10%; }
-.pp-target:has([data-type="volatile"]):not([data-state="active"], .pp-cleared) {
-  animation: pp-acne-shake 160ms ease-in-out infinite alternate;
-}
-@keyframes pp-acne-shake {
-  from { translate: -2px 0; }
-  to { translate: 2px 0; }
+@keyframes holdWave {
+  from { opacity: .65; transform: scale(.8); }
+  to { opacity: 0; transform: scale(1.65); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pp-target { animation: none !important; transition: none; }
+  .pointPressingPage .pp-target::before,
+  .pointPressingPage .isHolding .pp-target::after { animation: none; }
 }

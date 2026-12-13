@@ -1,3 +1,4 @@
+@import url("layoutGrid.css");
 /* =========================================================
 休行圖鑑 v8 ｜ 現代版
 無襯線＋顆粒光暈（光是用噪點堆出來的，不用模糊）。黑白為主，馬卡龍只在光裡。
@@ -73,10 +74,19 @@
    }
 
    /* ---------- 頂部 ---------- */
+   /* 頁首依視窗排欄，文字和按鈕仍沿用圖鑑舞台的縮放比例。 */
+   .collectionHeader {
+     position: fixed;
+     inset: var(--headerTop) 0 auto;
+     z-index: 1;
+     align-items: start;
+     pointer-events: none;
+   }
+   .collectionHeader > * { transform: scale(var(--stageScale, 1)); }
+   body:has(.modal.on) .collectionHeader { visibility: hidden; }
    .brand {
-     position: absolute;
-     left: 84px;
-     top: 62px;
+     grid-column: 1 / 5;
+     transform-origin: left top;
      font-family: var(--zh);
      font-weight: 500;
      font-size: 16px;
@@ -135,9 +145,10 @@
      box-shadow: 0 0 0 6px rgba(244, 243, 240, 0.08);
    }
    .close {
-     position: absolute;
-     right: 84px;
-     top: 48px;
+     grid-column: 9 / -1;
+     transform-origin: right top;
+     pointer-events: auto;
+     justify-self: end;
      height: 44px;
      padding: 0 22px;
      border: 1px solid var(--hair);
