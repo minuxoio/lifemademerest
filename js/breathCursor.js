@@ -13,6 +13,7 @@
  *       breath: 4.8,          // 一次呼吸幾秒（吸 + 吐）
  *       colors: [[247,200,208],[207,198,240],[189,230,211],[246,235,168],[191,224,245]],
  *       colorSpeed: 2.6,      // 每幾秒換到下一個顏色
+ *       idleDelay: 0.6,       // 滑鼠停下幾秒後整個游標消失（再移動就出現）
  *       hoverSelector: 'a, button, [role=button], input, select, textarea, label, .bc-hover',
  *     };
  *   </script>
@@ -37,6 +38,7 @@
     breath: 4.8,
     colors: [[247,200,208],[207,198,240],[189,230,211],[246,235,168],[191,224,245]],
     colorSpeed: 2.6,
+    idleDelay: 0.6,
     hoverSelector: 'a, button, [role=button], input, select, textarea, label, .bc-hover',
   }, window.BreathCursorConfig || {});
 
@@ -52,6 +54,7 @@
       transition: width .5s cubic-bezier(.2,.8,.2,1), height .5s cubic-bezier(.2,.8,.2,1), margin .5s cubic-bezier(.2,.8,.2,1), opacity .3s; }
     .bc-halo::after { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: radial-gradient(circle, rgb(var(--bc-rgb) / .75), transparent 70%); filter: blur(6px); }
     .bc-halo.down { opacity: .6; }
+    .bc.idle { opacity: 0 !important; }
     .bc-core { width: 0; height: 0; mix-blend-mode: difference; color: #fff; }
     .bc-core svg { position: absolute; left: 0; top: 0; width: 30px; height: 30px; overflow: visible;
       transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(var(--s, 1));
@@ -101,8 +104,10 @@
 
   /* ---------- 滑鼠 ---------- */
   const m = { x: -999, y: -999 };
-  let shown = false, hover = false, down = false;
+  let shown = false, hover = false, down = false, lastMove = -Infinity;
   const onMove = e => {
+    // 座標真的有變才算移動（瀏覽器在畫面變動時可能補發原地的 pointermove）
+    if (e.clientX !== m.x || e.clientY !== m.y) lastMove = performance.now();
     m.x = e.clientX; m.y = e.clientY; shown = true;
     hover = !!(e.target.closest && e.target.closest(C.hoverSelector));
   };
@@ -132,7 +137,9 @@
     halo.style.transform = `${pos} scale(${0.93 + 0.14 * br})`;
     core.style.transform = pos;
 
+    const idle = now - lastMove > C.idleDelay * 1000;
     for (const n of [halo, core]) {
+      n.classList.toggle('idle', idle);
       n.classList.toggle('hover', hover);
       n.classList.toggle('down', down);
       n.classList.toggle('out', !shown || !active);

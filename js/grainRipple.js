@@ -28,6 +28,7 @@
     strength: 1,                  // 整體亮度倍率：0.5 更隱性、1.5 更明顯
     mouseRadius: 190,             // 游標光圈大小（px）
     mouseGlow: 0.3,               // 游標光圈亮度
+    mouseIdle: 0.6,               // 滑鼠停下幾秒後光圈淡出（和 breathCursor 的 idleDelay 一致）
     waveGlow: 0.24,               // 點擊漣漪亮度
     waveSpeed: 480,               // 漣漪擴散速度（px / 秒）
     waveLife: 3.6,                // 漣漪持續秒數
@@ -38,7 +39,7 @@
   };
   /* ======================================== */
 
-  let O, cvs, ctx, base, spark, fx, f, W, H, waves = [], mouse = null, ms = 0, raf, acc = [201, 184, 240];
+  let O, cvs, ctx, base, spark, fx, f, W, H, waves = [], mouse = null, lastMove = 0, ms = 0, raf, acc = [201, 184, 240];
   let pausedAt, pausedDuration = 0, resumeFrame = false, resizePending = false;
   const now = () => ((pausedAt ?? performance.now()) - pausedDuration) / 1000;
   const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -73,7 +74,7 @@
     raf = requestAnimationFrame(frame);
     const t = now(), k = O.strength;
     waves = waves.filter(w => t - w.t0 < O.waveLife);
-    ms += ((mouse ? 1 : 0) - ms) * 0.08;
+    ms += ((mouse && t - lastMove < O.mouseIdle ? 1 : 0) - ms) * 0.08;
     ctx.clearRect(0, 0, W, H);
     if (O.background) { ctx.fillStyle = O.background; ctx.fillRect(0, 0, W, H); }
     ctx.drawImage(base, 0, 0);
@@ -94,7 +95,11 @@
     ctx.drawImage(fx, 0, 0);
   }
 
-  const onMove = e => { if (pausedAt === undefined) mouse = { x: e.clientX, y: e.clientY }; };
+  const onMove = e => {
+    if (pausedAt !== undefined) return;
+    if (!mouse || mouse.x !== e.clientX || mouse.y !== e.clientY) lastMove = now();   // 座標有變才算移動
+    mouse = { x: e.clientX, y: e.clientY };
+  };
   const onLeave = () => { mouse = null; };
   const onDown = e => { if (O.clickWave) wave(e.clientX, e.clientY, 1); };
   let rt;

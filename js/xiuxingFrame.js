@@ -211,13 +211,13 @@
       title: "眉來眼去",
       intro: [
         "一直盯著螢幕，眼球肌肉群應該很緊繃吧？",
-        "看一些鳥鳥來讓你轉轉眼睛，伸展放鬆一下！",
+        "拿起望遠鏡看看星空，讓眼睛轉一轉、放鬆一下！",
       ],
-      steps: ["坐正面對畫面", "眼睛跟著螢幕中有顏色的小鳥移動"],
+      steps: ["坐正面對畫面", "先對焦：頭不動，看著亮起來的光點", "轉動眼睛，用望遠鏡找出所有星星"],
       howto: [
-        "觀鳥是一件很放鬆的休閒活動，",
-        "會有一些隨機顏色的小鳥從四面八方飛來，",
-        "讓你的眼球透過跟隨小鳥移動的方式去稍微轉動它們，放鬆一下眼球肌群！",
+        "抬頭看星星是一件很放鬆的事，",
+        "先對焦，讓望遠鏡跟上你的視線，",
+        "再轉動眼睛找出夜空裡的星星，看看它們會連成什麼星座！",
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
@@ -461,7 +461,8 @@ function build() {
         document.getElementById('pauseToggle').click();
       }
     }
-  }
+  });
+}
 
   /* ---------- 解說動畫 ---------- */
   function visualHTML(v) {
@@ -487,8 +488,8 @@ function build() {
       g.id = "xf-game";
       Array.prototype.slice.call(body.childNodes).forEach(function (n) {
         if (n.nodeType === 1 && n.tagName === "SCRIPT") return;
-        if (n.nodeType === 1 && n.matches(".gameHeader, .gameMain, dialog"))
-          return; // 共同規範 gameLayout 的頁首、進度列、視窗留在外面
+        if (n.nodeType === 1 && n.matches(".gameHeader, .gameMain, dialog, .bc"))
+          return; // 共同規範 gameLayout 的頁首、進度列、視窗，以及呼吸游標（.bc）留在外面
         g.appendChild(n);
       });
       body.insertBefore(g, body.firstChild);

@@ -1,235 +1,65 @@
 (() => {
   /* =====================================================================
-   休行觀鳥｜眼球運動
-   坐在樹林裡，頭不動，眼睛跟著小鳥飛。
-   1 單飛：一隻小鳥從畫面邊緣飛進來，再從另一邊飛出去（三趟，練左右、斜線、上下）
-   2 停枝：小鳥一隻一隻飛進來，繞一下停到樹枝上（樹枝在角落和邊緣，練伸展）
-   3 群舞：全部飛起來，跟著第一隻繞大圓、畫無限符號
-   4 四散：全部往不同方向飛出畫面
-   有顏色的那隻就是要跟的那隻；停下來的鳥會變回灰色。
-   圖片都在 img/eyeExercise/，換圖直接覆蓋同名檔案（背景透明）。
+   休行觀星｜眼球運動
+   1 開場：雙手拿著望遠鏡，上方淡入「用望遠鏡找找看有什麼星座吧」
+   2 對焦：頭不動，依序看亮起來的光點（校正視線，讓望遠鏡跟得準）
+   3 拉近：畫面推進到望遠鏡的兩個鏡筒
+   4 找星：兩個鏡筒跟著眼睛移動，鏡筒裡看得到夜空，掃到每一顆閃爍的星星
+   5 星座：找齊之後鏡筒放大到全螢幕，星星一顆一顆往外連線，
+          連成猴子的臉外框，最後猴子圖淡淡浮現在線的位置 → 休行成功
+   圖片在 img/eyeExercise/：binoculars.webp（望遠鏡）、monkeyFace.webp（猴子）
+   視線追蹤在 js/engine/gazeTracker.js
    ===================================================================== */
   const TAU = Math.PI * 2;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------------- 可調參數 ---------------- */
   const CFG = {
-    speed: 1, // 整體速度（越小越慢）
-    birdScale: 0.5, // 小鳥大小（相對圖片）
-    readTime: 3.6, // 開場文字停留秒數
-    flySpeed: 0.24, // 飛行速度：每秒飛過畫面對角線的幾分之幾（越小越慢）
-    flapRate: 2, // 每秒拍幾次翅膀（實際會跟著飛行速度變：飛得慢拍得慢）
-    cueLead: 1.1, // 邊緣提示亮多久之後小鳥才飛進來（秒）
-    danceTime: 16, // 群舞秒數
-    leaves: 6, // 同時飄落的葉子數量
-    stainSpot: 0.75, // 小鳥停下時，腳下樹枝染色的濃度（0~1）
-    stainSpread: 0.22, // 起飛後顏色擴散到整根樹枝的濃度（保持淺淺的）
-    colorCycle: 4, // 開頭單飛的小鳥，每幾秒換一個顏色
-    holdColor: 1.6, // 停好之後，顏色（和腳下的染色）先停留幾秒才慢慢變回黑白
-    downstroke: 0.38, // 拍翅膀時「往下拍」佔一拍的比例（越小越有力）
-    branchBounce: 1, // 小鳥停上去、飛走時樹枝晃動的幅度（0 關掉）
+    introTime: 3.8, // 開場（望遠鏡＋提示字）停留秒數
+    zoomTime: 2.8, // 推進到鏡筒的秒數
+    holeSize: 0.2, // 鏡筒半徑（畫面高度的幾分之幾）
+    holeGap: 2.38, // 兩個鏡筒中心距離（鏡筒半徑的幾倍）
+    follow: 7, // 鏡筒跟眼睛的速度（越大越緊，越小越柔）
+    dwell: 0, // 星星要在鏡筒裡停留幾秒才算找到（0 = 掃到就算）
+    findZone: 0.85, // 星星在鏡筒半徑幾成以內才算看到
+    helpAfter: 7, // 幾秒沒找到新星星，就在鏡筒邊緣提示方向
+    meteorEvery: [2.2, 5], // 流星每隔幾秒出現一次（最短, 最長）
+    roundGap: 1.6, // 回合之間停幾秒
+    nextDelay: 0.25, // 找到一顆後，下一顆隔幾秒出現
+    faceWidth: 0.84, // 星座寬度（畫面寬度的幾分之幾）
+    faceHeight: 0.76, // 猴子（含頭上的蓮花）高度上限（畫面高度的幾分之幾）
+    calibSettle: 650, // 對焦：每個點先讓眼睛移過去的毫秒數
+    calibCollect: 750, // 對焦：每個點記錄的毫秒數
+    monkeyAlpha: 0.62, // 最後浮現的猴子圖濃度（淡淡的）
   };
+  const MAC = ["#C9B8F0", "#BDE3B4", "#F7C4AE", "#B6D4F2", "#F2E2A0", "#F2BCD2"];
 
-  /* ---------------- 顏色 ---------------- */
-  const MAC = [
-    "#C9B8F0",
-    "#BDE3B4",
-    "#F7C4AE",
-    "#B6D4F2",
-    "#F2E2A0",
-    "#F2BCD2",
-  ]; // 每隻鳥被跟的時候的顏色
+  /* 猴子臉外框：在 monkeyFace.webp 裡的座標（圖寬 1726、高 1260），順時針，從頭頂中間開始 */
+  const FACE_W = 1726,
+    FACE_H = 1260;
+  const OUTLINE = [[857,325],[887,325],[917,325],[946,325],[976,325],[1006,325],[1036,325],[1065,325],[1095,325],[1125,325],[1155,325],[1185,325],[1214,325],[1244,325],[1274,325],[1304,325],[1332,328],[1358,337],[1381,353],[1400,376],[1415,399],[1428,423],[1441,448],[1452,473],[1462,499],[1471,525],[1484,550],[1503,571],[1527,583],[1554,590],[1581,598],[1607,608],[1631,622],[1653,639],[1673,661],[1690,684],[1707,706],[1725,724],[1725,754],[1725,784],[1725,813],[1705,830],[1688,853],[1671,876],[1652,898],[1635,920],[1621,945],[1614,971],[1609,999],[1602,1026],[1591,1051],[1572,1073],[1548,1087],[1521,1093],[1492,1091],[1462,1090],[1436,1099],[1415,1118],[1397,1140],[1379,1162],[1358,1183],[1334,1197],[1307,1204],[1278,1207],[1249,1207],[1219,1207],[1189,1207],[1159,1207],[1129,1207],[1100,1207],[1070,1207],[1040,1207],[1010,1207],[980,1207],[951,1207],[921,1207],[891,1207],[861,1207],[831,1207],[802,1207],[772,1207],[742,1207],[712,1207],[682,1207],[653,1207],[623,1207],[593,1207],[564,1206],[536,1202],[510,1192],[487,1174],[468,1152],[452,1129],[433,1107],[410,1092],[381,1089],[353,1092],[324,1091],[297,1082],[275,1064],[260,1041],[250,1015],[245,987],[240,960],[230,934],[214,911],[195,888],[179,866],[165,842],[155,816],[149,789],[148,759],[151,731],[159,704],[171,679],[187,656],[207,635],[230,619],[255,605],[281,596],[307,589],[335,582],[360,571],[380,551],[393,527],[403,501],[413,475],[423,450],[436,425],[449,401],[464,377],[482,355],[505,338],[531,329],[559,325],[589,325],[619,325],[648,325],[678,325],[708,325],[738,325],[768,325],[797,325],[827,325]];
 
-  /* ---------------- 圖片 ----------------
-   小鳥三種，每種 19 幀：12 幀拍翅膀（一個循環）+ 7 幀收翅膀停好。
-   同一種鳥每一幀的畫布一樣大、眼睛在同一個位置，換幀時頭不會跳。
-   eye：眼睛在圖片裡的位置；foot：停好時身體碰到樹枝的位置                */
-  const SPECIES = {
-    bird1: { eye: [87.3, 135.7], foot: [157.9, 325.8] },
-    bird2: { eye: [73.8, 128.3], foot: [153.7, 318.6] },
-    bird3: { eye: [71.6, 113.6], foot: [141.4, 305.1] },
-  };
-  const FLAP_N = 12,
-    FOLD_N = 7,
-    DOWN_I = 6; // DOWN_I：翅膀往下的那一幀（滑翔、開始收翅膀都從這裡）
-  const pad = (n) => String(n).padStart(2, "0");
-  const ASSET_NAMES = [
-    "branchBg",
-    "branchLeft",
-    "branchMid",
-    "branchTrunk",
-    "branchTop",
-    "leafGinkgo_01",
-    "leafGinkgo_02",
-    "leafOval_01",
-    "leafOval_02",
-  ];
-  for (const sp in SPECIES) {
-    for (let k = 0; k < FLAP_N; k++)
-      ASSET_NAMES.push(sp + "Flap_" + pad(k + 1));
-    for (let k = 1; k <= FOLD_N; k++) ASSET_NAMES.push(sp + "Fold_" + pad(k));
-  }
+  /* 望遠鏡圖（設計稿 1920×1080，圖片是兩倍解析度）裡兩個鏡筒的位置 */
+  const LENS = { cx: 869.555, cy: 568.97, half: 232.185, r: 119.45 };
+
+  /* ---------------- 畫布 ---------------- */
+  const cv = document.getElementById("cv"),
+    g = cv.getContext("2d");
+  let W = 0,
+    H = 0,
+    DPR = 1;
   const IMG = {};
   let loaded = 0;
-  const total = ASSET_NAMES.length;
-  function assetFilename(key) {
-    return key.replace(/_/g, "");
-  }
+  const ASSET_NAMES = ["binoculars", "monkeyFace"];
   for (const k of ASSET_NAMES) {
     const im = new Image();
     im.onload = () => {
-      loaded++;
-      if (loaded === total) onAssets();
+      if (++loaded === ASSET_NAMES.length) onAssets();
     };
-    im.src =
-      (window.ASSETS && window.ASSETS[k]) ||
-      "img/eyeExercise/" + assetFilename(k) + ".webp";
+    im.src = "img/eyeExercise/" + k + ".webp";
     IMG[k] = im;
   }
 
-  /* ---------------- 樹枝擺放（設計稿座標 1920×1080） ----------------
-   side：貼齊畫面左邊(L)或右邊(R)，畫面比例不同時樹枝會跟著邊緣走
-   perch：這根樹枝上可以停的位置（圖片內的座標）                      */
-  const BRANCHES = [
-    // 依照「樹枝 (1).svg」切出來的四段，x、y 就是在原稿 1920×1080 裡的位置
-    {
-      img: "branchTrunk",
-      x: 1328,
-      y: 441,
-      s: 1,
-      flip: false,
-      side: "R",
-      perch: [],
-    }, // 右下樹幹（畫在最底下）
-    {
-      img: "branchTop",
-      x: 1115,
-      y: 0,
-      s: 1,
-      flip: false,
-      side: "R",
-      perch: [[335, 159]],
-      piv: [785, 10],
-    }, // 右上
-    {
-      img: "branchLeft",
-      x: 0,
-      y: 384,
-      s: 1,
-      flip: false,
-      side: "L",
-      perch: [[330, 167]],
-      piv: [0, 86],
-    }, // 左邊
-    {
-      img: "branchMid",
-      x: 858,
-      y: 480,
-      s: 1,
-      flip: false,
-      side: "R",
-      perch: [
-        [212, 364],
-        [487, 317],
-        [722, 170],
-      ],
-      piv: [742, 455],
-    }, // 右下橫枝（長在樹幹上）
-  ];
-  // 背景：原稿裡模糊的遠景樹枝，整張鋪滿畫面（branchBg）
-  const BG_ALPHA = 1;
-
-  /* ---------------- 畫面 ---------------- */
-  const cv = document.getElementById("cv"),
-    g = cv.getContext("2d");
-  const bgC = document.createElement("canvas"),
-    bg = bgC.getContext("2d");
-  let W,
-    H,
-    DPR,
-    S,
-    offY,
-    perches = [];
-  function layout() {
-    DPR = Math.min(2, devicePixelRatio || 1);
-    W = innerWidth;
-    H = innerHeight;
-    cv.width = Math.round(W * DPR);
-    cv.height = Math.round(H * DPR);
-    g.setTransform(DPR, 0, 0, DPR, 0, 0);
-    S = Math.min(H / 1080, (W / 1920) * 1.35);
-    offY = (H - 1080 * S) / 2;
-    // 每根樹枝在畫面上的位置，算出停靠點
-    perches = [];
-    for (const b of BRANCHES) {
-      const im = IMG[b.img];
-      if (!im.width) continue;
-      const w = im.width * b.s * S,
-        h = im.height * b.s * S;
-      b.sx = b.side === "L" ? b.x * S : W - (1920 - b.x) * S;
-      b.sy = offY + b.y * S;
-      b.sw = w;
-      b.sh = h;
-      for (const [px, py] of b.perch) {
-        const lx = b.flip ? im.width - px : px;
-        perches.push({
-          x: b.sx + lx * b.s * S,
-          y: b.sy + py * b.s * S,
-          taken: false,
-          br: b,
-        });
-      }
-      // 每根樹枝一張染色用的畫布
-      b.bA = 0;
-      b.bT = -9;
-      b.ph = Math.random() * 9;
-      // 樹枝晃動的支點：長出來的那一端（piv），沒有寫就用貼著畫面邊緣那一端
-      if (b.piv) {
-        b.px = b.sx + b.piv[0] * b.s * S;
-        b.py = b.sy + b.piv[1] * b.s * S;
-      } else {
-        b.px = b.side === "L" ? b.sx : b.sx + b.sw;
-        b.py = b.sy + b.sh * 0.35;
-      }
-      b.stC = b.stC || document.createElement("canvas");
-      b.stC.width = Math.ceil(w * DPR);
-      b.stC.height = Math.ceil(h * DPR);
-      b.stX = b.stC.getContext("2d");
-    }
-    buildBg();
-  }
-  function drawBranch(ctx, b) {
-    const im = IMG[b.img];
-    ctx.save();
-    ctx.translate(b.sx + (b.flip ? b.sw : 0), b.sy);
-    ctx.scale(b.flip ? -1 : 1, 1);
-    ctx.drawImage(im, 0, 0, b.sw, b.sh);
-    ctx.restore();
-  }
-  // 背景：深色漸層 + 遠處模糊的樹枝（拿同一批樹枝放大、變暗、模糊，做出樹林的深度）
-  function buildBg() {
-    bgC.width = cv.width;
-    bgC.height = cv.height;
-    bg.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const gr = bg.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, "#17171a");
-    gr.addColorStop(1, "#0f0f11");
-    bg.fillStyle = gr;
-    bg.fillRect(0, 0, W, H);
-    const im = IMG.branchBg,
-      sb = Math.max(W / 1920, H / 1080); // 鋪滿畫面
-    bg.globalAlpha = BG_ALPHA;
-    bg.drawImage(
-      im,
-      (W - 1920 * sb) / 2,
-      (H - 1080 * sb) / 2,
-      1920 * sb,
-      1080 * sb,
-    );
-    bg.globalAlpha = 1;
-  }
-
-  /* ---------------- 底片顆粒 ---------------- */
+  /* 底片顆粒 */
   const grains = [0, 1, 2].map(() => {
     const c = document.createElement("canvas");
     c.width = c.height = 200;
@@ -243,994 +73,488 @@
     x.putImageData(d, 0, 0);
     return c;
   });
-  let grainPats = null;
+  let grainPats = [];
 
-  /* ---------------- 上色：把灰色的鳥換成馬卡龍色（保留原本的顆粒和亮邊） ---------------- */
-  const tsc = document.createElement("canvas"),
-    tsx = tsc.getContext("2d");
-  function tintNow(im, col) {
-    // 畫在共用的小畫布上，馬上拿去用
-    if (tsc.width < im.width || tsc.height < im.height) {
-      tsc.width = Math.max(tsc.width, im.width);
-      tsc.height = Math.max(tsc.height, im.height);
-    }
-    tsx.globalCompositeOperation = "source-over";
-    tsx.globalAlpha = 1;
-    tsx.clearRect(0, 0, tsc.width, tsc.height);
-    tsx.drawImage(im, 0, 0);
-    tsx.globalCompositeOperation = "color";
-    tsx.fillStyle = col;
-    tsx.fillRect(0, 0, im.width, im.height);
-    tsx.globalCompositeOperation = "screen";
-    tsx.globalAlpha = 0.18;
-    tsx.fillRect(0, 0, im.width, im.height); // 深色身體也透出一點顏色
-    tsx.globalAlpha = 1;
-    tsx.globalCompositeOperation = "destination-in";
-    tsx.drawImage(im, 0, 0);
-    return tsc;
-  }
-  const hex2rgb = (h) => [
-    parseInt(h.slice(1, 3), 16),
-    parseInt(h.slice(3, 5), 16),
-    parseInt(h.slice(5, 7), 16),
-  ];
-  const rgb2hex = (c) =>
-    "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-  function mixHex(a, b, t) {
-    const A = hex2rgb(a),
-      B = hex2rgb(b);
-    return rgb2hex(A.map((v, i) => v + (B[i] - v) * t));
-  }
-  const rgba = (h, a) => {
-    const c = hex2rgb(h);
-    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-  };
-  function cycleColor(t) {
-    const u = t / CFG.colorCycle,
-      i = Math.floor(u),
-      f = u - i,
-      k = f * f * (3 - 2 * f);
-    return mixHex(MAC[i % MAC.length], MAC[(i + 1) % MAC.length], k);
-  }
-
-  /* ---------------- 樹枝被小鳥的顏色渲染 ----------------
-   停下時：腳下那一小塊染上牠的顏色，跟著牠一起慢慢變回黑白
-   起飛時：那一點重新亮起來，再慢慢擴散到整根樹枝（保持淺淺的）          */
-  let stains = [];
-  function stainLand(p, b) {
-    stains.push({
-      br: p.br,
-      x: p.x,
-      y: p.y,
-      col: b.col,
-      r: 0,
-      a: 0,
-      mode: "spot",
-      bird: b,
-    });
-  }
-  function stainTakeoff(b) {
-    const s = stains.find((q) => q.bird === b && q.mode === "spot");
-    if (!s) return;
-    s.mode = "spread";
-    s.r = Math.min(W, H) * 0.04;
-    s.a = 0;
-    s.t0 = T;
-    s.col = b.col;
-  }
-  function updateStains(dt) {
-    for (const s of stains) {
-      if (s.mode === "spot") {
-        s.r = lerp(s.r, Math.min(W, H) * 0.085, 1 - Math.exp(-dt * 3));
-        s.a =
-          CFG.stainSpot *
-          smooth((T - (s.t || (s.t = T))) / 0.45) *
-          Math.min(1, s.bird.tintA * 1.15);
-      } else {
-        const big = Math.hypot(s.br.sw, s.br.sh) * 1.15;
-        s.r += (big - s.r) * (1 - Math.exp(-dt * 0.35 * CFG.speed));
-        s.a = lerp(s.a, CFG.stainSpread, 1 - Math.exp(-dt * 1.5));
-      }
-    }
-  }
-  function branchAngle(br) {
-    // 樹枝被踩、被蹬的時候晃一下，平常幾乎不動
-    const t = T - br.bT;
-    return (
-      br.bA * Math.exp(-t * 3.2) * Math.sin(t * 12) +
-      Math.sin(T * 0.55 + br.ph) * 0.0016
-    );
-  }
-  function kickBranch(br, amt) {
-    if (!br) return;
-    br.bA = amt * CFG.branchBounce * (br.side === "L" ? 1 : -1);
-    br.bT = T;
-  }
-  function branchXform(ctx, br) {
-    const a = branchAngle(br);
-    ctx.translate(br.px, br.py);
-    ctx.rotate(a);
-    ctx.translate(-br.px, -br.py);
-  }
-  function drawBranches() {
-    for (const br of BRANCHES) {
-      if (!br.sw) continue;
-      g.save();
-      branchXform(g, br);
-      g.globalAlpha = 0.95;
-      drawBranch(g, br);
-      g.globalAlpha = 1;
-      const ss = stains.filter((s) => s.br === br && s.a > 0.004);
-      if (ss.length && br.stX) {
-        const x = br.stX,
-          c = br.stC;
-        x.setTransform(1, 0, 0, 1, 0, 0);
-        x.globalCompositeOperation = "source-over";
-        x.globalAlpha = 1;
-        x.clearRect(0, 0, c.width, c.height);
-        x.setTransform(DPR, 0, 0, DPR, -br.sx * DPR, -br.sy * DPR); // 用畫面座標畫
-        for (const s of ss) {
-          const rg = x.createRadialGradient(
-            s.x,
-            s.y,
-            0,
-            s.x,
-            s.y,
-            Math.max(1, s.r),
-          );
-          rg.addColorStop(0, rgba(s.col, s.a));
-          rg.addColorStop(0.55, rgba(s.col, s.a * 0.75));
-          rg.addColorStop(1, rgba(s.col, 0));
-          x.fillStyle = rg;
-          x.fillRect(br.sx, br.sy, br.sw, br.sh);
-        }
-        x.globalCompositeOperation = "destination-in";
-        drawBranch(x, br); // 只留在樹枝上
-        g.globalCompositeOperation = "color";
-        g.drawImage(c, br.sx, br.sy, br.sw, br.sh);
-        g.globalCompositeOperation = "soft-light";
-        g.globalAlpha = 0.7;
-        g.drawImage(c, br.sx, br.sy, br.sw, br.sh);
-      }
-      g.restore();
-    }
-  }
-
-  /* ---------------- 路徑工具 ---------------- */
-  const lerp = (a, b, k) => a + (b - a) * k,
-    clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  /* ---------------- 工具 ---------------- */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (k) => {
     k = clamp(k, 0, 1);
     return k * k * (3 - 2 * k);
   };
-  const angN = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // 角度換成 -π~π
-  const P = (nx, ny) => [nx * W, ny * H]; // 用畫面比例寫位置（0~1，可以超出畫面）
-  const diag = () => Math.hypot(W, H);
-  // 平滑曲線：穿過每一個點（Catmull-Rom），再換算成「沿著曲線走了多遠」，鳥才會等速飛、不會忽快忽慢
-  function curve(pts) {
-    const Q = [pts[0], ...pts, pts[pts.length - 1]],
-      samp = [];
-    for (let i = 1; i < Q.length - 2; i++) {
-      const p0 = Q[i - 1],
-        p1 = Q[i],
-        p2 = Q[i + 1],
-        p3 = Q[i + 2];
-      for (let k = 0; k < 28; k++) {
-        const t = k / 28,
-          t2 = t * t,
-          t3 = t2 * t,
-          f = (j) =>
-            0.5 *
-            (2 * p1[j] +
-              (-p0[j] + p2[j]) * t +
-              (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 +
-              (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3);
-        samp.push([f(0), f(1)]);
-      }
-    }
-    samp.push(pts[pts.length - 1]);
-    const cum = [0];
-    for (let i = 1; i < samp.length; i++)
-      cum.push(
-        cum[i - 1] +
-          Math.hypot(samp[i][0] - samp[i - 1][0], samp[i][1] - samp[i - 1][1]),
-      );
-    const L = cum[cum.length - 1];
-    return {
-      L,
-      at(s) {
-        s = clamp(s, 0, L);
-        let lo = 0,
-          hi = cum.length - 1;
-        while (hi - lo > 1) {
-          const m = (lo + hi) >> 1;
-          if (cum[m] < s) lo = m;
-          else hi = m;
-        }
-        const k = (s - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]),
-          A = samp[lo],
-          B = samp[hi];
-        return [
-          lerp(A[0], B[0], k),
-          lerp(A[1], B[1], k),
-          Math.atan2(B[1] - A[1], B[0] - A[0]),
-        ];
-      },
-    };
-  }
-  // 速度：開頭慢慢加速、中間等速、結尾減速（a、d 是加速、減速佔的時間比例）
-  function profile(k, a, d) {
-    if (k >= 1) return 1;
-    if (k <= 0) return 0;
-    const vm = 1 / (1 - a / 2 - d / 2);
-    if (k < a) return (vm * k * k) / (2 * a);
-    const sa = (vm * a) / 2;
-    if (k < 1 - d) return sa + vm * (k - a);
-    const q = k - (1 - d);
-    return sa + vm * (1 - d - a) + vm * (q - (q * q) / (2 * d));
-  }
-  function profileV(k, a, d) {
-    const vm = 1 / (1 - a / 2 - d / 2);
-    if (k < a) return (vm * k) / a;
-    if (k < 1 - d) return vm;
-    return vm * Math.max(0, 1 - (k - (1 - d)) / d);
-  }
-
-  /* ---------------- 小鳥 ---------------- */
-  let birds = [];
-  const SPECIES_ORDER = ["bird1", "bird2", "bird3", "bird1"]; // 第幾隻鳥用哪一種
-  function newBird(i) {
-    return {
-      i,
-      sp: SPECIES_ORDER[i % SPECIES_ORDER.length],
-      x: -999,
-      y: -999,
-      vx: 0,
-      vy: 0,
-      state: "hidden",
-      col: MAC[i % MAC.length],
-      colCycle: false,
-      tint: 0,
-      tintA: 0,
-      size: 1,
-      cv: null,
-      s: 0,
-      v: 0,
-      perch: null,
-      landed: 0,
-      phase: Math.random() * 10,
-      alpha: 1,
-      head: 0,
-      mir: true,
-      flipT: -9,
-      flipWait: 0,
-      flapPh: Math.random(),
-      flapMul: 0.92 + Math.random() * 0.16,
-      glideT: 1,
-      gliding: false,
-      glideW: 0,
-      perchMix: 0,
-      flare: 0,
-      idleNext: 0,
-      idle: null,
-    };
-  }
-  const baseSpeed = () => CFG.flySpeed * diag() * CFG.speed;
-  /* 飛行：沿著穿過 pts 的平滑曲線飛（座標是眼睛的位置），但速度不是固定的——
-   拍翅膀時往前衝一下、滑翔時慢慢變慢、往下俯衝變快、往上爬變慢、急轉彎前先減速，
-   要降落時先煞車（抬頭、翅膀快速往前拍），碰到樹枝才收翅膀。                       */
-  function fly(b, pts, opts = {}) {
-    b.cv = curve(pts);
-    b.s = 0;
-    b.state = "fly";
-    b.onDone = opts.done || null;
-    b.land = opts.land || null;
-    b.speedMul = opts.speed || 1;
-    b.v = opts.v0 ?? baseSpeed() * b.speedMul;
-    const [x, y, a] = b.cv.at(0);
-    b.x = x;
-    b.y = y;
-    if (opts.v0 == null) {
-      b.head = a;
-      const dx = pts[pts.length - 1][0] - pts[0][0];
-      b.mir = Math.abs(Math.cos(a)) > 0.2 ? Math.cos(a) > 0 : dx > 0;
-    }
-  }
-  function flyStep(b, dt) {
-    const cv = b.cv,
-      base = baseSpeed() * b.speedMul,
-      L = cv.L;
-    const [, , a1] = cv.at(b.s),
-      look = Math.max(20, base * 0.4),
-      [, , a2] = cv.at(b.s + look);
-    const bend = Math.abs(angN(a2 - a1)); // 前面要轉多大的彎
-    const curvF = clamp(1 / (1 + bend * 1.25), 0.5, 1);
-    const grav = clamp(1 + 0.22 * Math.sin(a1), 0.88, 1.25); // 往下飛快、往上飛慢（畫面 y 往下為正）
-    const p = ((b.flapPh % 1) + 1) % 1,
-      D = CFG.downstroke;
-    const surge = b.gliding ? 0.88 : p < D ? 1.07 : 0.97; // 往下拍的那一下往前衝
-    let target = base * curvF * grav * surge;
-    b.flare = 0;
-    if (b.land) {
-      const rem = L - b.s,
-        fd = Math.min(W, H) * 0.2;
-      if (rem < fd) {
-        const q = rem / fd;
-        b.flare = 1 - q;
-        target = Math.min(target, base * (0.16 + 0.84 * q * q));
-      }
-    }
-    b.v += (target - b.v) * (1 - Math.exp(-dt * (b.flare ? 6 : 2.6)));
-    b.s = Math.min(L, b.s + b.v * dt);
-    const [x, y, a] = cv.at(b.s);
-    b.x = x;
-    b.y = y;
-    b.vx = Math.cos(a) * b.v;
-    b.vy = Math.sin(a) * b.v;
-    return b.s >= L;
-  }
-  function eyeForPerch(p, face, sp) {
-    // 停在 p 上時，眼睛應該在哪裡（face=1 朝右、-1 朝左）
-    const e = SPECIES[sp].eye,
-      f = SPECIES[sp].foot,
-      bs = CFG.birdScale * S;
-    const dx = (f[0] - e[0]) * bs; // 圖片朝左：腳在眼睛右邊
-    return [face < 0 ? p.x - dx : p.x + dx, p.y - (f[1] - e[1]) * bs];
-  }
-
-  /* ---------------- 進場提示：鳥飛進來之前，畫面邊緣先亮一小段 ---------------- */
-  let cues = [],
-    sched = [];
-  function later(sec, fn) {
-    sched.push({ at: T + sec / CFG.speed, fn });
-  }
-  function cue(pt, col) {
-    const ox = pt[0] < 0 ? -pt[0] : pt[0] > W ? pt[0] - W : 0,
-      oy = pt[1] < 0 ? -pt[1] : pt[1] > H ? pt[1] - H : 0;
-    const side = ox >= oy ? (pt[0] < 0 ? "L" : "R") : pt[1] < 0 ? "T" : "B";
-    cues.push({
-      side,
-      x: clamp(pt[0], 0, W),
-      y: clamp(pt[1], 0, H),
-      col,
-      t0: T,
-    });
-  }
-  function drawCues() {
-    const lead = CFG.cueLead / CFG.speed;
-    cues = cues.filter((c) => T - c.t0 < lead + 1.6);
-    for (const c of cues) {
-      const age = T - c.t0,
-        fin = smooth(age / 0.4),
-        fout = 1 - smooth((age - lead - 0.6) / 0.8);
-      const a = fin * fout * (0.8 + 0.2 * Math.sin(age * 5.5));
-      if (a <= 0) continue;
-      const vert = c.side === "L" || c.side === "R",
-        len = (vert ? H : W) * 0.24,
-        th = Math.max(7, 11 * S);
-      const cx = vert
-          ? c.side === "L"
-            ? th / 2
-            : W - th / 2
-          : clamp(c.x, len / 2, W - len / 2),
-        cy = vert
-          ? clamp(c.y, len / 2, H - len / 2)
-          : c.side === "T"
-            ? th / 2
-            : H - th / 2;
-      const grad = (col, w) => {
-        const gr = vert
-          ? g.createLinearGradient(0, cy - (len * w) / 2, 0, cy + (len * w) / 2)
-          : g.createLinearGradient(
-              cx - (len * w) / 2,
-              0,
-              cx + (len * w) / 2,
-              0,
-            );
-        gr.addColorStop(0, "rgba(0,0,0,0)");
-        gr.addColorStop(0.5, col);
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        return gr;
-      };
-      const bar = (t, w) => {
-        if (vert) g.fillRect(cx - t / 2, cy - (len * w) / 2, t, len * w);
-        else g.fillRect(cx - (len * w) / 2, cy - t / 2, len * w, t);
-      };
-      // 貼著邊緣的一團柔光（橢圓），中間一條亮白的芯
-      const ex = vert ? (c.side === "L" ? 0 : W) : cx,
-        ey = vert ? cy : c.side === "T" ? 0 : H,
-        depth = 90 * S;
-      g.save();
-      g.globalAlpha = a;
-      g.translate(ex, ey);
-      g.scale(vert ? depth : len * 0.6, vert ? len * 0.6 : depth);
-      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, c.col);
-      rg.addColorStop(0.35, c.col + "99");
-      rg.addColorStop(1, c.col + "00");
-      g.fillStyle = rg;
-      g.beginPath();
-      g.arc(0, 0, 1, 0, TAU);
-      g.fill();
-      g.restore();
-      g.save();
-      g.globalAlpha = a;
-      g.fillStyle = grad("rgba(255,253,248,.95)", 0.7);
-      bar(th * 0.45, 0.7);
-      g.restore();
-    }
-  }
-
-  /* ---------------- 劇本 ---------------- */
-  let T = 0,
-    last = performance.now(),
-    mode = "intro",
-    stepI = 0,
-    leader = null;
-  const steps = [];
-  // 1 單飛：三趟大範圍的路線（眼睛會被帶到四個角落和邊緣）
-  const PASS = [
-    [
-      [-0.1, 0.55],
-      [0.12, 0.14],
-      [0.37, 0.84],
-      [0.63, 0.14],
-      [0.88, 0.84],
-      [1.1, 0.45],
-    ], // 左 → 右，上下大幅擺動
-    [
-      [1.08, -0.08],
-      [0.82, 0.16],
-      [0.5, 0.46],
-      [0.18, 0.86],
-      [-0.08, 1.08],
-    ], // 右上 → 左下，對角線
-    [
-      [0.1, 1.1],
-      [0.08, 0.5],
-      [0.25, 0.09],
-      [0.5, 0.05],
-      [0.75, 0.09],
-      [0.92, 0.5],
-      [0.9, 1.1],
-    ], // 從左下沿著左邊往上、橫過頂端、沿右邊往下
-  ];
-  // 2 停枝：每隻從不同邊緣飛進來，先飛到對角的遠處繞一下，再從外側降落到樹枝上
-  // 停靠點編號：0 右上、1 左邊、2 右下橫枝中段、3 右下橫枝靠樹幹、4 右下橫枝往上的小枝
-  const PERCH_PLAN = [
-    // [停靠點編號, 路線（畫面比例）]
-    [
-      1,
-      [
-        [1.08, 0.3],
-        [0.72, 0.12],
-        [0.4, 0.38],
-        [0.16, 0.8],
-      ],
-    ], // 從右邊進來 → 停左邊
-    [
-      0,
-      [
-        [-0.08, 1.05],
-        [0.25, 0.75],
-        [0.5, 0.32],
-        [0.82, 0.42],
-      ],
-    ], // 從左下進來 → 停右上
-    [
-      2,
-      [
-        [0.35, -0.1],
-        [0.14, 0.36],
-        [0.42, 0.56],
-        [0.86, 0.6],
-      ],
-    ], // 從上面進來 → 停右下橫枝
-    [
-      3,
-      [
-        [-0.08, 0.4],
-        [0.3, 0.18],
-        [0.6, 0.38],
-        [0.96, 0.52],
-      ],
-    ], // 從左邊進來 → 停右下橫枝靠樹幹
-  ];
-  function perchRoute(b, plan) {
-    const p = perches[plan[0] % perches.length];
-    p.taken = true;
-    b.perch = p;
-    const face = p.x < W / 2 ? 1 : -1;
-    b.perchFace = face; // 停好之後臉朝畫面中間
-    const end = eyeForPerch(p, face, b.sp);
-    const pts = plan[1].map((q) => P(...q));
-    pts.push([end[0] - face * W * 0.15, end[1] + H * 0.03]); // 從外側低低地滑進來……
-    pts.push([end[0] - face * W * 0.05, end[1] + H * 0.012]); // ……最後往上一抬，順勢煞車停到樹枝上
-    pts.push(end);
-    return pts;
-  }
-  function buildScript() {
-    birds = PERCH_PLAN.map((_, i) => newBird(i));
-    leader = birds[0];
-    steps.length = 0;
-    // 單飛：先在邊緣亮提示，再飛進來
-    PASS.forEach((route, n) =>
-      steps.push({
-        wait: n ? 0.3 : 0,
-        run: (done) => {
-          const b = birds[0];
-          b.tint = 1;
-          b.colCycle = true;
-          b.col = cycleColor(T);
-          const pts = route.map((q) => P(...q));
-          cue(pts[0], b.col);
-          later(CFG.cueLead, () =>
-            fly(b, pts, {
-              done: () => {
-                b.state = "hidden";
-                done();
-              },
-            }),
-          );
-        },
-      }),
-    );
-    // 停枝
-    birds.forEach((b, k) =>
-      steps.push({
-        wait: k ? 0.3 : 0.6,
-        run: (done) => {
-          b.tint = 1;
-          b.colCycle = false;
-          const pts = perchRoute(b, PERCH_PLAN[k]);
-          cue(pts[0], b.col);
-          later(CFG.cueLead, () =>
-            fly(b, pts, {
-              land: b.perch,
-              done: () => {
-                stainLand(b.perch, b);
-                done();
-              },
-            }),
-          );
-        },
-      }),
-    );
-    // 群舞、四散、結束
-    steps.push({ wait: 0.9, run: (done) => danceStart(done) });
-    steps.push({ wait: 0, run: (done) => scatter(done) });
-    steps.push({
-      wait: 0.8,
-      run: (done) => {
-        mode = "end";
-        endT = 0;
-        if (window.XiuxingFrame) XiuxingFrame.complete(); // 共用的結束畫面（休行成功＋圖鑑）
-        done();
-      },
-    });
-  }
-  let waitLeft = 0,
-    running = false;
-  function nextStep() {
-    running = false;
-    stepI++;
-    if (stepI < steps.length) waitLeft = steps[stepI].wait;
-  }
-  function runSteps(dt) {
-    for (let i = sched.length - 1; i >= 0; i--)
-      if (T >= sched[i].at) {
-        const s = sched.splice(i, 1)[0];
-        s.fn();
-      }
-    if (mode !== "play" || stepI >= steps.length || running) return;
-    waitLeft -= dt * CFG.speed;
-    if (waitLeft > 0) return;
-    running = true;
-    steps[stepI].run(() => nextStep());
-  }
-
-  /* ---------------- 3 群舞 ----------------
-   第一隻帶頭：先繞一圈大圓，再畫一次無限符號；其他鳥跟在後面        */
-  let dance = null;
-  function leaderPath(u) {
-    const cx = W * 0.5,
-      cy = H * 0.5,
-      rx = W * 0.4,
-      ry = H * 0.36;
-    const A = 0.46;
-    const circle = (k) => {
-      const th = TAU * k - Math.PI / 2;
-      return [cx + Math.cos(th) * rx, cy + Math.sin(th) * ry];
-    };
-    if (u < A) return circle(u / A);
-    const k = (u - A) / (1 - A),
-      ph = TAU * k;
-    const inf = [cx + Math.sin(ph) * rx, cy + Math.sin(2 * ph) * ry * 0.8];
-    const top = circle(1),
-      blend = smooth(k / 0.14); // 從大圓頂端慢慢接到無限符號
-    return [lerp(top[0], inf[0], blend), lerp(top[1], inf[1], blend)];
-  }
-  function danceStart(done) {
-    const pts = [];
-    for (let k = 0; k <= 260; k++) pts.push(leaderPath(k / 260));
-    const cv = curve(pts);
-    dance = {
-      cv,
-      s: 0,
-      v: 0,
-      base: cv.L / (CFG.danceTime / CFG.speed),
-      gap: Math.min(W, H) * 0.1,
-      gather: 2.4 / CFG.speed,
-      t0: T,
-      done,
-    };
-    birds.forEach((b, i) => {
-      b.tint = i === 0 ? 1 : 0;
-      b.state = "dance";
-      b.from = [b.x, b.y];
-      b.takeoff = T + (i * 0.3) / CFG.speed;
-      b.speedMul = 1;
-      later(i * 0.3, () => {
-        stainTakeoff(b);
-        kickBranch(b.perch && b.perch.br, 0.012);
-      }); // 起飛：那一點重新亮起來、樹枝被蹬一下
-      later(i * 0.3 + 0.02, () => {
-        if (b.perch) b.perch.taken = false;
-        b.perch = null;
-      });
-    });
-  }
-  function danceUpdate() {
-    if (!dance) return;
-    const d = dance,
-      L = d.cv.L,
-      [, , a1] = d.cv.at(d.s),
-      [, , a2] = d.cv.at(d.s + d.base * 0.5);
-    const p = ((birds[0].flapPh % 1) + 1) % 1;
-    const target =
-      d.base *
-      clamp(1 / (1 + Math.abs(angN(a2 - a1)) * 1.1), 0.55, 1) *
-      clamp(1 + 0.28 * Math.sin(a1), 0.8, 1.28) *
-      (birds[0].gliding ? 0.88 : p < CFG.downstroke ? 1.12 : 0.96) *
-      smooth((T - d.t0) / 1.2 + 0.15);
-    d.v += (target - d.v) * (1 - Math.exp(-DT * 2.4));
-    d.s += d.v * DT;
-    birds.forEach((b, i) => {
-      if (T < b.takeoff) {
-        return;
-      }
-      const si = clamp(d.s - i * d.gap, 0, L);
-      let [x, y, a] = d.cv.at(si);
-      if (i) {
-        const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * H * 0.035;
-        x += Math.cos(a + Math.PI / 2) * off;
-        y += Math.sin(a + Math.PI / 2) * off;
-      }
-      const gk = smooth((T - b.takeoff) / d.gather);
-      const hop =
-        Math.sin(clamp((T - b.takeoff) / (0.45 / CFG.speed), 0, 1) * Math.PI) *
-        H *
-        0.03; // 起飛前先往上跳一下
-      setPos(
-        b,
-        lerp(b.from[0], x, gk),
-        lerp(b.from[1], y, gk) - hop * (1 - gk),
-      );
-      b.size = i ? 0.86 : 1;
-    });
-    if (d.s >= L) {
-      dance = null;
-      d.done();
-    }
-  }
-
-  /* ---------------- 4 四散 ---------------- */
-  function scatter(done) {
-    let left = birds.length;
-    birds.forEach((b, i) => {
-      const ang =
-          i === 0 ? -Math.PI * 0.4 : (i / (birds.length - 1)) * TAU + 0.9,
-        far = diag() * 0.75;
-      const st = [b.x, b.y],
-        dir = [Math.cos(ang), Math.sin(ang)];
-      const pts = [
-        st,
-        [st[0] + b.vx * 0.4, st[1] + b.vy * 0.4],
-        [W / 2 + dir[0] * far * 0.55, H / 2 + dir[1] * far * 0.55],
-        [W / 2 + dir[0] * far, H / 2 + dir[1] * far],
-      ];
-      later(i === 0 ? 1.2 : i * 0.25, () =>
-        fly(b, pts, {
-          v0: Math.hypot(b.vx, b.vy),
-          speed: 1.25,
-          done: () => {
-            b.state = "hidden";
-            if (--left === 0) done();
-          },
-        }),
-      );
-    });
-  }
-
-  /* ---------------- 位置、朝向 ---------------- */
-  function setPos(b, x, y) {
-    const dt = Math.max(1e-3, DT);
-    b.vx = lerp(b.vx, (x - b.x) / dt, 0.2);
-    b.vy = lerp(b.vy, (y - b.y) / dt, 0.2);
-    b.x = x;
-    b.y = y;
-  }
-  const flapIndex = (p) => {
-    const D = CFG.downstroke;
-    const f =
-      p < D
-        ? (p / D) * DOWN_I
-        : DOWN_I + ((p - D) / (1 - D)) * (FLAP_N - DOWN_I);
-    return Math.floor(f) % FLAP_N;
+  const easeInOut = (k) => {
+    k = clamp(k, 0, 1);
+    return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   };
-  const GLIDE_P = () => CFG.downstroke * 0.5; // 滑翔時翅膀平張：往下拍到一半的那一幀
-  function updateBird(b) {
-    if (b.state === "fly" && b.cv) {
-      if (flyStep(b, DT)) {
-        if (b.land) {
-          b.state = "perch";
-          b.landed = T;
-          b.idleNext = T + 2 + Math.random() * 2;
-          b.vx = b.vy = 0;
-          kickBranch(b.land.br, 0.016);
-        } else b.state = "idle";
-        const d = b.onDone;
-        b.onDone = null;
-        d && d();
-      }
+  const rgba = (h, a) => {
+    const n = parseInt(h.slice(1), 16);
+    return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  };
+  const $ = (id) => document.getElementById(id);
+  function show(id, on) {
+    const el = $(id);
+    if (el) el.classList.toggle("on", !!on);
+  }
+  function say(id, text) {
+    const el = $(id);
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+
+  /* ---------------- 眼球運動路線 ----------------
+     星星一次只亮一顆，而且都在畫面最邊邊；找到之後，下一顆出現在對面，
+     眼睛要整個轉到另一頭，才有拉伸到的感覺。
+     座標是畫面比例（0 = 最左／最上，1 = 最右／最下）。
+     最後所有星星會從四面八方飛回去，組成猴子臉星座。                        */
+  const ROUNDS = [
+    { hint: "眼睛往左、往右，看到最遠", pts: [[0.04, 0.5], [0.96, 0.5], [0.04, 0.3], [0.96, 0.7], [0.04, 0.7], [0.96, 0.3]] },
+    { hint: "眼睛往上、往下，看到最遠", pts: [[0.5, 0.07], [0.5, 0.91], [0.3, 0.07], [0.7, 0.91], [0.7, 0.07], [0.3, 0.91]] },
+    { hint: "斜斜地看，從一個角落到對面的角落", pts: [[0.05, 0.09], [0.95, 0.9], [0.95, 0.09], [0.05, 0.9], [0.1, 0.16], [0.9, 0.84]] },
+    { hint: "沿著邊邊，繞一大圈", pts: [-90, -45, 0, 45, 90, 135, 180, 225].map((d) => [0.5 + 0.45 * Math.cos((d * Math.PI) / 180), 0.5 + 0.41 * Math.sin((d * Math.PI) / 180)]) },
+  ];
+  const STAR_TOTAL = ROUNDS.reduce((n, r) => n + r.pts.length, 0);
+
+  /* ---------------- 版面 ---------------- */
+  let holeR = 200,
+    holeHalf = 240; // 找星時鏡筒半徑、兩鏡筒中心距離的一半
+  let face = { s: 1, x: 0, y: 0 }; // 猴子圖 → 畫面的換算
+  let stars = [],
+    dust = [],
+    bySeat = [];
+  function layout() {
+    DPR = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth;
+    H = innerHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    holeR = Math.min(H * CFG.holeSize, W * 0.17);
+    holeHalf = (holeR * CFG.holeGap) / 2;
+    // 星座（猴子臉外框）放在畫面中間，盡量撐開，讓眼睛要掃遍整個畫面
+    let x0 = 1e9,
+      y0 = 1e9,
+      x1 = -1e9,
+      y1 = -1e9;
+    for (const [x, y] of OUTLINE) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
     }
-    const sp = Math.hypot(b.vx, b.vy),
-      fs = baseSpeed();
-    // 摺翅膀：碰到樹枝之後才收（.35 秒）；起飛時倒過來張開
-    if (b.state === "perch") b.perchMix = smooth((T - b.landed) / 0.38);
-    else if (b.state === "dance") {
-      if (T >= b.takeoff) b.perchMix = Math.max(0, b.perchMix - DT * 3.5);
-    } else b.perchMix = 0;
-    // 方向：身體整個跟著飛行方向轉（往上飛就頭朝上），不是左右翻紙片
-    if (b.state === "perch") {
-      b.mir = b.perchFace > 0;
-      b.head = b.mir ? 0 : Math.PI;
-    } else if (sp > fs * 0.05) {
-      const want = Math.atan2(b.vy, b.vx);
-      const da = angN(want - b.head);
-      b.head = angN(
-        b.head + clamp(da * (1 - Math.exp(-DT * 8)), -DT * 5, DT * 5),
-      );
-      // 左右換邊只在「幾乎垂直」的那一刻做，並且挑翅膀舉高、輪廓最窄的那幀，一眨眼就換完
-      const c = Math.cos(b.head),
-        need = b.mir ? c < -0.18 : c > 0.18;
-      if (need) {
-        b.flipWait += DT;
-        const fi = flapIndex(((b.flapPh % 1) + 1) % 1);
-        if (b.gliding || fi >= FLAP_N - 2 || fi <= 1 || b.flipWait > 0.3) {
-          b.mir = !b.mir;
-          b.flipT = T;
-          b.flipWait = 0;
-        }
-      } else b.flipWait = 0;
-    }
-    // 拍翅膀：往下快、往上慢；爬升時拍得比較急；往下飛和巡航時偶爾滑翔（翅膀平張）
-    b.glideT -= DT;
-    if (b.glideT <= 0) {
-      b.gliding = !b.gliding;
-      b.glideT = b.gliding
-        ? 0.6 + Math.random() * 0.6
-        : 1.1 + Math.random() * 1;
-    }
-    const climbing = b.vy < -sp * 0.35,
-      diving = b.vy > sp * 0.4;
-    const glide =
-      b.state === "fly" || b.state === "dance"
-        ? ((b.gliding && !climbing) || diving) && !b.flare
-        : false;
-    const p = ((b.flapPh % 1) + 1) % 1;
-    // 拍翅膀的快慢跟著飛行速度：往上爬時拍得慢而深，不會猛拍卻只上升一點點
-    const vr =
-      b.state === "fly"
-        ? clamp(
-            Math.sqrt(b.v / Math.max(1, baseSpeed() * (b.speedMul || 1))),
-            0.72,
-            1.12,
-          )
-        : 1;
-    let rate =
-      CFG.flapRate *
-      b.flapMul *
-      vr *
-      (climbing ? 0.88 : 1) *
-      (b.flare ? 1.35 : 1);
-    if (glide && Math.abs(p - GLIDE_P()) < 0.035)
-      rate = 0; // 停在翅膀平張的那一幀
-    else if (glide) rate *= 1.3;
-    if (b.state === "perch") rate = 0;
-    b.flapPh += DT * rate;
-    b.glideW = lerp(b.glideW, rate === 0 ? 1 : 0, 1 - Math.exp(-DT * 6));
-    if (b.colCycle) b.col = cycleColor(T);
-    // 停著的時候：偶爾低頭啄一下、或跳一下換個方向
-    if (
-      b.state === "perch" &&
-      T > b.idleNext &&
-      mode === "play" &&
-      T - b.landed > 2.5
-    ) {
-      const turn = Math.random() < 0.35;
-      b.idle = {
-        type: turn ? "hop" : Math.random() < 0.5 ? "peck" : "bob",
-        t0: T,
-        turned: false,
+    // 高度用「圖片最上面（含頭上的蓮花）到下巴」來算，最後浮現的猴子圖才不會超出畫面
+    const s = Math.min((W * CFG.faceWidth) / (x1 - x0), (H * CFG.faceHeight) / y1);
+    face = { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H * 0.47 - (y1 / 2) * s }; // 稍微偏上，下巴才不會碰到底部進度列
+    // 每顆星星：pos = 找星時的位置（畫面邊緣）、seat = 最後在猴子臉外框上的位置
+    const old = stars;
+    const list = [];
+    ROUNDS.forEach((r, ri) => r.pts.forEach(([nx, ny]) => list.push({ round: ri, nx, ny })));
+    // 外框上平均取座位；依「繞中心的角度」配對，飛回去時路線比較不會交叉
+    const seats = Array.from({ length: list.length }, (_, k) => toScreen(OUTLINE[Math.round((k * OUTLINE.length) / list.length) % OUTLINE.length]));
+    const fc = [W / 2, H / 2];
+    const ang = ([x, y]) => Math.atan2(y - fc[1], x - fc[0]);
+    const seatOrder = seats.map((p, k) => k).sort((a, b) => ang(seats[a]) - ang(seats[b]));
+    const starOrder = list.map((p, k) => k).sort((a, b) => ang([list[a].nx * W, list[a].ny * H]) - ang([list[b].nx * W, list[b].ny * H]));
+    const seatOf = [];
+    starOrder.forEach((si, k) => (seatOf[si] = seatOrder[k]));
+    stars = list.map((p, i) => {
+      const prev = old[i] || {};
+      const px = p.nx * W,
+        py = p.ny * H;
+      return {
+        i,
+        round: p.round,
+        px,
+        py,
+        seat: seatOf[i],
+        sx: seats[seatOf[i]][0],
+        sy: seats[seatOf[i]][1],
+        x: px,
+        y: py,
+        found: prev.found || false,
+        foundT: prev.foundT || 0,
+        appearT: prev.appearT ?? null,
+        dwell: 0,
+        col: MAC[i % MAC.length],
+        ph: prev.ph ?? Math.random() * TAU,
+        rate: prev.rate ?? 0.18 + Math.random() * 0.14, // 每秒閃爍幾次（慢慢閃）
       };
-      b.idleNext = T + 2.4 + Math.random() * 3;
-    }
-    if (
-      b.idle &&
-      b.idle.type === "hop" &&
-      !b.idle.turned &&
-      T - b.idle.t0 > 0.17 &&
-      b.perch
-    ) {
-      b.idle.turned = true;
-      b.perchFace *= -1;
-      const e = eyeForPerch(b.perch, b.perchFace, b.sp);
-      b.x = e[0];
-      b.y = e[1];
-      kickBranch(b.perch.br, 0.006);
-    }
-    // 顏色：正在被跟的鳥有顏色；停好之後先亮一下，再慢慢變回灰色（腳下的染色跟著一起退）
-    const want =
-      b.state === "perch" && T - b.landed > CFG.holdColor ? 0 : b.tint;
-    b.tintA = lerp(b.tintA, want, 1 - Math.exp(-DT * (want ? 5 : 0.9)));
+    });
+    bySeat = stars.slice().sort((a, b) => a.seat - b.seat);
+    if (!dust.length)
+      dust = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), a: 0.08 + Math.random() * 0.25, s: Math.random() < 0.15 ? 1.4 : 0.8 }));
   }
-  function birdFrame(b) {
-    const pm = b.perchMix;
-    if (pm > 0.04)
-      return b.sp + "Fold_" + pad(clamp(Math.round(pm * FOLD_N), 1, FOLD_N)); // 收翅膀 / 張開翅膀
-    return b.sp + "Flap_" + pad(flapIndex(((b.flapPh % 1) + 1) % 1) + 1); // 檔名從 _01 開始
-  }
-  function drawBird(b) {
-    if (b.state === "hidden" || b.state === "idle" || b.x < -W || b.x > 2 * W)
-      return;
-    const im = IMG[birdFrame(b)],
-      sp = SPECIES[b.sp],
-      bs = CFG.birdScale * S * b.size;
-    const pm = b.perchMix,
-      perched = b.state === "perch";
-    // 身體起伏：往下拍時被往上推，往上收翅膀時微微下沉；滑翔時平穩
-    const p = ((b.flapPh % 1) + 1) % 1,
-      D = CFG.downstroke;
-    const lift =
-      (p < D
-        ? -Math.sin((Math.PI * p) / D) * 5
-        : Math.sin((Math.PI * (p - D)) / (1 - D)) * 2.5) *
-      bs *
-      (1 - b.glideW) *
-      (1 - pm);
-    // 角度
-    let rot = perched ? 0 : b.mir ? b.head : angN(b.head - Math.PI);
-    let up = b.flare * 0.55; // 降落前抬頭煞車
-    if (b.state === "dance" && pm > 0) up += 0.3 * Math.sin(pm * Math.PI);
-    let hop = 0;
-    if (perched) {
-      const t = T - b.landed;
-      up += -0.22 * Math.exp(-t * 5) * Math.sin(t * 12); // 落地後身體前後晃一下
-      if (b.idle) {
-        const it = T - b.idle.t0;
-        if (b.idle.type === "peck" && it < 0.5)
-          up -= 0.32 * Math.sin((Math.PI * it) / 0.5);
-        else if (b.idle.type === "bob" && it < 0.7)
-          up += 0.1 * Math.sin((TAU * it) / 0.35) * (1 - it / 0.7);
-        else if (b.idle.type === "hop" && it < 0.34)
-          hop = -Math.sin((Math.PI * it) / 0.34) * bs * 26;
-        if (it > 0.8) b.idle = null;
-      }
-    }
-    rot += b.mir ? -up : up;
-    const settle = perched
-      ? Math.exp(-(T - b.landed) * 6) * Math.sin((T - b.landed) * 14) * 0.06
-      : 0;
-    const breathe = perched ? 1 + 0.014 * Math.sin(T * 2.2 + b.phase) : 1;
-    const pulse = 1 - 0.22 * Math.exp(-(T - b.flipT) * 16); // 換邊那一瞬間輕輕收一下
+  const toScreen = ([x, y]) => [face.x + x * face.s, face.y + y * face.s];
+
+  /* 望遠鏡圖：以兩鏡筒中點為準，縮放 s、放在 (cx, cy) */
+  function drawBinoculars(s, cx, cy, alpha) {
+    if (alpha <= 0) return;
+    const im = IMG.binoculars;
     g.save();
-    if (perched && b.perch && b.perch.br) branchXform(g, b.perch.br); // 跟著樹枝一起晃
-    g.translate(b.x, b.y + lift + hop);
-    g.rotate(rot);
-    g.scale((b.mir ? -1 : 1) * pulse * (1 + settle), (1 - settle) * breathe);
-    const dx = -sp.eye[0] * bs,
-      dy = -sp.eye[1] * bs,
-      w = im.width * bs,
-      h = im.height * bs;
-    g.globalAlpha = b.alpha * (perched ? 0.88 : 1);
-    g.drawImage(im, dx, dy, w, h);
-    if (b.tintA > 0.01) {
-      g.globalAlpha = b.alpha * b.tintA;
-      if (b.tintA > 0.5 && pm < 0.5) {
-        g.shadowColor = b.col;
-        g.shadowBlur = 22 * S;
-      }
-      g.drawImage(tintNow(im, b.col), 0, 0, im.width, im.height, dx, dy, w, h);
-    }
+    g.globalAlpha = alpha;
+    g.drawImage(im, cx - LENS.cx * s, cy - LENS.cy * s, 1920 * s, 1080 * s);
     g.restore();
   }
+  function binocStart() {
+    // 開場：兩個鏡筒的中間對齊畫面正中間，手的下緣貼齊畫面底部
+    // （圖裡望遠鏡＋手實際佔的範圍：x 186～1559、y 272～1080）
+    const s = Math.min((W * 0.74) / 1373, (H * 0.8) / 808);
+    return { s, cx: W / 2, cy: H - (1080 - LENS.cy) * s };
+  }
 
-  /* ---------------- 飄落的葉子 ---------------- */
-  const LEAF = ["leafGinkgo_01", "leafGinkgo_02", "leafOval_01", "leafOval_02"];
-  let leaves = [];
-  function newLeaf(first) {
-    const near = Math.random() < 0.25; // 少數葉子在前景：比較大、比較模糊
-    return {
-      k: LEAF[Math.floor(Math.random() * 4)],
-      x: Math.random() * W,
-      y: first ? Math.random() * H : -H * 0.15,
-      s: near ? 0.32 : 0.11 + Math.random() * 0.08,
-      vy: near ? 55 : 22 + Math.random() * 18,
-      sw: Math.random() * TAU,
-      rot: Math.random() * TAU,
-      vr: (Math.random() - 0.5) * 0.8,
-      a: near ? 0.28 : 0.32 + Math.random() * 0.25,
-      near,
-    };
+  /* ---------------- 夜空 ---------------- */
+  function skyFill() {
+    const base = g.globalAlpha;
+    const gr = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.hypot(W, H) * 0.6);
+    gr.addColorStop(0, "#0d0f17");
+    gr.addColorStop(1, "#050609");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    for (const d of dust) {
+      g.globalAlpha = base * d.a * (0.75 + 0.25 * Math.sin(T * 0.7 + d.x * 40));
+      g.fillStyle = "#e9ecf5";
+      g.fillRect(d.x * W, d.y * H, d.s, d.s);
+    }
+    g.globalAlpha = base;
+    drawMeteors();
   }
-  const blurCache = {};
-  function blurred(k) {
-    if (blurCache[k]) return blurCache[k];
-    const im = IMG[k],
-      c = document.createElement("canvas");
-    c.width = im.width + 60;
-    c.height = im.height + 60;
-    const x = c.getContext("2d");
-    x.filter = "blur(14px)";
-    x.drawImage(im, 30, 30);
-    return (blurCache[k] = c);
+  /* 流星：每隔幾秒劃過一次，大多從鏡筒附近經過，比較容易看到 */
+  let meteors = [],
+    nextMeteor = 3;
+  function updateMeteors() {
+    if ((mode === "seek" || mode === "reveal" || mode === "end" || mode === "merge") && T > nextMeteor) {
+      const [a, b] = CFG.meteorEvery;
+      nextMeteor = T + a + Math.random() * (b - a);
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const ang = dir > 0 ? 0.35 + Math.random() * 0.35 : Math.PI - 0.35 - Math.random() * 0.35;
+      const sp = Math.min(W, H) * (0.9 + Math.random() * 0.5);
+      // 讓流星的路線經過鏡筒附近
+      const near = mode === "seek" && Math.random() < 0.75;
+      const cx = near ? hole.x + (Math.random() * 2 - 1) * (holeHalf + holeR * 0.6) : Math.random() * W;
+      const cy = near ? hole.y + (Math.random() * 2 - 1) * holeR * 0.7 : Math.random() * H * 0.7;
+      const life = 0.9 + Math.random() * 0.4;
+      meteors.push({ x: cx - Math.cos(ang) * sp * life * 0.5, y: cy - Math.sin(ang) * sp * life * 0.5, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0, life, len: (90 + Math.random() * 110) * sizeK() });
+    }
+    for (const m of meteors) {
+      m.age += DT;
+      m.x += m.vx * DT;
+      m.y += m.vy * DT;
+    }
+    meteors = meteors.filter((m) => m.age < m.life);
   }
-  function drawLeaves(dt, front) {
-    for (const l of leaves) {
-      if (l.near !== front) continue;
-      if (dt) {
-        l.y += l.vy * S * dt * CFG.speed;
-        l.sw += dt * 0.9;
-        l.rot += l.vr * dt;
-        l.x += Math.sin(l.sw) * S * 18 * dt;
-      }
-      const im = l.near ? blurred(l.k) : IMG[l.k],
-        sc = l.s * S;
-      g.save();
-      g.globalAlpha = l.a;
-      g.translate(l.x + Math.sin(l.sw) * S * 30, l.y);
-      g.rotate(l.rot + Math.sin(l.sw * 1.3) * 0.4);
-      g.drawImage(
-        im,
-        (-im.width * sc) / 2,
-        (-im.height * sc) / 2,
-        im.width * sc,
-        im.height * sc,
+  function drawMeteors() {
+    for (const m of meteors) {
+      const k = m.age / m.life,
+        a = Math.sin(Math.PI * k);
+      const sp = Math.hypot(m.vx, m.vy),
+        tx = m.x - (m.vx / sp) * m.len,
+        ty = m.y - (m.vy / sp) * m.len;
+      const gr = g.createLinearGradient(tx, ty, m.x, m.y);
+      gr.addColorStop(0, "rgba(255,255,255,0)");
+      gr.addColorStop(0.7, `rgba(214,226,255,${0.35 * a})`);
+      gr.addColorStop(1, `rgba(255,255,255,${0.95 * a})`);
+      g.strokeStyle = gr;
+      g.lineWidth = 1.6;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(tx, ty);
+      g.lineTo(m.x, m.y);
+      g.stroke();
+      const hg = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, 7);
+      hg.addColorStop(0, `rgba(255,255,255,${0.8 * a})`);
+      hg.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = hg;
+      g.fillRect(m.x - 7, m.y - 7, 14, 14);
+    }
+  }
+
+  // 一顆會慢慢閃的光暈點
+  // 這顆星星現在看不看得到（還沒輪到的回合看不到，輪到時慢慢亮起來）
+  function starVis(st) {
+    if (mode === "reveal" || mode === "end") return 1;
+    if (st.appearT === null) return 0;
+    return smooth((T - st.appearT) / 0.8);
+  }
+  function drawStar(st, k = 1) {
+    k *= starVis(st);
+    if (k <= 0.001) return;
+    const tw = 0.62 + 0.38 * Math.sin(T * st.rate * TAU + st.ph);
+    const since = st.found ? T - st.foundT : 99;
+    const flash = st.found ? Math.exp(-since * 2.2) : 0;
+    const col = st.found ? st.col : "#EEF1FA";
+    const glowR = (st.found ? 26 : 18) * (1 + flash * 0.8) * (0.9 + 0.1 * tw) * sizeK();
+    const a = k * (st.found ? 0.8 + 0.2 * tw : 0.5 + 0.5 * tw);
+    const gr = g.createRadialGradient(st.x, st.y, 0, st.x, st.y, glowR);
+    gr.addColorStop(0, rgba("#FFFFFF", a));
+    gr.addColorStop(0.16, rgba(col, a * 0.85));
+    gr.addColorStop(0.45, rgba(col, a * 0.22));
+    gr.addColorStop(1, rgba(col, 0));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(st.x, st.y, glowR, 0, TAU);
+    g.fill();
+    // 正在對準：外圈慢慢收攏
+    if (!st.found && CFG.dwell > 0 && st.dwell > 0.02) {
+      const p = clamp(st.dwell / CFG.dwell, 0, 1);
+      g.strokeStyle = rgba("#FFFFFF", 0.5 * p);
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(st.x, st.y, lerp(34, 14, p) * sizeK(), 0, TAU);
+      g.stroke();
+    }
+    // 剛找到：一圈光往外散
+    if (st.found && since < 1.4) {
+      g.strokeStyle = rgba(st.col, 0.7 * (1 - since / 1.4));
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(st.x, st.y, (14 + since * 60) * sizeK(), 0, TAU);
+      g.stroke();
+    }
+  }
+  const sizeK = () => clamp(Math.min(W, H) / 900, 0.7, 1.4);
+
+  /* ---------------- 鏡筒 ---------------- */
+  // 在兩個圓（鏡筒）裡畫夜空；圓外是望遠鏡內側的深灰
+  function drawHoles(cx, cy, half, r, skyAlpha, surroundAlpha, withStars = true) {
+    const L = [cx - half, cy],
+      R = [cx + half, cy];
+    if (surroundAlpha > 0) {
+      g.globalAlpha = surroundAlpha;
+      drawSurround(cx, cy, L, R, r);
+      g.globalAlpha = 1;
+    }
+    g.save();
+    g.beginPath();
+    g.arc(L[0], L[1], r, 0, TAU);
+    g.moveTo(R[0] + r, R[1]);
+    g.arc(R[0], R[1], r, 0, TAU);
+    g.clip();
+    g.globalAlpha = skyAlpha;
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, W, H);
+    skyFill();
+    if (withStars) for (const st of stars) drawStar(st, 1);
+    // 鏡筒內緣的陰影，看起來像真的從筒子裡往外看
+    for (const [x, y] of [L, R]) {
+      const gr = g.createRadialGradient(x, y, r * 0.72, x, y, r);
+      gr.addColorStop(0, "rgba(0,0,0,0)");
+      gr.addColorStop(1, "rgba(0,0,0,.78)");
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.restore();
+    g.globalAlpha = 1;
+    return [L, R];
+  }
+
+  /* 鏡筒外面：望遠鏡內側的深灰，加上眼罩的立體圈、跟著視線微微反方向漂的柔光點（有景深感） */
+  const bokeh = Array.from({ length: 16 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.04 + Math.random() * 0.09, col: MAC[i % MAC.length], a: 0.035 + Math.random() * 0.05, ph: Math.random() * TAU, depth: 0.03 + Math.random() * 0.06 }));
+  function drawSurround(cx, cy, L, R, r) {
+    const base = g.globalAlpha;
+    const bg = g.createRadialGradient(cx, cy, r, cx, cy, Math.hypot(W, H) * 0.7);
+    bg.addColorStop(0, "#34343b");
+    bg.addColorStop(0.55, "#232328");
+    bg.addColorStop(1, "#141417");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    // 柔光點（視差：眼睛往右看，它們往左漂一點點）
+    const m = Math.min(W, H);
+    for (const b of bokeh) {
+      const x = b.x * W - (cx - W / 2) * b.depth + Math.sin(T * 0.12 + b.ph) * m * 0.02;
+      const y = b.y * H - (cy - H / 2) * b.depth + Math.cos(T * 0.1 + b.ph) * m * 0.02;
+      const rr = b.r * m;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, rgba(b.col, b.a * (0.8 + 0.2 * Math.sin(T * 0.5 + b.ph))));
+      gr.addColorStop(1, rgba(b.col, 0));
+      g.fillStyle = gr;
+      g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    // 眼罩：鏡筒外圍一圈有厚度的橡膠圈
+    for (const [x, y] of [L, R]) {
+      const ring = g.createRadialGradient(x, y, r, x, y, r * 1.26);
+      ring.addColorStop(0, "#0d0d10");
+      ring.addColorStop(0.18, "#2a2a30");
+      ring.addColorStop(0.55, "#3b3b42");
+      ring.addColorStop(1, "rgba(59,59,66,0)");
+      g.fillStyle = ring;
+      g.beginPath();
+      g.arc(x, y, r * 1.26, 0, TAU);
+      g.fill();
+      g.strokeStyle = "rgba(255,255,255,.08)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, r * 1.12, -2.7, -1.1);
+      g.stroke();
+      g.strokeStyle = "rgba(0,0,0,.35)";
+      g.beginPath();
+      g.arc(x, y, r * 1.12, 0.45, 2.0);
+      g.stroke();
+    }
+    g.globalAlpha = base;
+  }
+
+  /* ---------------- 狀態 ---------------- */
+  // wait 等開始 → intro 開場 → calib 對焦 → zoom 推進 → merge 鏡筒靠攏 → seek 找星 → reveal 星座 → end
+  let mode = "wait",
+    modeT = 0,
+    T = 0;
+  let gazeMode = "eye"; // eye：眼睛；mouse：鏡頭不能用時改用滑鼠
+  let camReady = null; // Promise
+  let calib = null; // { i, phase, k, points }
+  let hole = { x: 0, y: 0, vx: 0, vy: 0 };
+  let lastFoundT = 0;
+  let reveal = null;
+  let target = 0, // 現在要找第幾顆
+    nextAt = 0; // 下一顆預定出現的時間
+  // 讓第 k 顆星星出現（回合的第一顆會先顯示這回合的提示）
+  function showStar(k) {
+    const st = stars[k];
+    if (!st) return;
+    st.appearT = T;
+    lastFoundT = T;
+    if (k === 0 || stars[k - 1].round !== st.round) {
+      say("hint", ROUNDS[st.round].hint);
+      hintUntil = T + 3.5;
+    }
+  }
+  const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+  addEventListener("pointermove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+  let binocA = 1,
+    zoomFromA = 1;
+  function setMode(m) {
+    if (m === "zoom") zoomFromA = mode === "calib" ? binocA : 1;
+    mode = m;
+    modeT = 0;
+  }
+
+  /* 開鏡頭、載入臉部偵測（開場時就在背景開始載入） */
+  function startCamera() {
+    if (camReady) return camReady;
+    const video = $("gazeVideo");
+    camReady = (window.GazeTracker ? GazeTracker.start(video) : Promise.reject(new Error("沒有載入 gazeTracker.js")))
+      .then(() => {
+        camReadyDone = true;
+        return "eye";
+      })
+      .catch((e) => {
+        console.warn("視線追蹤無法使用，改用滑鼠：", e);
+        const why =
+          e && e.name === "NotAllowedError"
+            ? "鏡頭權限被拒絕，先用滑鼠代替眼睛"
+            : e && (e.name === "NotFoundError" || e.name === "NoMediaDevices")
+              ? "找不到鏡頭，先用滑鼠代替眼睛"
+              : "臉部偵測載入失敗，先用滑鼠代替眼睛";
+        camReadyDone = true;
+        statusMsg = why;
+        statusUntil = T + 5;
+        return "mouse";
+      });
+    return camReady;
+  }
+  let camReadyDone = false;
+  let hintUntil = 0;
+  /* 重新對焦：fix = null（沒在對焦）｜{ type:'center' }（快速置中）｜{ type:'full' }（完整重新對焦） */
+  let fix = null;
+  async function quickCenter() {
+    if (fix || mode !== "seek" || reveal || gazeMode !== "eye") return;
+    fix = { type: "center", t0: T, phase: "settle", k: 0 };
+    say("sub", "看著中間的光點，重新置中");
+    const ok = await GazeTracker.recenter([W / 2, H / 2], { settle: 500, collect: 900 });
+    fix = null;
+    hole.x = W / 2;
+    hole.y = H / 2;
+    hole.vx = hole.vy = 0;
+    say("hint", ok ? "置中好了" : "沒有對到，再眨三下試試");
+    hintUntil = T + 2;
+  }
+  async function fullRecalibrate() {
+    if (fix || mode !== "seek" || reveal || gazeMode !== "eye") return;
+    fix = { type: "full", calib: { i: 0, phase: "settle", k: 0, points: calibPoints() } };
+    say("sub", "重新對焦：頭不動，看著亮起來的光點");
+    await GazeTracker.calibrate(
+      fix.calib.points,
+      (i, phase, k) => Object.assign(fix.calib, { i, phase, k }),
+      { settle: CFG.calibSettle, collect: CFG.calibCollect },
+    );
+    fix = null;
+    hole.vx = hole.vy = 0;
+    say("hint", "對焦好了");
+    hintUntil = T + 2;
+  }
+  if (window.GazeTracker) GazeTracker.onTripleBlink = quickCenter; // 快速眨眼三下 → 快速置中
+  addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      quickCenter(); // 空白鍵 → 快速置中
+    } else if (e.key === "r" || e.key === "R") fullRecalibrate(); // R → 完整重新對焦
+  });
+  let statusMsg = "",
+    statusUntil = 0;
+
+  /* 對焦：九個點，蛇行順序，從中間開始 */
+  function calibPoints() {
+    const xs = [0.1, 0.5, 0.9],
+      ys = [0.17, 0.5, 0.83];
+    const order = [
+      [1, 1],
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1],
+      [2, 2],
+      [1, 2],
+      [0, 2],
+      [0, 1],
+    ];
+    return order.map(([i, j]) => [xs[i] * W, ys[j] * H]);
+  }
+  async function runCalibration() {
+    setMode("calib");
+    gazeMode = await startCamera();
+    if (gazeMode !== "eye") {
+      setMode("zoom");
+      return;
+    }
+    // 等鏡頭看到臉再開始對焦（最多等 10 秒）
+    const t0 = performance.now();
+    while (!GazeTracker.faceVisible && performance.now() - t0 < 10000) await new Promise((r) => setTimeout(r, 100));
+    const pts = calibPoints();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      calib = { i: 0, phase: "settle", k: 0, points: pts };
+      const res = await GazeTracker.calibrate(
+        pts,
+        (i, phase, k) => {
+          calib.i = i;
+          calib.phase = phase;
+          calib.k = k;
+        },
+        { settle: CFG.calibSettle, collect: CFG.calibCollect },
       );
-      g.restore();
+      calib = null;
+      // 誤差太大（例如中途低頭、眨眼太多）就再對焦一次
+      if (res.error < Math.min(W, H) * 0.16 || attempt === 1) break;
+      statusMsg = "再對焦一次，頭保持不動";
+      statusUntil = T + 2.5;
     }
-    if (front) {
-      for (let i = 0; i < leaves.length; i++)
-        if (leaves[i].y > H * 1.2) leaves[i] = newLeaf(false);
+    if (!GazeTracker.calibrated) {
+      // 一直看不到臉：先改用滑鼠，讓遊戲還是能玩完
+      gazeMode = "mouse";
+      statusMsg = "對焦沒有成功，先用滑鼠代替眼睛";
+      statusUntil = T + 5;
     }
+    setMode("zoom");
   }
 
-  /* ---------------- 文字 ---------------- */
-  const TX = {};
-  ["title", "sub", "hint", "end", "endSub"].forEach(
-    (id) => (TX[id] = document.getElementById(id)),
-  );
-  const shown = {};
-  function show(id, on) {
-    if (shown[id] === on) return;
-    shown[id] = on;
-    TX[id].classList.toggle("on", on);
+  /* 現在眼睛（或滑鼠）指的位置 */
+  function pointer() {
+    if (gazeMode === "eye" && window.GazeTracker && GazeTracker.gaze.ok) return [GazeTracker.gaze.x, GazeTracker.gaze.y];
+    if (gazeMode === "mouse") return [mouse.x, mouse.y];
+    return null;
   }
-  let endT = 0;
 
-  /* ---------------- 聲音：鳥叫（很輕） ---------------- */
+  /* ---------------- 聲音：找到星星時很輕的一聲 ---------------- */
   let ac = null,
     master = null,
     muted = false;
@@ -1242,83 +566,262 @@
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createGain();
-      master.gain.value = 0.06;
+      master.gain.value = 0.08;
       master.connect(window.GameLayout?.effectOutput(ac) ?? ac.destination);
     } catch (e) {
       ac = null;
     }
   }
-  function chirp(base = 2600) {
+  const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51]; // 五聲音階
+  function chime(k) {
     if (!ac || muted) return;
-    const t0 = ac.currentTime;
-    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+    const t0 = ac.currentTime,
+      f = NOTES[k % NOTES.length];
+    for (const [mul, vol] of [
+      [1, 0.5],
+      [2, 0.12],
+    ]) {
       const o = ac.createOscillator(),
-        gn = ac.createGain(),
-        s = t0 + i * 0.11;
+        gn = ac.createGain();
       o.type = "sine";
-      o.frequency.setValueAtTime(base * (1 + Math.random() * 0.15), s);
-      o.frequency.exponentialRampToValueAtTime(base * 1.5, s + 0.05);
-      o.frequency.exponentialRampToValueAtTime(base * 0.9, s + 0.09);
-      gn.gain.setValueAtTime(0, s);
-      gn.gain.linearRampToValueAtTime(0.5, s + 0.01);
-      gn.gain.exponentialRampToValueAtTime(0.0001, s + 0.1);
+      o.frequency.value = f * mul;
+      gn.gain.setValueAtTime(0, t0);
+      gn.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.8);
       o.connect(gn);
       gn.connect(master);
-      o.start(s);
-      o.stop(s + 0.12);
+      o.start(t0);
+      o.stop(t0 + 1.9);
     }
   }
-  let nextChirp = 2;
 
-  /* ---------------- 互動 ---------------- */
-  function tap() {
-    if (!started || paused) return;
-    ensureAudio();
-    if (mode === "intro" && T > 0.5) {
-      introT = CFG.readTime;
-    } else if (mode === "end" && endT > 2 && ownEnd) {
-      restart();
+  /* ---------------- 每個階段 ---------------- */
+  function drawIntro() {
+    // 夜空 + 雙手拿著望遠鏡
+    skyFill();
+    const b = binocStart();
+    const rise = smooth(modeT / 1.4);
+    drawBinoculars(b.s, b.cx, b.cy + (1 - rise) * H * 0.06, rise);
+  }
+
+  function drawCalib() {
+    skyFill();
+    const b = binocStart();
+    binocA = 1 - smooth(modeT / 0.8) * 0.82; // 望遠鏡淡下去，讓光點清楚
+    drawBinoculars(b.s, b.cx, b.cy, binocA);
+    if (!calib) return;
+    const [x, y] = calib.points[calib.i];
+    drawFocusPoint(x, y, calib.phase, calib.k);
+  }
+  // 對焦用的光點：記錄時外圈慢慢收攏
+  function drawFocusPoint(x, y, phase, kk) {
+    const k = sizeK();
+    const settle = phase === "settle";
+    const a = settle ? smooth(kk * 2) : 1;
+    // 光點：記錄時外圈慢慢收攏，像在對焦
+    const ring = settle ? 34 : lerp(34, 8, kk);
+    const gr = g.createRadialGradient(x, y, 0, x, y, 26 * k);
+    gr.addColorStop(0, rgba("#FFFFFF", a));
+    gr.addColorStop(0.25, rgba("#F2E2A0", 0.7 * a));
+    gr.addColorStop(1, rgba("#F2E2A0", 0));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, 26 * k, 0, TAU);
+    g.fill();
+    g.strokeStyle = rgba("#FFFFFF", 0.55 * a);
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(x, y, ring * k, 0, TAU);
+    g.stroke();
+  }
+
+  function zoomState() {
+    // 推進：望遠鏡放大，兩個鏡筒移到畫面中間、變成找星用的大小
+    const b = binocStart();
+    const e = easeInOut(modeT / CFG.zoomTime);
+    const s1 = holeR / LENS.r;
+    const s = b.s * Math.pow(s1 / b.s, e);
+    const cx = lerp(b.cx, W / 2, e),
+      cy = lerp(b.cy, H / 2, e);
+    return { s, cx, cy, e };
+  }
+  function drawZoom() {
+    skyFill();
+    const z = zoomState();
+    drawBinoculars(z.s, z.cx, z.cy, lerp(zoomFromA, 1, smooth(modeT / 0.9))); // 對焦時變暗的望遠鏡慢慢亮回來
+    // 鏡筒裡慢慢透出夜空
+    const skyA = smooth((z.e - 0.3) / 0.55);
+    if (skyA > 0) drawHoles(z.cx, z.cy, LENS.half * z.s, LENS.r * z.s, skyA, 0);
+  }
+
+  function drawMerge() {
+    // 望遠鏡淡出，兩個鏡筒靠攏成找星時的樣子
+    const s1 = holeR / LENS.r;
+    const k = easeInOut((modeT - 0.2) / 1.0);
+    const half = lerp(LENS.half * s1, holeHalf, k);
+    drawHoles(W / 2, H / 2, half, holeR, 1, 1);
+    drawBinoculars(s1, W / 2, H / 2, 1 - smooth(modeT / 0.6));
+  }
+
+  function updateSeek() {
+    if (fix) {
+      // 對焦中：鏡筒不動、也不算找星星
+      if (fix.type === "center") {
+        const t = T - fix.t0;
+        fix.phase = t < 0.5 ? "settle" : "collect";
+        fix.k = t < 0.5 ? t / 0.5 : clamp((t - 0.5) / 0.9, 0, 1);
+      }
+      return;
+    }
+    const p = pointer();
+    if (p) {
+      // 鏡筒跟著眼睛（彈簧，跟得上但不會抖）
+      const tx = clamp(p[0], holeHalf * 0.6, W - holeHalf * 0.6),
+        ty = clamp(p[1], holeR * 0.2, H - holeR * 0.2);
+      const k = CFG.follow;
+      hole.vx += ((tx - hole.x) * k * k - 2 * k * hole.vx) * DT;
+      hole.vy += ((ty - hole.y) * k * k - 2 * k * hole.vy) * DT;
+      hole.x += hole.vx * DT;
+      hole.y += hole.vy * DT;
+    }
+    const L = [hole.x - holeHalf, hole.y],
+      R = [hole.x + holeHalf, hole.y];
+    const zone = holeR * CFG.findZone;
+    const cur = stars[target];
+    if (cur && !cur.found && cur.appearT !== null && starVis(cur) > 0.3) {
+      const inside = Math.hypot(cur.x - L[0], cur.y - L[1]) < zone || Math.hypot(cur.x - R[0], cur.y - R[1]) < zone;
+      if (inside) {
+        cur.found = true;
+        cur.foundT = T;
+        lastFoundT = T;
+        chime(target);
+        target++;
+        // 下一顆：同一回合就很快出現；換回合時停一下
+        const next = stars[target];
+        nextAt = next ? T + (next.round !== cur.round ? CFG.roundGap : CFG.nextDelay) : 0;
+      }
+    }
+    if (nextAt && T >= nextAt) {
+      nextAt = 0;
+      showStar(target);
+    }
+    const n = target;
+    if (window.GameLayout) GameLayout.setProgress(n, { duration: stars.length, count: n, goal: stars.length });
+    if (n === stars.length && !reveal) reveal = { t0: T + 0.9, x: hole.x, y: hole.y };
+  }
+  function drawSeek() {
+    drawHoles(hole.x, hole.y, holeHalf, holeR, 1, 1);
+    if (fix) {
+      g.fillStyle = "rgba(8,9,13,.72)";
+      g.fillRect(0, 0, W, H);
+      if (fix.type === "center") drawFocusPoint(W / 2, H / 2, fix.phase, fix.k);
+      else drawFocusPoint(...fix.calib.points[fix.calib.i], fix.calib.phase, fix.calib.k);
+      return;
+    }
+    // 星星的光從望遠鏡外面透出來一點點，讓眼睛知道下一顆在哪個方向
+    const cur = stars[target];
+    if (cur && !cur.found && cur.appearT !== null && !reveal) {
+      const v = starVis(cur),
+        pulse = 0.6 + 0.4 * Math.sin(T * 2.4);
+      const rr = holeR * 1.1;
+      const gr = g.createRadialGradient(cur.x, cur.y, 0, cur.x, cur.y, rr);
+      gr.addColorStop(0, rgba("#F2E2A0", 0.16 * v * pulse));
+      gr.addColorStop(1, rgba("#F2E2A0", 0));
+      g.fillStyle = gr;
+      g.fillRect(cur.x - rr, cur.y - rr, rr * 2, rr * 2);
+      // 太久沒找到：鏡筒邊緣再亮一小段，指向它
+      if (T - lastFoundT > 3) {
+        const side = cur.x < hole.x ? -1 : 1;
+        const hx = hole.x + side * holeHalf,
+          hy = hole.y;
+        const a2 = Math.atan2(cur.y - hy, cur.x - hx);
+        g.strokeStyle = rgba("#F2E2A0", 0.3 + 0.3 * Math.sin(T * 3));
+        g.lineWidth = 3;
+        g.lineCap = "round";
+        g.beginPath();
+        g.arc(hx, hy, holeR * 1.28, a2 - 0.25, a2 + 0.25);
+        g.stroke();
+      }
     }
   }
-  cv.addEventListener("pointerdown", tap);
-  addEventListener("keydown", (e) => {
-    ensureAudio();
-    if (e.code === "Space") {
-      e.preventDefault();
-      tap();
-    }
-    if (e.key === "m" || e.key === "M") muted = !muted;
-    if (e.key === "f" || e.key === "F") {
-      try {
-        document.fullscreenElement
-          ? document.exitFullscreen()
-          : cv.requestFullscreen().catch(() => {});
-      } catch (err) {}
-    }
-  });
-  addEventListener("resize", () => {
-    if (loaded === total) layout();
-  });
 
-  let introT = 0;
-  function restart() {
-    mode = "intro";
-    introT = 0;
-    stepI = 0;
-    running = false;
-    waitLeft = 0;
-    dance = null;
-    sched = [];
-    cues = [];
-    stains = [];
-    perches.forEach((p) => (p.taken = false));
-    buildScript();
+  /* 星座：鏡筒放大到全螢幕 → 連線 → 猴子外框 → 猴子圖浮現 */
+  const RV = { expand: 3.0, lines: 2.2, outline: 2.8, monkey: 3.4, hold: 1.8 }; // expand：鏡筒放大＋星星飛回猴子臉
+  function drawReveal() {
+    const t = T - reveal.t0;
+    const big = Math.hypot(W, H);
+    const ek = easeInOut(t / 1.8);
+    // 星星從畫面邊緣，飛回猴子臉外框上的位置
+    const gk = easeInOut((t - 0.7) / (RV.expand - 0.7));
+    for (const st of stars) {
+      st.x = lerp(st.px, st.sx, gk);
+      st.y = lerp(st.py, st.sy, gk);
+    }
+    // 1 鏡筒放大到全螢幕（兩個圓一起長大，最後整個畫面都是夜空）
+    drawHoles(lerp(reveal.x, W / 2, ek), lerp(reveal.y, H / 2, ek), holeHalf * (1 - ek), lerp(holeR, big, ek), 1, 1 - ek, false);
+    const tl = t - RV.expand;
+    if (tl <= 0) {
+      for (const st of stars) drawStar(st, 1);
+      return;
+    }
+    // 4 猴子圖一點點淡淡地浮現在線的位置（畫在線的下面）
+    const tm = tl - RV.lines - RV.outline;
+    if (tm > 0) {
+      g.save();
+      g.globalAlpha = CFG.monkeyAlpha * smooth(tm / RV.monkey);
+      g.drawImage(IMG.monkeyFace, face.x, face.y, FACE_W * face.s, FACE_H * face.s);
+      g.restore();
+    }
+    const fadeStars = 1 - 0.5 * smooth(tm / RV.monkey);
+    // 2 從每顆星星往外，長出一條細線連到下一顆
+    const lk = easeInOut(tl / RV.lines);
+    g.save();
+    g.lineCap = "round";
+    g.lineWidth = 1;
+    g.strokeStyle = `rgba(236,238,246,${0.55 * fadeStars})`;
+    g.beginPath();
+    for (let i = 0; i < bySeat.length; i++) {
+      const a = bySeat[i],
+        b = bySeat[(i + 1) % bySeat.length];
+      // 每條線開始的時間錯開一點點，看起來是一顆一顆往外長
+      const k = clamp((lk - (i / bySeat.length) * 0.35) / 0.65, 0, 1);
+      if (k <= 0) continue;
+      g.moveTo(a.x, a.y);
+      g.lineTo(lerp(a.x, b.x, k), lerp(a.y, b.y, k));
+    }
+    g.stroke();
+    // 3 猴子臉的外框（平滑曲線）從頭頂開始描一圈
+    const to = tl - RV.lines;
+    if (to > 0) {
+      const ok = easeInOut(to / RV.outline);
+      const n = Math.max(2, Math.round(OUTLINE.length * ok));
+      g.lineWidth = 1.8;
+      g.shadowColor = "rgba(242,226,160,.6)";
+      g.shadowBlur = 10;
+      g.strokeStyle = "rgba(246,240,222,.9)";
+      g.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const [x, y] = toScreen(OUTLINE[i % OUTLINE.length]);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+      g.shadowBlur = 0;
+    }
+    g.restore();
+    for (const st of stars) drawStar(st, fadeStars);
+    if (tm > RV.monkey + RV.hold && mode !== "end") finish();
+  }
+
+  function finish() {
+    setMode("end");
+    if (window.GazeTracker) GazeTracker.stop(); // 結束就關鏡頭
+    if (window.XiuxingFrame) XiuxingFrame.complete(); // 共用的結束畫面（休行成功＋圖鑑）
   }
 
   /* ---------------- 主迴圈 ---------------- */
-  let DT = 0.016;
-  // 有共用開始畫面時，等按「開始休行」才開始；暫停時畫面停住
-  const ownEnd = !window.XiuxingFrame; // 有共用結束畫面時，不顯示這頁自己的「休行成功」
+  let last = performance.now(),
+    DT = 0.016;
+  const ownEnd = !window.XiuxingFrame; // 沒有共用結束畫面時，這頁自己顯示「休行成功」
   let started = ownEnd,
     paused = false;
   window.EyeGame = {
@@ -1326,6 +829,7 @@
       started = true;
       last = performance.now();
       ensureAudio();
+      if (mode === "wait") begin();
     },
     pause() {
       paused = true;
@@ -1337,72 +841,113 @@
       last = performance.now();
     },
   };
+  function begin() {
+    setMode("intro");
+    if (window.GameLayout) GameLayout.setProgress(0, { duration: STAR_TOTAL, count: 0, goal: STAR_TOTAL });
+    startCamera(); // 開場時就先在背景開鏡頭、載入模型
+  }
+
   function frame(tn) {
-    if (!started || paused) {
-      last = tn;
-      requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
+    // 還沒按開始、或暫停中：畫面停住（照樣畫，但時間不走）
+    const running = started && !paused;
+    DT = running ? Math.max(1e-3, Math.min(0.05, (tn - last) / 1000)) : 0;
+    last = tn;
+    T += DT;
+    modeT += DT;
+    if (!running) {
+      render();
       return;
     }
-    DT = Math.max(1e-3, Math.min(0.05, (tn - last) / 1000));
-    last = Math.max(last, tn);
-    T += DT;
-    if (mode === "intro") {
-      introT += DT;
-      if (introT > CFG.readTime + 0.6) {
-        mode = "play";
-        stepI = 0;
-        waitLeft = steps[0].wait;
-      }
-    }
-    if (mode === "end") endT += DT;
-    runSteps(DT);
-    danceUpdate();
-    // 共同規範的底部進度列：跟到第幾段（沒有時間限制，只顯示進度和次數）
-    if (window.GameLayout && mode !== "intro") {
-      const n = steps.length,
-        k = Math.min(stepI, n);
-      GameLayout.setProgress(k, { duration: n, count: k, goal: n });
-    }
-    birds.forEach(updateBird);
-    updateStains(DT);
 
-    g.drawImage(bgC, 0, 0, W, H);
-    drawBranches();
-    drawLeaves(DT, false);
-    drawCues();
-    // 灰色的先畫，有顏色的（要跟的那隻）畫在最上面
-    [...birds]
-      .sort((a, b) => (a.tintA || 0) - (b.tintA || 0))
-      .forEach(drawBird);
-    drawLeaves(DT, true);
+    if (mode === "intro" && modeT > CFG.introTime) runCalibration();
+    if (mode === "zoom" && modeT > CFG.zoomTime) setMode("merge");
+    if (mode === "merge" && modeT > 1.25) {
+      setMode("seek");
+      hole = { x: W / 2, y: H / 2, vx: 0, vy: 0 };
+      lastFoundT = T;
+      target = 0;
+      nextAt = T + 0.6; // 第一顆星星稍等一下才出現
+    }
+    updateMeteors();
+    if (mode === "seek") {
+      updateSeek();
+      if (reveal && T >= reveal.t0) setMode("reveal");
+    }
+
+    render();
+  }
+  function render() {
+    g.clearRect(0, 0, W, H);
+    if (mode === "wait" || mode === "intro") drawIntro();
+    else if (mode === "calib") drawCalib();
+    else if (mode === "zoom") drawZoom();
+    else if (mode === "merge") drawMerge();
+    else if (mode === "seek") drawSeek();
+    else if (mode === "reveal" || mode === "end") drawReveal();
+
     // 顆粒
     g.save();
     g.globalCompositeOperation = "overlay";
-    g.globalAlpha = 0.09;
+    g.globalAlpha = 0.08;
     g.translate(-((Math.random() * 200) | 0), -((Math.random() * 200) | 0));
-    g.fillStyle = grainPats[((T * 20) | 0) % 3];
+    g.fillStyle = grainPats[((T * 20) | 0) % 3] || "transparent";
     g.fillRect(0, 0, W + 200, H + 200);
     g.restore();
 
-    // 鳥叫：有鳥在飛的時候偶爾叫一下
-    if (mode === "play" && T > nextChirp) {
-      if (birds.some((b) => b.state === "fly" || b.state === "dance"))
-        chirp(2300 + Math.random() * 900);
-      nextChirp = T + 1.6 + Math.random() * 2.5;
-    }
-
-    show("title", mode === "intro" && introT < CFG.readTime);
-    show("sub", mode === "intro" && introT > 0.7 && introT < CFG.readTime);
-    show("hint", !!dance && T - dance.t0 < 3.2);
-    show("end", ownEnd && mode === "end" && endT > 0.4);
-    show("endSub", ownEnd && mode === "end" && endT > 2);
-    requestAnimationFrame(frame);
+    // 文字
+    const faceLost = (mode === "seek" || (mode === "calib" && camReadyDone)) && gazeMode === "eye" && window.GazeTracker && !GazeTracker.faceVisible;
+    if (mode === "calib" && !camReadyDone) say("status", "鏡頭準備中…（第一次會比較久）");
+    else if (faceLost) say("status", "看不到臉了，請正對鏡頭");
+    else if (T < statusUntil) say("status", statusMsg);
+    show("status", (mode === "calib" && !camReadyDone) || faceLost || T < statusUntil);
+    show("title", (mode === "intro" && modeT > 1.0) || (mode === "calib" && modeT < 0.6));
+    if (mode === "calib") say("sub", "先對焦：頭不動，看著亮起來的光點");
+    show("sub", (mode === "calib" && !!calib) || (mode === "seek" && !!fix));
+    // 不準時的救援方法：找星時一開始、還有很久沒找到星星時提示
+    const canFix = mode === "seek" && gazeMode === "eye" && !fix && !reveal;
+    show("fixTip", canFix && (modeT < 12 || T - lastFoundT > CFG.helpAfter));
+    const btn = $("recalBtn");
+    if (btn) btn.hidden = !canFix;
+    show("hint", mode === "seek" && T < hintUntil);
+    show("end", ownEnd && mode === "end" && modeT > 0.6);
+    show("endSub", ownEnd && mode === "end" && modeT > 2);
   }
+
+  /* ---------------- 互動 ---------------- */
+  function restart() {
+    stars.forEach((s) => {
+      s.found = false;
+      s.dwell = 0;
+      s.appearT = null;
+      s.x = s.px;
+      s.y = s.py;
+    });
+    target = 0;
+    nextAt = 0;
+    reveal = null;
+    camReady = null;
+    camReadyDone = false;
+    begin();
+  }
+  cv.addEventListener("pointerdown", () => {
+    ensureAudio();
+    if (!started || paused) return;
+    if (mode === "intro" && modeT > 1) modeT = CFG.introTime; // 點一下跳過開場
+    else if (mode === "end" && ownEnd && modeT > 2) restart();
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "m" || e.key === "M") muted = !muted;
+  });
+  $("recalBtn")?.addEventListener("click", () => fullRecalibrate());
+  addEventListener("resize", () => {
+    if (loaded === ASSET_NAMES.length) layout();
+  });
+
   function onAssets() {
     grainPats = grains.map((c) => g.createPattern(c, "repeat"));
     layout();
-    leaves = Array.from({ length: CFG.leaves }, () => newLeaf(true));
-    buildScript();
+    if (started) begin();
     requestAnimationFrame(frame);
   }
 })();
