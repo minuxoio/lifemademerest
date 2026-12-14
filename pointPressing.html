@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>生活逼我修行｜一比壓壓</title>
+    <title>一比壓壓｜生活逼我休行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
@@ -59,8 +60,13 @@
     <main class="gameMain" aria-label="遊戲進度">
       <div class="gameHud">
         <span id="seconds">0 / 5 秒</span>
-        <progress id="progress" value="0" max="3" aria-label="修行進度"></progress>
-        <span id="repetitions" data-goal="3">0 / 3</span>
+        <progress
+          id="progress"
+          value="0"
+          max="4"
+          aria-label="修行進度"
+        ></progress>
+        <span id="repetitions" data-goal="4">0 / 4</span>
       </div>
     </main>
 
@@ -133,26 +139,15 @@
     <div id="xf-game">
       <section id="play" class="practiceStage" hidden>
         <div class="game-heading">
-          <h1 class="practiceHeading" id="hint">請將臉對準鏡頭</h1>
+          <h1 class="practiceHeading" id="hint" aria-live="polite">
+            請將臉對準鏡頭
+          </h1>
           <p class="practiceHint" id="roundHeading">第一關</p>
         </div>
-        <aside class="pp-operation" id="operationFeedback" hidden>
-          <div class="pp-placement">
-            <span class="pp-dots" id="operationDots" aria-hidden="true"></span>
-            <span id="operationCount"></span>
-          </div>
-          <ol id="fingerGuides"></ol>
-          <p id="operationMessage" role="status"></p>
-        </aside>
         <div class="game-figure">
           <div class="pp-figure">
-            <img
-              id="monkey"
-              src="./img/pointPressing/monkey.png"
-              alt="猴猴"
-            />
-            <div id="monkeyDetails" data-expression="tired" aria-hidden="true">
-              <img class="monkey-expression" src="./img/pointPressing/monkeyTiredEmoji.png" alt="">
+            <img id="monkey" src="./img/pointPressing/monkey.png" alt="猴猴" />
+            <div id="monkeyDetails" aria-hidden="true">
               <div id="haloLayer"></div>
             </div>
           </div>
@@ -162,13 +157,9 @@
 
     <video id="camera" autoplay muted playsinline hidden></video>
 
-    <section class="xf-end" id="result">
-      <h2 class="xf-end-title" id="resultTitle"></h2>
-      <p class="xf-end-line" id="resultMessage"></p>
-    </section>
-
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
+    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/pointPressing.js"></script>
   </body>

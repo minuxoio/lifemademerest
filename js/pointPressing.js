@@ -7,9 +7,8 @@
     video = $("camera"),
     hint = $("hint");
   const captions = ["將臉對準鏡頭", "依照光點提示放好手指", "保持五秒，看看猴猴的反應！"];
-  const roundNames = ["第一關", "第二關", "第三關"];
+  const roundNames = ["第一關", "第二關", "第三關", "第四關"];
   const holdSeconds = 5;
-  const revealInterval = 0.5;
   const feedbackSeconds = 2;
   const shortcutWindow = 300;
   let pendingSkip, waitingForFace = false;
@@ -21,23 +20,22 @@
       message: "原來你在比耶！",
       image: "monkeyPeace.png",
       targets: [
-        { tip: 8, label: "食指・眼尾外上方", art: [72, 43], anchor: 33, dx: -0.1, dy: -0.12 },
-        { tip: 12, label: "中指・眼尾外下方", art: [72, 55], anchor: 33, dx: -0.1, dy: 0.12 },
+        { tip: 8, label: "食指靠近眉毛中央上方", art: [64.4, 41], anchor: 105, dy: -0.02 },
+        { tip: 12, label: "同手中指靠近瞳孔正下方的眼眶下緣", art: [64.4, 55], anchor: 145, dy: 0.12 },
       ],
     },
     think: {
       message: "原來你在思考人生！",
       image: "monkeyThink.png",
       targets: [
-        { tip: 4, label: "拇指・下巴", art: [54, 76], anchor: 152, dy: -0.04 },
-        { tip: 8, label: "食指・臉頰", art: [69, 59], anchor: 123 },
+        { tip: 8, label: "用單手食指輕觸下唇與下巴之間", art: [53.5, 73], anchor: 17 },
       ],
     },
     quiet: {
       message: "原來你在叫世界安靜！",
       image: "monkeyQuiet.png",
       targets: [
-        { tip: 8, label: "食指・人中附近", art: [54, 63], anchor: 164 },
+        { tip: 8, label: "食指輕觸人中附近", art: [54, 63], anchor: 164 },
       ],
     },
     cute: {
@@ -45,23 +43,22 @@
       image: "monkeyCute.png",
       bothHands: true,
       targets: [
-        { tip: 8, label: "左手食指・左臉頰", art: [39, 59], anchor: 352 },
-        { tip: 8, label: "右手食指・右臉頰", art: [69, 59], anchor: 123 },
+        { tip: 8, label: "左手食指輕觸左臉頰下方", art: [40, 63], anchor: 291, side: 454, handLabel: "Right" },
+        { tip: 8, label: "右手食指輕觸右臉頰下方", art: [67, 63], anchor: 61, side: 234, handLabel: "Left" },
       ],
     },
   };
-  const rounds = [gestures.peace, gestures.think, gestures.quiet];
+  const rounds = [gestures.peace, gestures.cute, gestures.think, gestures.quiet];
+  $("progress").max = rounds.length;
+  $("repetitions").dataset.goal = rounds.length;
   const layer = $("haloLayer");
-  const feedback = $("operationFeedback");
-  const dots = $("operationDots");
-  const guides = $("fingerGuides");
   const originalImage = $("monkey").getAttribute("src");
   // 插畫到位後將對應檔名加入清單，尚未提供的圖不發送請求。
   const availableImages = new Set();
   let currentPoint;
   let round = 0, hold = 0, age = 0;
   let phase = "idle", modal = false, last = performance.now();
-  let stream, hands, faceMesh, face, hand = [];
+  let stream, hands, faceMesh, face, hand = [], handedness = [];
   let faceSeen = 0, handSeen = 0, starting = false, looping = false;
 
   const bell = document.createElement("audio");
@@ -81,9 +78,6 @@
   }
   const monkey = $("monkey");
   const monkeyDetails = $("monkeyDetails");
-  function setExpression(expression) {
-    monkeyDetails.dataset.expression = expression;
-  }
   function align() {
     const m = monkey,
       r = m.getBoundingClientRect(),
@@ -102,15 +96,31 @@
   monkey.addEventListener("load", align);
   function resetArtwork() {
     if (monkey.getAttribute("src") !== originalImage) monkey.src = originalImage;
-    setExpression("tired");
     layer.replaceChildren();
     layer.classList.remove("isHolding");
-    feedback.hidden = true;
   }
 
   function updateText(id, value) {
     const element = $(id);
     if (element.textContent !== value) element.textContent = value;
+  }
+
+  // 淡出期間只保留最新指示，避免逐幀偵測重複啟動動畫。
+  let nextHint = hint.textContent, hintTimer;
+  function showHint(message) {
+    if (message === nextHint) return;
+    nextHint = message;
+    clearTimeout(hintTimer);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || play.hidden) {
+      hint.textContent = message;
+      hint.classList.remove("isFading");
+      return;
+    }
+    hint.classList.add("isFading");
+    hintTimer = setTimeout(() => {
+      hint.textContent = nextHint;
+      hint.classList.remove("isFading");
+    }, 100);
   }
 
   function renderProgress() {
@@ -130,7 +140,7 @@
     faceSeen = handSeen = 0;
     waitingForFace = false;
     $("roundHeading").textContent = roundNames[round];
-    hint.textContent = "請將臉對準鏡頭";
+    showHint("請將臉對準鏡頭");
     renderProgress();
     pause.disabled = false;
     last = performance.now();
@@ -143,10 +153,6 @@
     halo.style.left = target.art[0] + "%";
     halo.style.top = target.art[1] + "%";
     layer.append(halo);
-    dots.append(document.createElement("span"));
-    const guide = document.createElement("li");
-    guide.textContent = target.label;
-    guides.append(guide);
   }
 
   function spawn() {
@@ -156,12 +162,8 @@
     age = hold = 0;
     hand = [];
     $("roundHeading").textContent = roundNames[round];
-    dots.replaceChildren();
-    guides.replaceChildren();
-    feedback.hidden = false;
-    $("operationMessage").textContent = currentPoint.bothHands ? "雙手各用一指" :
-      currentPoint.targets.length === 2 ? "請用同一隻手" : "請用單手";
     revealTarget();
+    showHint(currentPoint.targets[0].label);
     renderProgress();
   }
 
@@ -171,12 +173,10 @@
     playBell();
     layer.classList.remove("isHolding");
     for (const halo of layer.children) halo.classList.add("pp-cleared");
-    feedback.hidden = true;
-    setExpression("original");
     if (availableImages.has(currentPoint.image)) {
       monkey.src = "./img/pointPressing/" + currentPoint.image;
     }
-    hint.textContent = currentPoint.message;
+    showHint(currentPoint.message);
     renderProgress();
   }
 
@@ -200,17 +200,44 @@
     const waiting = targets.map(() => "waiting");
     if (!video.videoWidth || !video.videoHeight || !faceReady(now) || !hand.length || now - handSeen > 350) return waiting;
     const width = dist(face[234], face[454]);
-    const centers = targets.map(({ anchor, dx = 0, dy = 0 }) => ({
-      x: face[anchor].x + dx * width / video.videoWidth,
-      y: face[anchor].y + dy * width / video.videoHeight,
-    }));
+    if (!width) return waiting;
+    const centers = targets.map(({ anchor, side, dy = 0 }) => {
+      const point = face[anchor];
+      if (currentPoint === gestures.peace) {
+        // 沿臉部縱軸把眉毛與下眼瞼的高度投影到同一條瞳孔中心線。
+        const iris = face[468] ?? {
+          x: (face[33].x + face[133].x) / 2,
+          y: (face[33].y + face[133].y) / 2,
+        };
+        const vx = (face[234].y - face[454].y) * video.videoHeight / width;
+        const vy = (face[454].x - face[234].x) * video.videoWidth / width;
+        const height = (point.x - iris.x) * video.videoWidth * vx +
+          (point.y - iris.y) * video.videoHeight * vy + dy * width;
+        return { x: iris.x + vx * height / video.videoWidth, y: iris.y + vy * height / video.videoHeight };
+      }
+      // 沉思取下唇下緣與下巴尖端的中點。
+      if (currentPoint === gestures.think) return {
+        x: (point.x + face[152].x) / 2,
+        y: (point.y + face[152].y) / 2,
+      };
+      // 從嘴角朝同側臉緣移動，落在嘴角斜上方。
+      if (side) return {
+        x: point.x + (face[side].x - point.x) * .34,
+        y: point.y + (face[side].y - point.y) * .34,
+      };
+      return { x: point.x, y: point.y + dy * width / video.videoHeight };
+    });
     const radius = currentPoint === gestures.peace ? width * 0.11 : width * 0.16;
     // 整組評分後選擇同一手的結果，不能拼接兩隻手各自到位的手指。
     let best = waiting, bestScore = -1;
     for (let i = 0; i < hand.length; i++) {
       let score = 0;
-      const states = targets.map(({ tip }, index) => {
-        const finger = hand[currentPoint.bothHands && index === 1 ? 1 - i : i]?.[tip];
+      const states = targets.map(({ tip, handLabel }, index) => {
+        const handIndex = currentPoint.bothHands && index === 1 ? 1 - i : i;
+        // Hands 以鏡像輸入標示左右手，未翻轉的前鏡頭標籤與玩家相反。
+        const detected = handedness[handIndex];
+        if (handLabel && detected?.label && detected.label !== handLabel) return "waiting";
+        const finger = hand[handIndex]?.[tip];
         const distance = finger ? dist(finger, centers[index]) : Infinity;
         if (distance <= radius) { score += 3; return "active"; }
         if (distance <= radius * 1.65) { score++; return "near"; }
@@ -222,25 +249,23 @@
   }
 
   function updatePress(now, dt) {
-    age += dt;
-    const total = currentPoint.targets.length;
-    if (layer.childElementCount < total && age >= layer.childElementCount * revealInterval) {
-      revealTarget();
-    }
+    const targets = currentPoint.targets;
     const states = matchTargets(now);
-    const placed = states.filter(state => state === "active").length;
-    const holding = placed === total;
     states.forEach((state, i) => {
-      for (const item of [layer.children[i], dots.children[i], guides.children[i]]) {
-        if (item.dataset.state !== state) item.dataset.state = state;
-      }
+      const halo = layer.children[i];
+      if (halo.dataset.state !== state) halo.dataset.state = state;
     });
-    updateText("operationCount", placed + " / " + total);
+
+    // 已出現的光點保留到本關結束，新光點從下一幀開始判定。
+    const missing = states.findIndex(state => state !== "active");
+    const holding = missing === -1 && states.length === targets.length;
+    if (missing === -1 && !holding) revealTarget();
     const wasHolding = layer.classList.contains("isHolding");
     layer.classList.toggle("isHolding", holding);
-    const message = !faceReady(now) ? "請將臉對準鏡頭" : holding ? "保持這個位置" :
-      currentPoint === gestures.peace ? "靠近眼尾外側即可，不要按壓眼睛" : "依照光點提示放好手指";
-    if (hint.textContent !== message) hint.textContent = message;
+    if (!faceReady(now)) showHint("請將臉對準鏡頭");
+    else if (holding) showHint("持續按摩穴位5秒");
+    else showHint(targets[missing === -1 ? states.length : missing].label);
+
     // 只計算連續到位的時間，離開即停止波紋並重新累積。
     if (!holding) hold = 0;
     else if (wasHolding) hold = Math.min(holdSeconds, hold + dt);
@@ -259,7 +284,7 @@
           if (!modal && stream && phase !== "feedback") await faceMesh.send({ image: video });
         }
       } catch (e) {
-        hint.textContent = "辨識失敗，請重新整理頁面";
+        showHint("辨識失敗，請重新整理頁面");
         phase = "error";
         stopCamera();
         break;
@@ -335,6 +360,7 @@
       hands.onResults((r) => {
         if (modal || phase === "feedback") return;
         hand = r.multiHandLandmarks || [];
+        handedness = r.multiHandedness || [];
         handSeen = performance.now();
       });
       faceMesh = new FaceMesh({
@@ -342,6 +368,7 @@
       });
       faceMesh.setOptions({
         maxNumFaces: 1,
+        refineLandmarks: true,
         minDetectionConfidence: 0.55,
         minTrackingConfidence: 0.5,
       });
@@ -381,14 +408,14 @@
     clearShortcut();
     phase = "done";
     resetArtwork();
-    $("resultTitle").textContent = "修行成功";
-    $("resultMessage").textContent = "修行圓滿！";
-    $("progress").value = rounds.length;
-    updateText("repetitions", rounds.length + " / " + rounds.length);
-    updateText("seconds", "5 / 5 秒");
+    XiuxingFrame.setProgress(rounds.length, {
+      duration: rounds.length, count: rounds.length, goal: rounds.length,
+    });
     pause.disabled = true;
     stopCamera();
     XiuxingFrame.complete();
+    updateText("repetitions", rounds.length + " / " + rounds.length);
+    updateText("seconds", holdSeconds + " / " + holdSeconds + " 秒");
   }
 
   function advanceAttempt() {
@@ -445,13 +472,13 @@
       stepLabels: ["第一步", "第二步", "第三步"],
       stepTimes: [3000, 3000, 3000],
       howto: [
-        "跟著猴猴臉上的光點，用右側提示的手指靠近自己的臉。",
-        "光點全部變綠後，保持五秒。眼睛附近只需靠近，不要按壓。",
+        "跟著猴猴臉上的光點，用上方提示的手指靠近自己的臉。",
+        "光點全部變綠後，保持五秒。眼睛附近只需靠近，不碰眼球或眼瞼。",
       ],
       cam: "請按「允許」開啟鏡頭",
       startLabel: "開始修行",
     },
-    screens: { end: $("result") },
+    screens: {},
     onStart: start,
     onPause: pauseGame,
     onResume: finishModal,

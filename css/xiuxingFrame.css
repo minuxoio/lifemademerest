@@ -1035,14 +1035,9 @@ html.gameTemplate .xf-header {
   padding: 0 var(--safe-right) 0 var(--safe-left);
 }
 html.gameTemplate .xf-intro { grid-column: 3 / -3; margin: 0; pointer-events: none; }
-html.gameTemplate .gameMain { z-index: 4; transition: opacity .6s ease; }
-/* 進度列只在遊戲進行中出現 */
-html.gameTemplate body:not(.xf-state-play) .gameMain { opacity: 0; pointer-events: none; }
 html.gameTemplate body:is(.xf-codex-open, .xf-closed) .gameHeader { opacity: 0; pointer-events: none; }
 /* 遊戲畫面維持各遊戲原本的字距 */
 html.gameTemplate #xf-game { letter-spacing: normal; }
-/* 沒有時間限制的遊戲：底部只顯示進度和次數 */
-body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
 
 .xf-step-dots button {
   padding: 0;
@@ -1097,22 +1092,6 @@ body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
   letter-spacing: .2em;
   text-align: center;
   text-wrap: balance;
-}
-
-.xf-authored .gameMain .gameHud {
-  font-size: clamp(14px, 2vw, 18px);
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: .08em;
-}
-
-.xf-authored .gameHud #seconds {
-  letter-spacing: .2em;
-}
-
-.xf-authored .gameHud .hudCaption {
-  grid-column: 1 / -1;
-  text-align: center;
 }
 
 .xf-authored .practiceCountdown {
