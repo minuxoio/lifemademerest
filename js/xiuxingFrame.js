@@ -560,49 +560,22 @@ function createControls() {
     return true;
   }
 
-  const progress = document.getElementById("progress");
-  const seconds = document.getElementById("seconds");
-  const repetitions = document.getElementById("repetitions");
-
-  const defaults = { duration: progress?.max || 1, goal: Number(repetitions?.dataset.goal) || 1 };
-  let state = { ...defaults, elapsed: 0, count: 0 };
   let finished = false;
 
-  function render() {
-    if (!progress || !seconds || !repetitions) return;
-    progress.max = state.duration;
-    progress.value = state.elapsed;
-    const remaining = Math.ceil(state.duration - state.elapsed);
-    const minutes = String(Math.floor(remaining / 60)).padStart(2, "0");
-    const rest = String(remaining % 60).padStart(2, "0");
-    seconds.textContent = `${minutes}:${rest}`;
-    repetitions.textContent = `${state.count}/${state.goal}`;
-  }
-
   function emit(event) {
-    document.dispatchEvent(new CustomEvent(`game-layout:${event}`, { detail: { ...state } }));
-  }
-
-  // 正式遊戲傳入已完成秒數或等比例的進度值。滿值和完成判定各自由遊戲回報。
-  function setProgress(elapsed, options = {}) {
-    const { duration = state.duration, count = state.count, goal = state.goal } = options;
-    if (!Number.isFinite(elapsed) || !Number.isFinite(duration) || duration <= 0
-      || !Number.isInteger(goal) || goal <= 0 || !Number.isInteger(count)) return false;
-    state = { duration, goal, elapsed: Math.min(duration, Math.max(0, elapsed)), count: Math.min(goal, Math.max(0, count)) };
-    render();
-    return true;
+    document.dispatchEvent(new CustomEvent(`game-layout:${event}`, { detail: window.GameSlider?.snapshot() ?? {} }));
   }
 
   function complete() {
     if (finished) return;
     finished = true;
-    setProgress(state.duration);
+    window.GameSlider?.complete();
     emit("complete");
   }
 
   const controls = {
     resetVolumes,
-    setProgress,
+    setProgress: window.GameSlider?.setProgress,
     complete,
     registerEffect(audio, baseVolume = audio.volume) {
       effects.set(audio, baseVolume);
@@ -639,14 +612,12 @@ function createControls() {
     pause.setAttribute("aria-label", paused ? "繼續休行" : "暫停修行");
   }
 
-  render();
-
   pause?.addEventListener("click", () => {
     if (openPause((restart) => {
       setPaused(false);
       if (restart) {
         finished = false;
-        setProgress(0, { count: 0 });
+        window.GameSlider?.reset();
       }
       emit(restart ? "reset" : "resume");
     })) {
@@ -736,14 +707,17 @@ function build() {
     game.visual.hidden = false;
     els.start.querySelector('.xf-visual').replaceChildren(game.visual);
   }
+  // 自訂啟動流程的遊戲也可沿用共用成功頁；只有提供 end 時才接管結束畫面。
   if (opts.screens) {
-    els.end = opts.screens.end;
-    body.append(els.dim, els.bg, els.start, els.header);
-    els.start.querySelector('.xf-go').addEventListener('click', start);
     els.start.querySelectorAll('.xf-step-dots button').forEach(function (button, index) {
       button.addEventListener('click', function () { showStep(index, true); runSteps(); });
     });
-    return;
+    if (opts.screens.end) {
+      els.end = opts.screens.end;
+      body.append(els.dim, els.bg, els.start, els.header);
+      els.start.querySelector('.xf-go').addEventListener('click', start);
+      return;
+    }
   }
   els.end = h('section', 'xf-end');
   els.end.innerHTML =
@@ -859,7 +833,7 @@ function complete() {
   if (paused) resume(true);
   setState('end');
   if (opts.screens) els.end.inert = false;
-  else {
+  if (!opts.screens?.end) {
     controls.complete();
     record();
     preloadCodex();
