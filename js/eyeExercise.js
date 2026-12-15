@@ -1099,28 +1099,6 @@
       render();
       return;
     }
-    DT = Math.max(1e-3, Math.min(0.05, (tn - last) / 1000));
-    last = Math.max(last, tn);
-    T += DT;
-    if (mode === "intro") {
-      introT += DT;
-      if (introT > CFG.readTime + 0.6) {
-        mode = "play";
-        stepI = 0;
-        waitLeft = steps[0].wait;
-      }
-    }
-    if (mode === "end") endT += DT;
-    runSteps(DT);
-    danceUpdate();
-    // 共同規範的底部進度列：跟到第幾段（沒有時間限制，只顯示進度和次數）
-    if (window.XiuxingFrame && mode !== "intro") {
-      const n = steps.length,
-        k = Math.min(stepI, n);
-      XiuxingFrame.setProgress(k, { duration: n, count: k, goal: n });
-    }
-    birds.forEach(updateBird);
-    updateStains(DT);
 
     if (mode === "intro" && modeT > CFG.introTime) runCalibration();
     if (mode === "zoom" && modeT > CFG.zoomTime) setMode("merge");
