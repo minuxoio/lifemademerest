@@ -2,17 +2,17 @@
 """
 把隧道的三張 SVG（各 30MB，網頁直接讀會很卡）先算成 3840×2160 的 webp：
 
-  assets/tunnel2/layer.webp  樹叢版隧道，中間挖一個柔邊拱形洞（後面那段隧道從洞裡透出來）
-  assets/tunnel2/vines.webp  藤蔓、樹枝（透明底，不挖洞：它們本來就擋在後面那段前面）
-  assets/tunnel2/vine_long.png、vine_mid.png  從藤蔓圖切出來的單獨一根，遊戲裡要閃的就是它
-  assets/tunnel2/vine_branch.png  藤蔓簾掛在上面的那根大樹枝
-  assets/tunnel2/decor.webp  藤蔓圖拿掉垂下來的藤蔓（只剩樹枝等），當作隧道牆上淡淡的裝飾
-  assets/tunnel2/end.webp    原圖（含藤蔓、不挖洞）：最裡面那一段，走到最後會放大到滿版
+  img/upperBodyTwist/tunnel2/layer.webp  樹叢版隧道，中間挖一個柔邊拱形洞（後面那段隧道從洞裡透出來）
+  img/upperBodyTwist/tunnel2/vines.webp  藤蔓、樹枝（透明底，不挖洞：它們本來就擋在後面那段前面）
+  img/upperBodyTwist/tunnel2/vine_long.png、vine_mid.png  從藤蔓圖切出來的單獨一根，遊戲裡要閃的就是它
+  img/upperBodyTwist/tunnel2/vine_branch.png  藤蔓簾掛在上面的那根大樹枝
+  img/upperBodyTwist/tunnel2/decor.webp  藤蔓圖拿掉垂下來的藤蔓（只剩樹枝等），當作隧道牆上淡淡的裝飾
+  img/upperBodyTwist/tunnel2/end.webp    原圖（含藤蔓、不挖洞）：最裡面那一段，走到最後會放大到滿版
 
-用法（在 upperBodyTwist/ 底下）：
-  python3 tools/make_tunnel_layers.py 原圖.svg 樹叢.svg 藤蔓.svg
+用法（在專案根目錄）：
+  python3 js/make_tunnel_layers.py 原圖.svg 樹叢.svg 藤蔓.svg
 
-洞的大小、位置在下面 HOLE；改了要和 tunnelTest.html 裡的 TUN2.k 一起看
+洞的大小、位置在下面 HOLE；改了要和 js/upperBodyTwist.js 裡的 TUN2.k 一起看
 （k = 後一段相對前一段的大小，洞要剛好被後一段的外圈蓋住）。
 """
 import os
@@ -23,7 +23,7 @@ import tempfile
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "tunnel2")
+OUT = os.path.join(os.path.dirname(__file__), "..", "img", "upperBodyTwist", "tunnel2")
 SCALE = 2  # 1920×1080 的幾倍
 VP = (992, 670)  # 隧道盡頭（黑洞中心），1920×1080 座標
 # 拱形洞：半寬、從 VP 往上多高、往下多深、柔邊（都是 1920×1080 座標）

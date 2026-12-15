@@ -123,10 +123,46 @@
      opacity: 0.55;
      cursor: not-allowed;
    }
+   .start:hover {
+     transform: scale(1.04);
+     box-shadow: 0 0 0 6px rgba(244, 243, 240, 0.08);
+   }
+   /* 關閉：和開始／結束畫面的共用按鈕（xiuxingFrame.css 的 .xf-btn）同一套樣式，尺寸縮小配合角落 */
    .close {
-     grid-column: 9 / -1;
-     pointer-events: auto;
-     justify-self: end;
+     position: absolute;
+     right: 84px;
+     top: 44px;
+     min-width: 132px;
+     height: 54px;
+     padding: 0 30px;
+     color: #f2f2f2;
+     background: rgba(10, 10, 10, 0.72);
+     border: 1.5px solid rgba(242, 242, 242, 0.85);
+     border-radius: 999px;
+     font-size: 18px;
+     font-weight: var(--t-w);
+     font-variation-settings: "wdth" var(--t-wdth);
+     letter-spacing: 0.3em;
+     text-indent: 0.3em; /* 讓字距置中 */
+     cursor: pointer;
+     transition:
+       transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1),
+       box-shadow 0.3s ease,
+       border-color 0.3s ease,
+       background 0.3s ease;
+   }
+   .close:hover,
+   .close:focus-visible {
+     outline: none;
+     transform: scale(1.06);
+     border-color: #fff;
+     background: rgba(24, 24, 24, 0.85);
+     box-shadow:
+       0 0 10px rgba(255, 255, 255, 0.3),
+       0 0 28px rgba(255, 255, 255, 0.12);
+   }
+   .close:active {
+     transform: scale(1.02);
    }
    @keyframes breathe {
      0%,

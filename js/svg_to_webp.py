@@ -2,8 +2,8 @@
 """
 把很大的 SVG（例如 Illustrator 輸出、裡面包了點陣圖的 30MB 檔）先算成 webp，網頁讀起來才不會卡。
 
-用法（在 upperBodyTwist/ 底下）：
-  python3 tools/svg_to_webp.py 瀑布.svg assets/waterfall2.webp
+用法（在專案根目錄）：
+  python3 js/svg_to_webp.py 瀑布.svg img/upperBodyTwist/waterfall2.webp
 預設輸出 3840×2160（1920×1080 的兩倍）。
 """
 import os
