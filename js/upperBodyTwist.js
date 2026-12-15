@@ -32,7 +32,7 @@ const ART = {
   // 留空 "" 就改回程式畫的版本
   // tunnel.jpg 是 tunnel.svg 先算好的圖（svg 有 30MB，直接讀會很卡）；改了 svg 要重新輸出成 2560×1440 的 jpg
   // 走路的森林改成「背景＋一棵棵往前走的樹」，設定在 FW（img/upperBodyTwist/forest/）
-  // waterfall2.webp：12/10 的新瀑布（tools/svg_to_webp.py 從 Illustrator 的 svg 算出來）
+  // waterfall2.webp：12/10 的新瀑布（js/svg_to_webp.py 從 Illustrator 的 svg 算出來）
   sceneWaterfall: "img/upperBodyTwist/waterfall2.webp",
 };
 
@@ -573,17 +573,17 @@ function prepSprite(im, maxH, glow, fadeRoot = 0) {
 // 隧道版背景：同一張隧道圖疊好幾段（巢狀），一起慢慢放大（測試頁：tunnelTest.html）
 // 前面幾段是挖了洞的樹叢版，最裡面那段在走完時換成原圖，走進去就到盡頭。
 // 樹還在（看不到），只用來決定樹枝什麼時候、從哪一邊伸出來，所以遊戲節奏完全不變。
-// 圖是 tools/make_tunnel_layers.py 從三張 svg 算出來的；on: false 就改回原本的森林
+// 圖是 js/make_tunnel_layers.py 從三張 svg 算出來的；on: false 就改回原本的森林
 // =====================================================
 const TUN2 = {
   on: true,
-  layer: "assets/tunnel2/layer.webp", // 挖洞的樹叢版
-  end: "assets/tunnel2/end.webp", // 原圖：最裡面那段，一路慢慢靠近，最後走進去
-  vine: "assets/tunnel2/vine_long.png", // 要閃的藤蔓（從藤蔓圖切出來的長的那根）
-  vineMid: "assets/tunnel2/vine_mid.png", // 短一點的那根（藤蔓簾外側會混著用）
-  vineBranch: "assets/tunnel2/vine_branch.png", // 藤蔓簾掛在這根樹枝上（從隧道牆伸出來）
+  layer: "img/upperBodyTwist/tunnel2/layer.webp", // 挖洞的樹叢版
+  end: "img/upperBodyTwist/tunnel2/end.webp", // 原圖：最裡面那段，一路慢慢靠近，最後走進去
+  vine: "img/upperBodyTwist/tunnel2/vine_long.png", // 要閃的藤蔓（從藤蔓圖切出來的長的那根）
+  vineMid: "img/upperBodyTwist/tunnel2/vine_mid.png", // 短一點的那根（藤蔓簾外側會混著用）
+  vineBranch: "img/upperBodyTwist/tunnel2/vine_branch.png", // 藤蔓簾掛在這根樹枝上（從隧道牆伸出來）
   // 隧道牆上的裝飾（樹枝、小枝、捲捲的藤；垂下來的藤蔓已經拿掉）：畫得淡淡的，不搶要閃的藤蔓
-  decor: "assets/tunnel2/decor.webp",
+  decor: "img/upperBodyTwist/tunnel2/decor.webp",
   decorA: 0.45, // 裝飾的濃淡（要閃的藤蔓是全黑＋光暈）
   decorAt: 0.35, // 大約幾成的段沒有裝飾
   vp: [992, 670], // 隧道盡頭在 1920×1080 圖上的位置（畫面上對齊 FW.horizon，猴子頭的上方）
