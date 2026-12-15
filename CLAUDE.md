@@ -43,7 +43,7 @@ Some pages define their own palette in their own CSS file. Names predate the low
 - [css/neckStretch.css](css/neckStretch.css): light/dark theme `--paper`, `--ink`, `--pink`, `--mint`, `--lemon`, `--sky`, `--lav`, `--veil`
 - [css/upperBodyTwist.css](css/upperBodyTwist.css): `--bg`, `--white`, `--peach`, `--mint`, `--butter`, `--sky`, `--lilac`
 - [css/eyeExercise.css](css/eyeExercise.css): `--bg`, `--ink`, `--ink-soft`, `--font-display`, `--track-title`
-- [css/lotusWindow.css](css/lotusWindow.css): intro timing `--introOutline`, `--introPanes`, …
+- [css/index.css](css/index.css): intro timing `--introOutline`, `--introPanes`, …
 
 ### 1.3 Design language (visual constants)
 
@@ -66,7 +66,7 @@ Some pages define their own palette in their own CSS file. Names predate the low
 
 There is **no component framework and no Storybook**. "Components" are:
 
-1. **CSS class patterns** plus **copy-pasted HTML markup** that is repeated on every page (header, dialogs, HUD).
+1. **CSS class patterns** plus **copy-pasted HTML markup** that is repeated on every page (header, dialogs).
 2. **Global JS singletons** loaded with `<script>` (IIFE → `window.X`).
 3. **Demo pages** in the root that act as the living style guide.
 
@@ -84,7 +84,7 @@ There is **no component framework and no Storybook**. "Components" are:
 | Grain ripple background | — | canvas | [js/grainRipple.js](js/grainRipple.js) → `window.GrainRipple` |
 | Lily loader | [lilyLoaderDemo.html](lilyLoaderDemo.html) | css/lilyLoaderDemo.css | [js/lilyLoader.js](js/lilyLoader.js) |
 | Layout grid overlay (dev) | — | `.layoutGuide` | [js/layoutGuide.js](js/layoutGuide.js), toggle **Shift+G** |
-| Non-game pages reusing header pills | `class="gameChrome"` on body (see [lotusWindow.html](lotusWindow.html)) | `:is(.gameTemplate, .gameChrome)` selectors | — |
+| Non-game pages reusing header pills | `class="gameChrome"` on body (see [index.html](index.html)) | `:is(.gameTemplate, .gameChrome)` selectors | — |
 
 ### 2.2 Game page skeleton (follow this exactly for a new game screen)
 
@@ -103,7 +103,8 @@ There is **no component framework and no Storybook**. "Components" are:
 </head>
 <body class="myGamePage" data-dialog-freeze-frame>
   <header class="gameHeader layoutGrid">…copied from xiuxingFrame.html…</header>
-  <main class="gameMain">…gameHud…</main>
+  <!-- Optional HUD: omit this container and both gameSlider assets if unused -->
+  <main class="gameMain" data-game-slider="gameSlider.html" data-duration="40" data-goal="5"></main>
   <dialog id="pause-modal" …>…</dialog>
   <dialog id="settings-modal" …>…</dialog>
   <div id="xf-game"> …game DOM… </div>
@@ -111,6 +112,7 @@ There is **no component framework and no Storybook**. "Components" are:
   <!-- order matters: ripple → cursor → frame → game -->
   <script src="js/grainRipple.js"></script>
   <script src="js/breathCursor.js"></script>
+  <script src="js/gameSlider.js"></script> <!-- only for HUD -->
   <script src="js/xiuxingFrame.js"></script>
   <script src="js/myGame.js"></script>
 </body>
@@ -120,6 +122,7 @@ There is **no component framework and no Storybook**. "Components" are:
 ```js
 // js/myGame.js — game starts only from onStart
 XiuxingFrame.init({ game: "ear", onStart: startGame, onPause: pauseGame, onResume: resumeGame });
+// Only with GameSlider
 XiuxingFrame.setProgress(elapsed, { duration, count, goal });
 XiuxingFrame.complete();   // writes to localStorage "xiuxing.codex"
 document.addEventListener("game-layout:pause", (e) => { /* e.detail.elapsed … */ });
@@ -141,8 +144,8 @@ Game IDs (`candle`, `neck`, `ear`, `cat`, `face`, `muyu`, `lotus`, `qigong`, `ey
 
 ## 4. Asset management
 
-- **Images**: `img/<featureName>/`, where the folder name matches the HTML/CSS/JS basename (`img/earPulling/`, `img/lotusWindow/`). Assets used across pages go in `img/common/`.
-- **Formats**: SVG for illustrations and line art; **WebP** for raster frames and layers (`img/eyeExercise/`, `img/lotusWindow/`); PNG only where it already exists.
+- **Images**: `img/<featureName>/`, where the folder name matches the HTML/CSS/JS basename (`img/earPulling/`, `img/index/`). Assets used across pages go in `img/common/`.
+- **Formats**: SVG for illustrations and line art; **WebP** for raster frames and layers (`img/eyeExercise/`, `img/index/`); PNG only where it already exists.
 - **Frame sequences**: two-digit suffix, `bird1Flap01.webp … bird1Flap12.webp`, `monkeyTurn01.png`. All frames in a sequence share the same canvas size and anchor point.
 - **Audio**: `assets/audio/` (mp3). **Fonts**: `assets/fonts/`, where ZevHeiTC-N is shipped as unicode-range subset woff2 files under `zevheitc/woff2/zevheitc_n/{t0,t1,t2}/`.
 - **Paths**: relative, with no leading `/`. In HTML use `img/...`; in CSS use `../img/...` (resolved from the CSS file); in JS, URLs resolve from the **page**.
@@ -166,7 +169,7 @@ Game IDs (`candle`, `neck`, `ear`, `cat`, `face`, `muyu`, `lotus`, `qigong`, `ey
 
 ## 6. Styling approach
 
-- **Methodology**: plain global CSS, **scoped by a page root class** on `<body>` or the wrapper (`.earPullingPage`, `.lotusWindowPage`, `.taskEarPulling` style). Every new game-specific selector must start with that root class. Don't add global rules in a game file.
+- **Methodology**: plain global CSS, **scoped by a page root class** on `<body>` or the wrapper (`.earPullingPage`, `.indexPage`, `.taskEarPulling` style). Every new game-specific selector must start with that root class. Don't add global rules in a game file.
 - **Shared selectors** use `:is(.gameTemplate, .gameChrome)` so that game and non-game pages share the header and HUD look.
 - **State classes from JS**: `body.xf-ready`, `body.xf-state-start|play|end`, `.xf-codex-open`, `.xf-closed`, data attributes `data-dialog-freeze-frame`, `data-dialog-breath-cursor`, `data-hud-no-timer`, `data-pause-music`. Style off these; don't invent parallel state.
 - **Naming**: new classes and ids use lowerCamelCase (`.practiceHeading`, `.hudCaption`). Legacy kebab-case (`.xf-*`, `.ear-score`, `#pause-modal`, `.pp-figure`) **must stay** because JS depends on it.
@@ -175,7 +178,7 @@ Game IDs (`candle`, `neck`, `ear`, `cat`, `face`, `muyu`, `lotus`, `qigong`, `ey
 - **Responsive design**: a desktop-first, fixed design frame.
   - Fluid scale: `calc(N * var(--u))` (`--u` stops shrinking below 1280px wide).
   - Fluid type: `clamp(min, vw, max)`.
-  - Full-stage art pages (lotusWindow, eyeExercise) use a 1920×1080 `#stage` that JS scales to the viewport.
+  - Full-stage art pages (index, eyeExercise) use a 1920×1080 `#stage` that JS scales to the viewport.
   - Breakpoints are ad hoc (`1360`, `1320`, `1100`, `960`, `760`, `600`, `520`, `480`px) and mostly move `grid-column` spans.
   - Safe areas: `env(safe-area-inset-*)`, `100dvh` / `100svh`.
   - Always add `@media (prefers-reduced-motion: reduce)` for new animation, and gate hover effects with `@media (hover: hover)`.
@@ -203,7 +206,7 @@ Feature unit = `featureName.html` + `css/featureName.css` + `js/featureName.js` 
 
 1. Load the `/figma-design-to-code` skill, then `create_session` → `get_design_context` + `get_screenshot` (+ `get_variable_defs`).
 2. Decide the target: an **existing page** (edit its CSS/JS under its root class) or a **new feature** (create the HTML/CSS/JS/img set using §2.2).
-3. Reuse shared pieces first (header, dialogs, HUD, countdown, practiceStage, ripple, cursor). Copy the markup from [xiuxingFrame.html](xiuxingFrame.html) / [earPulling.html](earPulling.html). Don't rebuild it.
+3. Reuse shared pieces first (header, dialogs, optional HUD, countdown, practiceStage, ripple, cursor). Copy the markup from [xiuxingFrame.html](xiuxingFrame.html) / [earPulling.html](earPulling.html). Don't rebuild it.
 4. Rewrite the React/Tailwind into semantic HTML + scoped CSS. Map values to tokens (§1.4) and columns to `--gridTracks`.
 5. Download assets into `img/<feature>/` (§4). Inline icons (§5).
 6. Put copy in Traditional Chinese (`lang="zh-Hant"`). Put game-screen copy in `GAMES` in xiuxingFrame.js.

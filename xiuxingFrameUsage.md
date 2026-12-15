@@ -73,4 +73,4 @@ id 和圖鑑裡的卡片 id 一樣：過關時會自動記錄到圖鑑（`xiuxin
 - 參考 `xiuxingFrame.html` 的頁首及兩個對話框，使用 `<html class="gameTemplate">`。
 - 在頁面底部依序載入 `js/grainRipple.js`、`js/breathCursor.js`、`js/xiuxingFrame.js` 及遊戲腳本。
 - 暫停和繼續會呼叫 `onPause` 和 `onResume`。
-- 需要進度列時載入 `css/gameSlider.css`，參考 `gameSlider.html` 的標記並呼叫 `XiuxingFrame.setProgress(秒數, { duration, count, goal })`。
+- 進度列為選用。依 [README](README.md#共用遊戲介面) 加入 `data-game-slider="gameSlider.html"` 和對應 CSS、JS，並呼叫 `XiuxingFrame.setProgress(秒數, { duration, count, goal })`。

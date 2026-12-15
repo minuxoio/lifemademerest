@@ -8,7 +8,7 @@
     />
     <title>生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
-    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/index.css" />
     <link rel="stylesheet" href="css/about.css" />
     <script defer src="js/grainRipple.js"></script>
@@ -18,15 +18,62 @@
     <script defer src="js/about.js"></script>
     <script defer src="js/layoutGuide.js"></script>
   </head>
-  <body id="top">
+  <body id="top" class="indexPage gameChrome" data-dialog-breath-cursor data-dialog-freeze-frame>
     <header class="homeHeader layoutGrid">
       <nav class="homeNav" aria-label="首頁導覽">
-        <a class="homeNavButton siteButton headerButton" id="openAbout" href="#about">關於</a>
-        <a class="homeNavButton siteButton headerButton" href="collection.html">圖鑑</a>
+        <a
+          class="homeNavButton siteButton headerButton"
+          id="openAbout"
+          href="#about"
+          >關於</a
+        >
+        <a class="homeNavButton siteButton headerButton" href="collection.html"
+          >圖鑑</a
+        >
+        <div class="gameActions">
+          <button
+            id="soundToggle"
+            type="button"
+            aria-pressed="true"
+            aria-label="音效：開"
+          >
+            <span class="controlTitle" aria-hidden="true">音效</span>
+            <span class="controlIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M3 9h4l5.4-4.3A1 1 0 0 1 14 5.5v13a1 1 0 0 1-1.6.8L7 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z"
+                />
+                <g class="soundOnGlyph">
+                  <path d="M17 8.5a5 5 0 0 1 0 7" />
+                  <path d="M19.6 6a8.6 8.6 0 0 1 0 12" />
+                </g>
+                <g class="soundOffGlyph">
+                  <path d="M17 9.5l5 5M22 9.5l-5 5" />
+                </g>
+              </svg>
+            </span>
+          </button>
+          <button
+            id="settingsToggle"
+            class="settingsTrigger"
+            type="button"
+            aria-label="設定"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+          >
+            <span class="settingsTriggerLabel" aria-hidden="true">設定</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+                transform="translate(0 -1)"
+              />
+            </svg>
+          </button>
+        </div>
       </nav>
       <a class="homeTitleBlock" href="#top" aria-label="返回首頁頂部">
-        <h1 class="homeTitle siteTitle"><span>生活</span><span>逼我休行</span></h1>
-        <p class="homeSubtitle" lang="en">LIFE MADE ME DO IT</p>
+        <h1 id="pageTitle">生活逼我休行</h1>
       </a>
     </header>
     <a class="scrollIndicator scrollHint" href="#about" aria-label="前往關於">
@@ -35,48 +82,132 @@
     </a>
     <main>
       <div class="home">
-        <img
-          class="homeArt"
-          src="img/index/bkg.svg"
-          width="1920"
-          height="1080"
-          alt=""
-        />
+        <div id="stage">
+          <!-- 圓窗：三片窗格、外框線與光塵由 js/index.js 產生 -->
+          <div id="windowFrame" class="layer"></div>
+
+          <!-- 跟著窗格一起上浮、但會超出窗框的花朵 -->
+          <div class="popLayer" data-i="0">
+            <div class="layer budBack">
+              <img src="img/index/budBack.webp" alt="" />
+            </div>
+            <div class="layer budMid">
+              <img src="img/index/budMid.webp" alt="" />
+            </div>
+            <div class="layer budFront">
+              <img src="img/index/budFront.webp" alt="" />
+            </div>
+          </div>
+          <div class="popLayer" data-i="1">
+            <div class="layer bloomOuterLeft">
+              <img src="img/index/bloomOuterLeft.webp" alt="" />
+            </div>
+            <div class="layer bloomOuterRight">
+              <img src="img/index/bloomOuterRight.webp" alt="" />
+            </div>
+            <div class="layer bloomBackLeft">
+              <img src="img/index/bloomBackLeft.webp" alt="" />
+            </div>
+            <div class="layer bloomBackRight">
+              <img src="img/index/bloomBackRight.webp" alt="" />
+            </div>
+            <div class="layer bloomMidLeft">
+              <img src="img/index/bloomMidLeft.webp" alt="" />
+            </div>
+            <div class="layer bloomMidRight">
+              <img src="img/index/bloomMidRight.webp" alt="" />
+            </div>
+            <div class="layer bloomFront">
+              <img src="img/index/bloomFront.webp" alt="" />
+            </div>
+          </div>
+
+          <p class="layer enWord enLife">Life</p>
+          <p class="layer enWord enMadeMe">made me</p>
+          <p class="layer enWord enDoIt">do it</p>
+          <div class="layer bigWord bigWordLeft">
+            <img
+              class="wordLeftImg"
+              src="img/index/wordLeft.webp"
+              alt="生活"
+            />
+          </div>
+          <div class="layer bigWord bigWordRight">
+            <img
+              class="wordRightImg"
+              src="img/index/wordRight.webp"
+              alt="逼我休行"
+            />
+          </div>
+
+          <!-- hover 窗格時浮現的直排單字 -->
+          <div class="layer hoverWord hoverWordRest" data-w="rest"></div>
+          <div class="layer hoverWord hoverWordRetreat" data-w="retreat"></div>
+          <div class="layer hoverWord hoverWordRelax" data-w="relax"></div>
+        </div>
       </div>
-      <section id="about" tabindex="-1" class="opening layoutGrid" aria-labelledby="aboutHeading">
+      <section
+        id="about"
+        tabindex="-1"
+        class="opening layoutGrid"
+        aria-labelledby="aboutHeading"
+      >
         <h2 id="aboutHeading">關於</h2>
-        <p><canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas>休息是為了走更長遠的路</p>
+        <p>
+          <canvas
+            class="ringPulse"
+            width="28"
+            height="28"
+            aria-hidden="true"
+          ></canvas
+          >休息是為了走更長遠的路
+        </p>
         <div class="openingAnimation" aria-hidden="true">
           <div class="xf-placeholder"><span>動畫放這裡</span></div>
         </div>
       </section>
       <section id="idea" aria-labelledby="ideaHeading">
         <div class="ideaFrame layoutGrid">
-          <h2 id="ideaHeading"><canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas>生活逼我休行<canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas></h2>
-          <p>在快節奏的生活中，長時間的工作與螢幕使用，讓我們逐漸忽略身體所發出的訊號。我們以日常不經意的肢體動作為起點，結合修行意象與體感互動，將原本平凡的動作轉化為短暫而有趣的休行體驗。透過幽默的方式重新建立人與身體的連結，讓休息不再是生活之外的安排，而是自然發生於日常之中的片刻。</p>
+          <h2 id="ideaHeading">
+            <canvas
+              class="ringPulse"
+              width="28"
+              height="28"
+              aria-hidden="true"
+            ></canvas
+            >生活逼我休行<canvas
+              class="ringPulse"
+              width="28"
+              height="28"
+              aria-hidden="true"
+            ></canvas>
+          </h2>
+          <p>
+            在快節奏的生活中，長時間的工作與螢幕使用，讓我們逐漸忽略身體所發出的訊號。我們以日常不經意的肢體動作為起點，結合修行意象與體感互動，將原本平凡的動作轉化為短暫而有趣的休行體驗。透過幽默的方式重新建立人與身體的連結，讓休息不再是生活之外的安排，而是自然發生於日常之中的片刻。
+          </p>
         </div>
       </section>
       <section class="features layoutGrid" aria-label="休行特色">
         <article>
           <div class="featureArt ripples" aria-hidden="true">
-            <img src="img/collection/lilyMint.png" alt="">
+            <img src="img/collection/lilyMint.png" alt="" />
           </div>
           <h3><span>01</span><span>日常皆為休行</span></h3>
-          <p>將不經意的日常動作，<br>轉化為有意識的休行片刻。</p>
+          <p>將不經意的日常動作，<br />轉化為有意識的休行片刻。</p>
         </article>
         <article>
           <div class="featureArt gesture" aria-hidden="true">
-            <img src="img/collection/lotusHand.svg" alt="">
+            <img src="img/collection/lotusHand.svg" alt="" />
           </div>
           <h3><span>02</span><span>忙裡偷閒</span></h3>
-          <p>在忙碌的生活中適時提醒，<br>在生活的空隙，就地修行。</p>
+          <p>在忙碌的生活中適時提醒，<br />在生活的空隙，就地修行。</p>
         </article>
         <article>
           <div class="featureArt knock" aria-hidden="true">
-            <img src="img/collection/muyu.svg" alt="">
+            <img src="img/collection/muyu.svg" alt="" />
           </div>
           <h3><span>03</span><span>修行不必苦行</span></h3>
-          <p>以幽默重新詮釋修行，<br>用好玩的方式開始休行。</p>
+          <p>以幽默重新詮釋修行，<br />用好玩的方式開始休行。</p>
         </article>
       </section>
     </main>
@@ -84,5 +215,47 @@
       <p>設計團隊<span>待補</span></p>
       <p>畢業製作<span>待補</span></p>
     </footer>
+    <!-- 設定面板：沿用 xiuxingFrame.css 的共用 .pauseModal 樣式 -->
+    <dialog
+      id="settingsModal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settingsModalTitle"
+    >
+      <h2 class="pauseModalTitle" id="settingsModalTitle">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <div class="pauseModalRow">
+          <button
+            class="volumeToggle"
+            type="button"
+            aria-label="音效靜音"
+            aria-pressed="false"
+          >
+            <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"
+              />
+              <g class="volumeWaves" transform="translate(17 12)">
+                <path d="M0 -3 Q2 0 0 3" />
+                <path d="M3 -5 Q6.5 0 3 5" />
+                <path d="M6 -7 Q11 0 6 7" />
+              </g>
+              <path class="volumeSlash" d="M2 1 L23 23" />
+            </svg>
+          </button>
+          <label for="effectsVolume">音效</label>
+          <input
+            type="range"
+            id="effectsVolume"
+            name="effects"
+            min="0"
+            max="100"
+            step="1"
+          />
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>
