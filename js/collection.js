@@ -224,7 +224,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        artOpenScale: 1,
        anim: "img/collection/catAnim.svg",
        animScale: 1,
-       game: "",
+       game: "meow.html",
      },
      {
        id: "twist",
@@ -369,7 +369,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        artOpenScale: 1,
        anim: "",
        animScale: 1,
-       game: "",
+       game: "blow.html",
      },
    ];
    /* 成就（名稱暫定，可以改）。type：cards＝收集張數、sessions＝休行次數、cat＝收齊某分類 */
