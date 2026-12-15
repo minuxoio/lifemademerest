@@ -1,0 +1,25 @@
+<svg width="840" height="840" viewBox="0 0 840 840" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<filter id="n" x="0" y="0" width="840" height="840" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="B"/>
+<feBlend mode="normal" in="SourceGraphic" in2="B" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="1 1" stitchTiles="stitch" numOctaves="3" result="noise" seed="9750"/>
+<feColorMatrix in="noise" type="luminanceToAlpha" result="a"/>
+<feComponentTransfer in="a" result="c1"><feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/></feComponentTransfer>
+<feComposite operator="in" in2="shape" in="c1" result="n1"/>
+<feComponentTransfer in="a" result="c2"><feFuncA type="discrete" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"/></feComponentTransfer>
+<feComposite operator="in" in2="shape" in="c2" result="n2"/>
+<feFlood flood-color="rgba(0,0,0,0.25)" result="f1"/>
+<feComposite operator="in" in2="n1" in="f1" result="k1"/>
+<feFlood flood-color="rgba(255,255,255,0.25)" result="f2"/>
+<feComposite operator="in" in2="n2" in="f2" result="k2"/>
+<feMerge><feMergeNode in="shape"/><feMergeNode in="k1"/><feMergeNode in="k2"/></feMerge>
+</filter>
+<linearGradient id="g" x1="420" y1="0" x2="420" y2="840" gradientUnits="userSpaceOnUse">
+<stop offset="0.235577" stop-color="#C4C4C0" stop-opacity="0"/>
+<stop offset="0.884615" stop-color="#575757" stop-opacity="0.615789"/>
+<stop offset="1" stop-color="#464646"/>
+</linearGradient>
+</defs>
+<circle cx="420" cy="420" r="420" fill="url(#g)" filter="url(#n)"/>
+</svg>

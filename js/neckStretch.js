@@ -1116,8 +1116,8 @@
       return;
     } // 暫停時畫面停住
     // 共同規範的底部進度列：這一下夾住了幾秒、完成幾次
-    if (window.GameLayout && running)
-      GameLayout.setProgress(G.phase === "win" ? HOLD : G.hold, {
+    if (window.XiuxingFrame && running)
+      XiuxingFrame.setProgress(G.phase === "win" ? HOLD : G.hold, {
         duration: HOLD,
         count: G.reps,
         goal: TOTAL,

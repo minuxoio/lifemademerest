@@ -2,10 +2,8 @@
 ║                 ✎  文字編輯區（可以改）                  ║
 ╚═══════════════════════════════════════════════════════╝ */
    const TEXT = {
-     brand: "休行圖鑑",
      tabCards: "圖鑑",
      tabAch: "成就",
-     close: "關閉",
      ipLabel: "IP 角色",
      ipHint: "（待繪）",
      lv: "等級",
@@ -226,7 +224,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        artOpenScale: 1,
        anim: "img/collection/catAnim.svg",
        animScale: 1,
-       game: "",
+       game: "meow.html",
      },
      {
        id: "twist",
@@ -294,7 +292,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        artOpenScale: 1,
        anim: "",
        animScale: 1,
-       game: "",
+       game: "shoulderSeesaw.html",
      },
      {
        id: "muyu",
@@ -371,7 +369,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        artOpenScale: 1,
        anim: "",
        animScale: 1,
-       game: "",
+       game: "blow.html",
      },
    ];
    /* 成就（名稱暫定，可以改）。type：cards＝收集張數、sessions＝休行次數、cat＝收齊某分類 */
@@ -617,16 +615,25 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
    $("start").onclick = () => {
      if (curGame) window.open(curGame);
    };
-   $("brand").textContent = TEXT.brand;
-   $("close").textContent = TEXT.close;
-   /* 關閉：從結束畫面打開時（嵌在遊戲頁裡）→ 淡出回到結束畫面；
-      自己用 window.open 開的 → 關掉視窗；其他 → 回上一頁 */
-   $("close").onclick = () => {
-     if (window.parent !== window)
+   const closeButton = $("close");
+   closeButton.addEventListener("click", async () => {
+     if (closeButton.hasAttribute("data-returning")) return;
+     closeButton.setAttribute("data-returning", "");
+     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+       const press = closeButton.animate(
+         [{ scale: 1 }, { scale: .94 }, { scale: 1 }],
+         { duration: 220, easing: "ease-in-out" }
+       );
+       await press.finished.catch(() => {});
+     }
+     closeButton.removeAttribute("data-returning");
+     // 遊戲內嵌圖鑑只關閉覆蓋層，獨立頁面直接回首頁。
+     if (window.parent !== window) {
        window.parent.postMessage({ type: "xiuxing:closeCodex" }, "*");
-     else if (window.opener) window.close();
-     else if (history.length > 1) history.back();
-   };
+       return;
+     }
+     location.assign("index.html");
+   });
    $("ip-lbl").innerHTML =
      `<div><b>${esc(TEXT.ipLabel)}</b>${esc(TEXT.ipHint)}</div>`;
    $("hint").textContent = TEXT.hint;
@@ -715,19 +722,12 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
          const on = i < fill,
            head = i === fill;
          if (head) {
-           const pulse = 0.5 + 0.5 * Math.sin(t * 3);
-           g.fillStyle = `rgba(242,226,160,${0.35 + 0.4 * pulse})`;
-           g.beginPath();
-           g.arc(x, y, 9 + pulse * 5, 0, 7);
-           g.fill();
+           drawRingPulse(g, x, y, t);
+           continue;
          }
-         g.fillStyle = on
-           ? "rgba(244,243,240,.95)"
-           : head
-             ? "#F2E2A0"
-             : "rgba(244,243,240,.16)";
+         g.fillStyle = on ? "rgba(244,243,240,.95)" : "rgba(244,243,240,.16)";
          g.beginPath();
-         g.arc(x, y, on ? 4.2 : head ? 5 : 3.4, 0, 7);
+         g.arc(x, y, on ? 4.2 : 3.4, 0, 7);
          g.fill();
          if (on) {
            g.fillStyle = "rgba(242,226,160,.18)";
@@ -1246,6 +1246,7 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
 
    function fit() {
      const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+     document.body.style.setProperty("--stageScale", k);
      stage.style.transform = `translate(-50%,-50%) scale(${k})`;
    }
    addEventListener("resize", fit);

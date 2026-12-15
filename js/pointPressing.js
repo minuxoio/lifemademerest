@@ -6,198 +6,67 @@
     settings = $("menuToggle"),
     video = $("camera"),
     hint = $("hint");
-  const captions = ["痘痘冒出來了", "快！消滅它！", "順時針畫圈"];
-  const roundNames = ["第一關", "第二關", "第三關"];
-  const roundHeading = $("roundHeading");
-  // 插畫座標是 monkey.png 寬高的百分比，鏡頭判定使用獨立的臉部特徵點。
-  const points = {
-    yintang: { name: "印堂穴", location: "眉心", art: [[54, 47]], landmarks: [[168]] },
-    chengjiang: { name: "承漿穴", location: "下唇正下方", art: [[54, 73]], landmarks: [[18, 0.04]] },
-    yangbai: { name: "陽白穴", location: "眉毛上方", art: [[43, 44], [65, 44]], landmarks: [[105, -0.11], [334, -0.11]] },
-    taiyang: { name: "太陽穴", location: "眼尾外側", art: [[36, 49], [72, 49]], landmarks: [[127], [356]] },
-    sibai: { name: "四白穴", location: "眼睛正下方", art: [[43, 54], [65, 54]], landmarks: [[145, 0.055], [374, 0.055]] },
-    yingxiang: { name: "迎香穴", location: "鼻翼旁", art: [[49, 59], [59, 59]], landmarks: [[98, 0.025], [327, 0.025]] },
-    dicang: { name: "地倉穴", art: [[48, 69], [60, 69]], landmarks: [[61, 0, -0.04], [291, 0, 0.04]] },
-    quanliao: { name: "顴髎穴", art: [[39, 59], [69, 59]], landmarks: [[123], [352]] },
-    jiache: { name: "頰車穴", art: [[42, 70], [66, 70]], landmarks: [[172], [397]] },
-  };
-  const easyPoints = [points.yintang, points.chengjiang];
-  const normalPoints = [points.yangbai, points.taiyang, points.sibai];
-  const hardPoints = [points.yingxiang, points.dicang, points.quanliao, points.jiache];
-
-  const clearDoublePoints = [...normalPoints, points.yingxiang];
-  // 同一側的插畫位置與鏡頭特徵點一起拆分，避免左右對錯。
-  const splitPoints = clearDoublePoints.flatMap((point) =>
-    point.art.map((position, index) => ({
-      ...point,
-      art: [position],
-      landmarks: [point.landmarks[index]],
-    })),
-  );
-
-  function randomPoint(pool) {
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  function mixedPair(pool) {
-    const [left, right] = [0, 1].map(() => {
-      const index = Math.floor(Math.random() * pool.length);
-      return pool.splice(index, 1)[0];
-    });
-    return {
-      name: `右側${left.location}＋左側${right.location}`,
-      art: [left.art[0], right.art[1]],
-      landmarks: [left.landmarks[0], right.landmarks[1]],
-    };
-  }
-
-
-  function question(point, type = "normal") {
-    return { ...point, type };
-  }
-
-  function buildRounds() {
-    const doublePool = [...clearDoublePoints];
-    return [
-      easyPoints.map((point) => question(point)),
-      [
-        question(randomPoint(normalPoints), "volatile"),
-        question(randomPoint(normalPoints), "fleeing"),
-      ],
-      [
-        question(randomPoint(easyPoints), "boss"),
-        question(randomPoint(hardPoints), "linked"),
-        question(mixedPair(doublePool), "linked"),
-        question(randomPoint([...easyPoints, ...splitPoints]), Math.random() < 0.4 ? "lucky" : "normal"),
-        question(randomPoint(clearDoublePoints), "fleeing"),
-        question(mixedPair(doublePool), "volatile"),
-      ],
-    ];
-  }
-
-  function nextFleeingPoint(point) {
-    const pool = round === 1 ? normalPoints : clearDoublePoints;
-    return question(randomPoint(pool.filter(
-      (candidate) => candidate.name !== point.name,
-    )), "fleeing");
-  }
-
-  const normalHold = 5;
-  const bossFirstHold = 2;
-  const holdGrace = 0.35;
+  const captions = ["將臉對準鏡頭", "依照光點提示放好手指", "保持五秒，看看猴猴的反應！"];
+  const roundNames = ["第一關", "第二關", "第三關", "第四關"];
+  const holdSeconds = 5;
+  const feedbackSeconds = 2;
   const shortcutWindow = 300;
-  let rounds;
-  let attempt = 0;
-  let currentPoint;
-  let requiredHold = normalHold;
-  let nextHoldBonus = 0;
-  let bossSplit = false;
-  let fleeElapsed = 0;
-  let offTarget = 0;
   let pendingSkip, waitingForFace = false;
 
-  const acneLayer = $("acneLayer");
-  const operationFeedback = $("operationFeedback");
-  const operationDots = $("operationDots");
-  const operationCount = $("operationCount");
-  const operationMessage = $("operationMessage");
-  const promptDelay = 400;
-  const successFadeTime = 300;
-  let previousSample;
-  let motionEvidence = [];
-  let lastMotion = -Infinity;
-  let pendingPrompt;
-  let everMoved = false;
-  let readySince;
+  // 圖片座標以百分比表示。前鏡頭未翻轉，圖上右側對應原始影像左側。
+  // tip 是 Hands 指尖編號，anchor 是 FaceMesh 特徵點，偏移量以臉寬為單位。
+  const gestures = {
+    peace: {
+      message: "原來你在比耶！",
+      image: "monkeyPeace.png",
+      targets: [
+        { tip: 8, label: "食指靠近眉毛中央上方", art: [64.4, 41], anchor: 105, dy: -0.02 },
+        { tip: 12, label: "同手中指靠近瞳孔正下方的眼眶下緣", art: [64.4, 55], anchor: 145, dy: 0.12 },
+      ],
+    },
+    think: {
+      message: "原來你在思考人生！",
+      image: "monkeyThink.png",
+      targets: [
+        { tip: 8, label: "用單手食指輕觸下唇與下巴之間", art: [53.5, 73], anchor: 17 },
+      ],
+    },
+    quiet: {
+      message: "原來你在叫世界安靜！",
+      image: "monkeyQuiet.png",
+      targets: [
+        { tip: 8, label: "食指輕觸人中附近", art: [54, 63], anchor: 164 },
+      ],
+    },
+    cute: {
+      message: "原來你在裝可愛！",
+      image: "monkeyCute.png",
+      bothHands: true,
+      targets: [
+        { tip: 8, label: "左手食指輕觸左臉頰下方", art: [40, 63], anchor: 291, side: 454, handLabel: "Right" },
+        { tip: 8, label: "右手食指輕觸右臉頰下方", art: [67, 63], anchor: 61, side: 234, handLabel: "Left" },
+      ],
+    },
+  };
+  const rounds = [gestures.peace, gestures.cute, gestures.think, gestures.quiet];
+  $("progress").max = rounds.length;
+  $("repetitions").dataset.goal = rounds.length;
+  const layer = $("haloLayer");
+  const originalImage = $("monkey").getAttribute("src");
+  // 插畫到位後將對應檔名加入清單，尚未提供的圖不發送請求。
+  const availableImages = new Set();
+  let currentPoint;
+  let round = 0, hold = 0, age = 0;
+  let phase = "idle", modal = false, last = performance.now();
+  let stream, hands, faceMesh, face, hand = [], handedness = [];
+  let faceSeen = 0, handSeen = 0, starting = false, looping = false;
 
-  function resetMotion() {
-    previousSample = undefined;
-    motionEvidence = [];
-    lastMotion = -Infinity;
-  }
-
-  function setPrompt(text, tone, now, immediate = false) {
-    if (text === operationMessage.textContent) {
-      pendingPrompt = undefined;
-      return;
-    }
-    if (pendingPrompt?.text !== text) pendingPrompt = { text, since: now };
-    if (!immediate && now - pendingPrompt.since < promptDelay) return;
-    operationMessage.textContent = text;
-    operationFeedback.dataset.tone = tone;
-    pendingPrompt = undefined;
-  }
-
-  function createAcne(x, y, type) {
-    const target = document.createElement("span");
-    target.className = "pp-target";
-    target.dataset.state = "waiting";
-    target.style.left = `${x}%`;
-    target.style.top = `${y}%`;
-
-    const image = document.createElement("img");
-    image.src = "./img/pointPressing/monkeyAcne.png";
-    image.className = "pp-acne";
-    image.dataset.type = type;
-    image.alt = "";
-
-    const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    ring.setAttribute("viewBox", "0 0 40 40");
-    ring.setAttribute("class", "pp-ring");
-    for (const style of ["track", "fill"]) {
-      const circle = document.createElementNS(ring.namespaceURI, "circle");
-      circle.setAttribute("cx", "20");
-      circle.setAttribute("cy", "20");
-      circle.setAttribute("r", "18");
-      circle.setAttribute("pathLength", "100");
-      circle.setAttribute("class", style);
-      ring.append(circle);
-    }
-    target.append(image, ring);
-    return target;
-  }
-
-  function renderFeedback(states, progress) {
-    [...acneLayer.children].forEach((target, index) => {
-      target.dataset.state = states[index];
-      target.style.setProperty("--progress", progress * 100);
-      target.style.setProperty("--acne-scale", Math.max(0.72, acneSize));
-      operationDots.children[index].dataset.state = states[index];
-    });
-    const placed = states.filter((state) => state === "active").length;
-    operationCount.textContent = `${placed} / ${states.length}`;
-    return placed;
-  }
-
-  const countdownLayer = $("prepareLayer");
-  const countdownNumber = $("prepareCount");
-  const countdownFill = $("prepareFill");
-  const countdownSeconds = 3;
-  let countdownElapsed = 0;
-  let round = 0,
-    hold = 0,
-    age = 0,
-    growth = 0,
-    acneSize = 1,
-    phase = "idle",
-    modal = false,
-    last = performance.now(),
-    stream,
-    hands,
-    faceMesh,
-    face,
-    hand = [],
-    faceSeen = 0,
-    handSeen = 0,
-    starting = false,
-    looping = false;
   const bell = document.createElement("audio");
   bell.preload = "auto";
   bell.dataset.audio = "sfx";
-  bell.src =
-    "./assets/audio/pointPressingBell.mp3";
+  bell.src = "./assets/audio/pointPressing.mp3";
   document.body.append(bell);
-  window.GameLayout?.registerEffect(bell, 1);
+  window.XiuxingFrame?.registerEffect(bell, 1);
   function stopBell() {
     bell.pause();
     bell.currentTime = 0;
@@ -208,9 +77,6 @@
   }
   const monkey = $("monkey");
   const monkeyDetails = $("monkeyDetails");
-  function setExpression(expression) {
-    monkeyDetails.dataset.expression = expression;
-  }
   function align() {
     const m = monkey,
       r = m.getBoundingClientRect(),
@@ -227,148 +93,99 @@
   }
   new ResizeObserver(align).observe(monkey);
   monkey.addEventListener("load", align);
-  function updateRoundHeading() {
-    roundHeading.textContent = roundNames[round];
+  function resetArtwork() {
+    if (monkey.getAttribute("src") !== originalImage) monkey.src = originalImage;
+    layer.replaceChildren();
+    layer.classList.remove("isHolding");
   }
 
-  function renderPoint(point) {
-    // 所有配對以畫面左到右排序，圓點、插畫及偵測索引使用同一順序。
-    const order = point.art.map((_, index) => index).sort((a, b) => point.art[a][0] - point.art[b][0]);
-    currentPoint = {
-      ...point,
-      art: order.map((index) => point.art[index]),
-      landmarks: order.map((index) => point.landmarks[index]),
-    };
-    everMoved = false;
-    readySince = undefined;
-    hold = age = growth = fleeElapsed = offTarget = 0;
-    acneSize = 1;
-    resetMotion();
-    setExpression("tired");
-    hint.textContent = "痘痘出現";
-    renderHoldTime();
+  function updateText(id, value) {
+    const element = $(id);
+    if (element.textContent !== value) element.textContent = value;
+  }
 
-    const { art, type } = currentPoint;
-    acneLayer.replaceChildren(...art.map(([x, y]) => createAcne(x, y, type)));
-    const dual = art.length === 2;
-    $("gestureLabel").textContent = dual ? "雙指同步畫圈" : "單指畫圈";
-    for (const container of [$("gestureIcons"), operationDots]) {
-      container.replaceChildren(...art.map(() => {
-        const dot = document.createElement("span");
-        dot.dataset.state = "waiting";
-        return dot;
-      }));
+  // 淡出期間只保留最新指示，避免逐幀偵測重複啟動動畫。
+  let nextHint = hint.textContent, hintTimer;
+  function showHint(message) {
+    if (message === nextHint) return;
+    nextHint = message;
+    clearTimeout(hintTimer);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || play.hidden) {
+      hint.textContent = message;
+      hint.classList.remove("isFading");
+      return;
     }
-    $("gestureType").hidden = operationFeedback.hidden = false;
-    renderFeedback(art.map(() => "waiting"), 0);
-    setPrompt("請將手移入畫面", "waiting", performance.now(), true);
-    align();
+    hint.classList.add("isFading");
+    hintTimer = setTimeout(() => {
+      hint.textContent = nextHint;
+      hint.classList.remove("isFading");
+    }, 100);
   }
 
-  function spawn() {
-    stopBell();
-    phase = "active";
-    updateRoundHeading();
-    const point = rounds[round][attempt];
-    requiredHold = point.type === "boss" ? bossFirstHold : normalHold - nextHoldBonus;
-    nextHoldBonus = 0;
-    bossSplit = false;
-    renderPoint(point);
-  }
-
-  function renderHoldTime() {
-    $("seconds").textContent = "00:" + String(
-      Math.max(0, Math.ceil(requiredHold - hold)),
-    ).padStart(2, "0");
-  }
-
-  function updateAttemptProgress() {
-    let fraction = hold / requiredHold;
-    if (currentPoint.type === "boss") fraction = hold / normalHold;
-    if (bossSplit) fraction = (bossFirstHold + hold) / normalHold;
-    $("progress").value = round + (attempt + fraction) / rounds[round].length;
-  }
-
-  function finishAttempt() {
-    phase = "completeAttempt";
-    age = 0;
-    renderFeedback(currentPoint.art.map(() => "active"), 1);
-    [...acneLayer.children].forEach((target) => target.classList.add("pp-cleared"));
-    if (currentPoint.type === "boss") return;
-    playBell();
-
-    const lucky = currentPoint.type === "lucky";
-    if (lucky) nextHoldBonus = 1;
-    const finishedRound = attempt + 1 === rounds[round].length;
-    hint.textContent = finishedRound ? roundNames[round] + "完成" : currentPoint.name + "完成";
-    setPrompt(lucky ? "好運 +1" : "操作成功", "active", performance.now(), true);
-    if (finishedRound) $("repetitions").textContent = `${round + 1} / ${roundNames.length}`;
-  }
-
-  function showBossFragments() {
-    const second = randomPoint(normalPoints);
-    const side = Math.random() < 0.5 ? 0 : 1;
-    bossSplit = true;
-    requiredHold = normalHold - bossFirstHold;
-    renderPoint({
-      name: currentPoint.name + "＋" + second.name,
-      art: [currentPoint.art[0], second.art[side]],
-      landmarks: [currentPoint.landmarks[0], second.landmarks[side]],
-      type: "fragments",
-    });
-    hint.textContent = "第二顆痘痘出現了！";
-    phase = "active";
+  function renderProgress() {
+    updateText("seconds", Math.floor(hold) + " / " + holdSeconds + " 秒");
+    $("progress").value = round + hold / holdSeconds;
+    updateText("repetitions", (round + Number(phase === "feedback")) + " / " + rounds.length);
   }
 
   function reset() {
     clearShortcut();
-    resetCountdown();
     stopBell();
-    round = hold = age = growth = 0;
-    updateRoundHeading();
-    nextHoldBonus = 0;
-    rounds = buildRounds();
-    attempt = 0;
-    acneSize = 1;
+    resetArtwork();
+    round = hold = age = 0;
     phase = "ready";
-    setExpression("tired");
-    $("gestureType").hidden = operationFeedback.hidden = true;
     face = null;
     hand = [];
     faceSeen = handSeen = 0;
-    hint.textContent = "請將臉對準鏡頭";
-    $("acneLayer").replaceChildren();
-    $("progress").value = 0;
-    $("seconds").textContent = "00:05";
-    $("repetitions").textContent = `0 / ${roundNames.length}`;
+    waitingForFace = false;
+    $("roundHeading").textContent = roundNames[round];
+    showHint("請將臉對準鏡頭");
+    renderProgress();
     pause.disabled = false;
     last = performance.now();
   }
-  function resetCountdown() {
-    countdownElapsed = 0;
-    countdownLayer.hidden = true;
-  }
-  function showCountdown() {
-    phase = "countdown";
-    countdownElapsed = 0;
-    countdownNumber.textContent = "3";
-    countdownFill.value = 0;
-    countdownLayer.hidden = false;
-  }
-  function updateCountdown(delta) {
-    countdownElapsed = Math.min(countdownSeconds, countdownElapsed + delta);
-    const remaining = String(
-      Math.max(1, Math.ceil(countdownSeconds - countdownElapsed)),
-    );
-    if (countdownNumber.textContent !== remaining)
-      countdownNumber.textContent = remaining;
-    countdownFill.value = countdownElapsed;
-    if (countdownElapsed < countdownSeconds) return;
 
-    resetCountdown();
-    spawn();
+  function revealTarget() {
+    const target = currentPoint.targets[layer.childElementCount];
+    const halo = document.createElement("span");
+    halo.className = "pp-target";
+    halo.style.left = target.art[0] + "%";
+    halo.style.top = target.art[1] + "%";
+    halo.addEventListener("click", () => {
+      if (phase === "active" && !modal) playBell();
+    });
+    layer.append(halo);
   }
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function spawn() {
+    resetArtwork();
+    currentPoint = rounds[round];
+    phase = "active";
+    age = hold = 0;
+    hand = [];
+    $("roundHeading").textContent = roundNames[round];
+    revealTarget();
+    showHint(currentPoint.targets[0].label);
+    renderProgress();
+  }
+
+  function finishAttempt() {
+    phase = "feedback";
+    age = 0;
+    layer.classList.remove("isHolding");
+    for (const halo of layer.children) halo.classList.add("pp-cleared");
+    if (availableImages.has(currentPoint.image)) {
+      monkey.src = "./img/pointPressing/" + currentPoint.image;
+    }
+    showHint(currentPoint.message);
+    renderProgress();
+  }
+
+  // 將距離換算到同一個像素比例，避免寬畫面令垂直判定範圍失真。
+  function dist(a, b) {
+    return Math.hypot((a.x - b.x) * video.videoWidth, (a.y - b.y) * video.videoHeight);
+  }
+
   function faceReady(now) {
     return (
       face &&
@@ -379,87 +196,99 @@
       face[1].y < 0.88
     );
   }
-  function matchTargets(now, faceVisible) {
-    const tips = now - handSeen <= 850 ? hand.map((landmarks) => landmarks[8]).filter(Boolean) : [];
-    const empty = currentPoint.landmarks.map(() => ({ state: "waiting" }));
-    if (!faceVisible || !tips.length) return { hasHand: tips.length > 0, targets: empty };
-
+  function matchTargets(now) {
+    const targets = currentPoint.targets.slice(0, layer.childElementCount);
+    const waiting = targets.map(() => "waiting");
+    if (!video.videoWidth || !video.videoHeight || !faceReady(now) || !hand.length || now - handSeen > 350) return waiting;
     const width = dist(face[234], face[454]);
-    const centers = currentPoint.landmarks.map(([index, dy = 0, dx = 0]) => ({
-      x: face[index].x + width * dx,
-      y: face[index].y + width * dy,
-    }));
-    const relaxed = round === 2;
-    const tolerance = centers.length === 1
-      ? width * (relaxed ? 0.26 : 0.18)
-      : Math.min(width * (relaxed ? 0.3 : 0.19), dist(...centers) * (relaxed ? 0.72 : 0.48));
-    const pair = (center, tip) => {
-      const distance = tip ? dist(center, tip) : Infinity;
-      const state = distance < tolerance ? "active" : distance < tolerance * 1.45 ? "near" : "waiting";
-      return { state, distance, center, tip, tolerance };
-    };
-    const priority = (targets) => targets.reduce((score, target) =>
-      score + (target.state === "active" ? 3 : target.state === "near" ? 1 : 0), 0);
-    const first = centers.map((center, index) => pair(center, tips[index]));
-    const second = centers.map((center, index) => pair(center, tips[1 - index]));
-    const targets = priority(second) > priority(first) || (
-      priority(second) === priority(first) &&
-      second.reduce((sum, target) => sum + target.distance, 0) <
-      first.reduce((sum, target) => sum + target.distance, 0)
-    ) ? second : first;
-    return { hasHand: true, targets };
-  }
-
-  function circleTime(targets, now) {
-    if (previousSample?.time === handSeen) return 0;
-    const angles = targets.map(({ tip, center, distance, tolerance }) =>
-      distance > tolerance * 0.16 ? Math.atan2(tip.y - center.y, tip.x - center.x) : null);
-    const previous = previousSample;
-    previousSample = { time: handSeen, angles };
-    const elapsed = previous ? (handSeen - previous.time) / 1000 : 0;
-    if (elapsed <= 0 || elapsed > 0.25) {
-      motionEvidence = angles.map(() => 0);
-      return 0;
-    }
-    // 影像 y 軸向下，角度增加即順時針。只使用新偵測影格，靜止時不補時間。
-    const valid = angles.map((angle, index) => {
-      const before = previous.angles[index];
-      const delta = angle === null || before === null ? 0 :
-        Math.atan2(Math.sin(angle - before), Math.cos(angle - before));
-      const clockwise = delta > 0.025 && delta < 1.5;
-      motionEvidence[index] = clockwise
-        ? Math.min(1, motionEvidence[index] + delta)
-        : Math.max(0, motionEvidence[index] - 0.15 - Math.abs(delta));
-      return clockwise && motionEvidence[index] >= 0.24;
+    if (!width) return waiting;
+    const centers = targets.map(({ anchor, side, dy = 0 }) => {
+      const point = face[anchor];
+      if (currentPoint === gestures.peace) {
+        // 沿臉部縱軸把眉毛與下眼瞼的高度投影到同一條瞳孔中心線。
+        const iris = face[468] ?? {
+          x: (face[33].x + face[133].x) / 2,
+          y: (face[33].y + face[133].y) / 2,
+        };
+        const vx = (face[234].y - face[454].y) * video.videoHeight / width;
+        const vy = (face[454].x - face[234].x) * video.videoWidth / width;
+        const height = (point.x - iris.x) * video.videoWidth * vx +
+          (point.y - iris.y) * video.videoHeight * vy + dy * width;
+        return { x: iris.x + vx * height / video.videoWidth, y: iris.y + vy * height / video.videoHeight };
+      }
+      // 沉思取下唇下緣與下巴尖端的中點。
+      if (currentPoint === gestures.think) return {
+        x: (point.x + face[152].x) / 2,
+        y: (point.y + face[152].y) / 2,
+      };
+      // 從嘴角朝同側臉緣移動，落在嘴角斜上方。
+      if (side) return {
+        x: point.x + (face[side].x - point.x) * .34,
+        y: point.y + (face[side].y - point.y) * .34,
+      };
+      return { x: point.x, y: point.y + dy * width / video.videoHeight };
     });
-    if (!valid.every(Boolean)) return 0;
-    lastMotion = now;
-    everMoved = true;
-    return elapsed;
+    const radius = currentPoint === gestures.peace ? width * 0.11 : width * 0.16;
+    // 整組評分後選擇同一手的結果，不能拼接兩隻手各自到位的手指。
+    let best = waiting, bestScore = -1;
+    for (let i = 0; i < hand.length; i++) {
+      let score = 0;
+      const states = targets.map(({ tip, handLabel }, index) => {
+        const handIndex = currentPoint.bothHands && index === 1 ? 1 - i : i;
+        // Hands 以鏡像輸入標示左右手，未翻轉的前鏡頭標籤與玩家相反。
+        const detected = handedness[handIndex];
+        if (handLabel && detected?.label && detected.label !== handLabel) return "waiting";
+        const finger = hand[handIndex]?.[tip];
+        const distance = finger ? dist(finger, centers[index]) : Infinity;
+        if (distance <= radius) { score += 3; return "active"; }
+        if (distance <= radius * 1.65) { score++; return "near"; }
+        return "waiting";
+      });
+      if (score > bestScore) { bestScore = score; best = states; }
+    }
+    return best;
   }
 
-  function guideOperation(hasHand, states, placed, moving, now) {
-    const dual = states.length === 2;
-    if (!hasHand) return setPrompt("請將手移入畫面", "waiting", now);
-    if (placed < states.length && everMoved) return setPrompt("回到痘痘位置", "near", now);
-    if (dual && placed === 1) return setPrompt("另一指也要就位", "near", now);
-    if (states.includes("near")) return setPrompt("再靠近一點", "near", now);
-    if (!placed) return setPrompt(dual ? "請將雙手食指移至痘痘位置" : "請將食指移至痘痘位置", "waiting", now);
-    if (moving) return setPrompt("保持動作", "active", now);
-    return setPrompt(everMoved || now - readySince > 1200 ? "輕輕畫個圈" : dual ? "雙指同步畫圈" : "順時針畫圈", "active", now);
+  function updatePress(now, dt) {
+    const targets = currentPoint.targets;
+    const states = matchTargets(now);
+    states.forEach((state, i) => {
+      const halo = layer.children[i];
+      if (halo.dataset.state === state) return;
+      halo.dataset.state = state;
+      // 只在手指剛到位時播放，持續按摩不重播。
+      if (state === "active") playBell();
+    });
+
+    // 已出現的光點保留到本關結束，新光點從下一幀開始判定。
+    const missing = states.findIndex(state => state !== "active");
+    const holding = missing === -1 && states.length === targets.length;
+    if (missing === -1 && !holding) revealTarget();
+    const wasHolding = layer.classList.contains("isHolding");
+    layer.classList.toggle("isHolding", holding);
+    if (!faceReady(now)) showHint("請將臉對準鏡頭");
+    else if (holding) showHint("持續按摩穴位5秒");
+    else showHint(targets[missing === -1 ? states.length : missing].label);
+
+    // 只計算連續到位的時間，離開即停止波紋並重新累積。
+    if (!holding) hold = 0;
+    else if (wasHolding) hold = Math.min(holdSeconds, hold + dt);
+    renderProgress();
+    if (hold >= holdSeconds) finishAttempt();
   }
+
   // ---------- 鏡頭與手臉偵測 ----------
   async function cameraLoop() {
     if (looping) return;
     looping = true;
     while (stream) {
       try {
-        if (!modal && !document.hidden && video.readyState >= 2) {
+        if (phase !== "feedback" && !modal && !document.hidden && video.readyState >= 2) {
           await hands.send({ image: video });
-          await faceMesh.send({ image: video });
+          if (!modal && stream && phase !== "feedback") await faceMesh.send({ image: video });
         }
       } catch (e) {
-        hint.textContent = "辨識失敗，請重新整理頁面";
+        showHint("辨識失敗，請重新整理頁面");
         phase = "error";
         stopCamera();
         break;
@@ -477,19 +306,10 @@
   function returnIntro() {
     finishModal();
     clearShortcut();
-    resetCountdown();
     phase = "idle";
     waitingForFace = false;
     stopCamera();
-    round = hold = age = growth = 0;
-    acneSize = 1;
-    face = null;
-    hand = [];
-    faceSeen = handSeen = 0;
-    $("acneLayer").replaceChildren();
-    $("progress").value = 0;
-    $("seconds").textContent = "00:05";
-    $("repetitions").textContent = `0 / ${roundNames.length}`;
+    resetArtwork();
     pause.disabled = true;
     play.hidden = true;
     XiuxingFrame.showStart();
@@ -542,8 +362,9 @@
         minTrackingConfidence: 0.5,
       });
       hands.onResults((r) => {
-        if (modal) return;
+        if (modal || phase === "feedback") return;
         hand = r.multiHandLandmarks || [];
+        handedness = r.multiHandedness || [];
         handSeen = performance.now();
       });
       faceMesh = new FaceMesh({
@@ -551,11 +372,12 @@
       });
       faceMesh.setOptions({
         maxNumFaces: 1,
+        refineLandmarks: true,
         minDetectionConfidence: 0.55,
         minTrackingConfidence: 0.5,
       });
       faceMesh.onResults((r) => {
-        if (modal) return;
+        if (modal || phase === "feedback") return;
         waitingForFace = false;
         face = r.multiFaceLandmarks?.[0];
         faceSeen = performance.now();
@@ -578,43 +400,32 @@
   function finishModal() {
     modal = false;
     last = performance.now();
-    waitingForFace = ["countdown", "active"].includes(phase);
+    waitingForFace = phase === "active";
     faceSeen = handSeen = 0;
   }
   function pauseGame() {
     clearShortcut();
     modal = true;
-    resetMotion();
-    pendingPrompt = undefined;
     bell.pause();
   }
   function completePractice() {
     clearShortcut();
     phase = "done";
-    $("resultTitle").textContent = "修行成功";
-    $("resultMessage").textContent = "修行圓滿！猴猴的痘痘都消失了";
-    $("acneLayer").replaceChildren();
-    $("progress").value = rounds.length;
-    $("repetitions").textContent = `${rounds.length} / ${rounds.length}`;
-    $("seconds").textContent = "00:00";
+    resetArtwork();
+    XiuxingFrame.setProgress(rounds.length, {
+      duration: rounds.length, count: rounds.length, goal: rounds.length,
+    });
     pause.disabled = true;
     stopCamera();
     XiuxingFrame.complete();
+    updateText("repetitions", rounds.length + " / " + rounds.length);
+    updateText("seconds", holdSeconds + " / " + holdSeconds + " 秒");
   }
 
   function advanceAttempt() {
-    attempt++;
-    if (attempt === rounds[round].length) {
-      round++;
-      attempt = 0;
-      $("repetitions").textContent = `${round} / ${rounds.length}`;
-    }
-    if (round === rounds.length) {
-      completePractice();
-    } else {
-      spawn();
-      updateAttemptProgress();
-    }
+    round++;
+    if (round === rounds.length) completePractice();
+    else spawn();
   }
 
   function clearShortcut() {
@@ -624,7 +435,7 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.code !== "Space" || modal || document.hidden ||
-        !["active", "completeAttempt"].includes(phase) ||
+        phase !== "active" ||
         event.target.closest?.("button, input, textarea, select, [contenteditable]")) return;
 
     event.preventDefault();
@@ -646,74 +457,17 @@
   function frame(now) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!modal && !document.hidden) {
-      if (waitingForFace) {
-        requestAnimationFrame(frame);
-        return;
-      }
-      if (phase === "ready" && faceReady(now)) {
-        showCountdown();
-      } else if (phase === "countdown") {
-        if (!faceReady(now)) {
-          resetCountdown();
-          phase = "ready";
-          hint.textContent = "請將臉對準鏡頭";
-        } else {
-          updateCountdown(dt);
-        }
-      } else if (phase === "active") {
+    if (!modal && !document.hidden && !waitingForFace) {
+      if (phase === "ready" && faceReady(now)) spawn();
+      else if (phase === "active") updatePress(now, dt);
+      else if (phase === "feedback") {
         age += dt;
-        const faceVisible = faceReady(now);
-        const { hasHand, targets } = matchTargets(now, faceVisible);
-        const states = targets.map((target) => target.state);
-        const ok = states.every((state) => state === "active");
-        if (currentPoint.type === "fleeing" && faceVisible && !states.includes("active")) {
-          fleeElapsed += dt;
-          if (fleeElapsed >= 2) {
-            renderPoint(nextFleeingPoint(currentPoint));
-            hint.textContent = "痘痘逃跑了！";
-            updateAttemptProgress();
-            requestAnimationFrame(frame);
-            return;
-          }
-        } else {
-          fleeElapsed = 0;
-        }
-        offTarget = ok ? 0 : offTarget + dt;
-        const keepingHold = !ok && hold > 0 && offTarget < holdGrace;
-        setExpression(ok ? "original" : "tired");
-        if (ok) {
-          readySince ??= now;
-          hold = Math.min(requiredHold, hold + circleTime(targets, now));
-          if (hold > 0) hint.textContent = `消滅 ${Math.max(1, Math.ceil(requiredHold - hold))}`;
-        } else {
-          readySince = undefined;
-          resetMotion();
-          if (!keepingHold) hold = 0;
-          if (!keepingHold && age > 1) {
-            const growDt = Math.min(dt, age - 1);
-            growth += growDt;
-            const growthRate = currentPoint.type === "volatile" ? 0.48 : 0.16;
-            acneSize = Math.min(currentPoint.type === "fragments" ? 1 : 2, acneSize + growDt * growthRate);
-          }
-          hint.textContent = !faceVisible ? "請將臉對準鏡頭" : growth >= 0.6 ? "啊！痘痘長大了" : "痘痘出現";
-        }
-        const placed = renderFeedback(states, hold / requiredHold);
-        guideOperation(hasHand, states, placed, now - lastMotion < promptDelay, now);
-        updateAttemptProgress();
-        renderHoldTime();
-        if (hold >= requiredHold) finishAttempt();
-      } else if (phase === "completeAttempt") {
-        age += dt;
-        if (age >= successFadeTime / 1000 && currentPoint.type === "boss") showBossFragments();
-        else if (age >= 1.7) advanceAttempt();
+        if (age >= feedbackSeconds) advanceAttempt();
       }
-    } else {
-      bell.pause();
-      if (!modal) resetMotion();
     }
     requestAnimationFrame(frame);
   }
+
   XiuxingFrame.init({
     game: "face",
     intro: {
@@ -722,14 +476,13 @@
       stepLabels: ["第一步", "第二步", "第三步"],
       stepTimes: [3000, 3000, 3000],
       howto: [
-        "臉對準在鏡頭內，猴猴的臉上會冒出痘痘。",
-        "痘痘出現時，就要快速用食指消滅痘痘。",
-        "依提示用單指或雙指順時針畫圈，直到倒數結束。雙指要同時對準兩個痘痘。",
+        "跟著猴猴臉上的光點，用上方提示的手指靠近自己的臉。",
+        "光點全部變綠後，保持五秒。眼睛附近只需靠近，不碰眼球或眼瞼。",
       ],
       cam: "請按「允許」開啟鏡頭",
       startLabel: "開始修行",
     },
-    screens: { end: $("result") },
+    screens: {},
     onStart: start,
     onPause: pauseGame,
     onResume: finishModal,
@@ -738,8 +491,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       clearShortcut();
-      resetMotion();
-      pendingPrompt = undefined;
+      hand = [];
       bell.pause();
     }
   });

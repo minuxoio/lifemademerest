@@ -3,14 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>生活逼我修行｜一比壓壓</title>
+    <title>一比壓壓｜生活逼我休行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
-    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/pointPressing.css" />
+    <script defer src="js/layoutGuide.js"></script>
   </head>
   <body class="pointPressingPage" data-dialog-freeze-frame>
-    <header class="gameHeader">
+    <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我修行</div>
       <div class="gameActions">
         <button
@@ -57,13 +59,18 @@
     </header>
     <main class="gameMain" aria-label="遊戲進度">
       <div class="gameHud">
-        <span id="seconds">00:05</span>
-        <progress id="progress" value="0" max="3" aria-label="修行進度"></progress>
-        <span id="repetitions" data-goal="3">0 / 3</span>
+        <span id="seconds">0 / 5 秒</span>
+        <progress
+          id="progress"
+          value="0"
+          max="4"
+          aria-label="修行進度"
+        ></progress>
+        <span id="repetitions" data-goal="4">0 / 4</span>
       </div>
     </main>
 
-    <!-- 暫停與設定由共用 Game Layout 管理。 -->
+    <!-- 暫停與設定由共用 XiuxingFrame 管理。 -->
     <dialog
       id="pause-modal"
       class="pauseModal pauseModalPause"
@@ -132,57 +139,27 @@
     <div id="xf-game">
       <section id="play" class="practiceStage" hidden>
         <div class="game-heading">
-          <h1 class="practiceHeading" id="hint">請將臉對準鏡頭</h1>
-          <p class="practiceHint pp-gesture" id="gestureType" hidden><span id="gestureIcons" class="pp-dots" aria-hidden="true"></span><span id="gestureLabel"></span></p>
+          <h1 class="practiceHeading" id="hint" aria-live="polite">
+            請將臉對準鏡頭
+          </h1>
           <p class="practiceHint" id="roundHeading">第一關</p>
         </div>
-        <aside class="pp-operation" id="operationFeedback" hidden>
-          <div class="pp-placement">
-            <span class="pp-dots" id="operationDots" aria-hidden="true"></span>
-            <span id="operationCount"></span>
-          </div>
-          <p id="operationMessage" role="status"></p>
-        </aside>
         <div class="game-figure">
           <div class="pp-figure">
-            <img
-              id="monkey"
-              src="./img/pointPressing/monkey.png"
-              alt="猴猴"
-            />
-            <div id="monkeyDetails" data-expression="tired" aria-hidden="true">
-              <img class="monkey-expression" src="./img/pointPressing/monkeyTiredEmoji.png" alt="">
-              <div id="acneLayer"></div>
+            <img id="monkey" src="./img/pointPressing/monkey.png" alt="猴猴" />
+            <div id="monkeyDetails" aria-hidden="true">
+              <div id="haloLayer"></div>
             </div>
           </div>
         </div>
       </section>
     </div>
 
-    <div class="practiceCountdown" id="prepareLayer" hidden>
-      <div class="practiceCountdownInner gameHud">
-        <div
-          class="practiceCountdownNumber"
-          id="prepareCount"
-          role="status"
-          aria-live="polite"
-        >
-          3
-        </div>
-        <progress class="practiceCountdownProgress" id="prepareFill" max="3" value="0" aria-hidden="true"></progress>
-      </div>
-    </div>
-
     <video id="camera" autoplay muted playsinline hidden></video>
-
-    <section class="xf-end" id="result">
-      <h2 class="xf-end-title" id="resultTitle"></h2>
-      <p class="xf-end-line" id="resultMessage"></p>
-    </section>
 
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/gameLayout.js"></script>
+    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/pointPressing.js"></script>
   </body>

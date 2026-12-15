@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>摸耳狀元｜生活逼我修行</title>
+  <title>摸耳狀元｜生活逼我休行</title>
+  <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
-    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/earPulling.css" />
+    <script defer src="js/layoutGuide.js"></script>
   </head>
   <body class="earPullingPage" data-dialog-freeze-frame>
   <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
-  <header class="gameHeader">
+  <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我修行</div>
       <div class="gameActions">
         <button
@@ -148,29 +150,12 @@
           <strong id="round">0</strong><small>/20</small>
         </div>
         <div class="ear-game-art">
-          <!-- 三張圖共用畫布位置，預先載入以避免轉身時閃爍。 -->
           <div class="ear-monkey" role="img" aria-label="猴猴">
-            <svg class="ear-extension" data-pose="01" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/monkey_01.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 365.5px"/>
-            </svg>
-            <img data-pose="01" src="./img/earPulling/monkey_01.svg#ear-body" alt="">
-            <svg class="ear-extension pose-inactive" data-pose="02" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/monkey_02.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 335.5px"/>
-            </svg>
-            <img data-pose="02" src="./img/earPulling/monkey_02.svg#ear-body" alt="" class="pose-inactive">
-            <svg class="ear-extension pose-inactive" data-pose="03" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/monkey_03.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 337px"/>
-            </svg>
-            <img data-pose="03" src="./img/earPulling/monkey_03.svg#ear-body" alt="" class="pose-inactive">
-            <svg class="ear-extension pose-inactive" data-pose="04" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/monkey_04.svg#ear-extension" width="1116.35" height="1014" style="--ear-origin: 334.5px"/>
-            </svg>
-            <img data-pose="04" src="./img/earPulling/monkey_04.svg#ear-body" alt="" class="pose-inactive">
-            <!-- 火焰與猴猴使用同一個 viewBox，縮放時保持對準雙眼。 -->
+            <canvas width="1116" height="1014" aria-hidden="true"></canvas>
             <svg class="ear-eye-fire" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/fire.svg" x="494.5" y="307" width="54" height="84"/>
-              <image href="./img/earPulling/fire.svg" x="631" y="307" width="54" height="84"/>
-              <path class="ear-anger-lines" d="M355 300l-37-22m22 65l-46-6m515-37l37-22m-23 65l46-6"/>
+              <image href="./img/earPulling/fire.svg" x="463" y="233" width="54" height="84"/>
+              <image href="./img/earPulling/fire.svg" x="617" y="233" width="54" height="84"/>
+              <path class="ear-anger-lines" d="M326 228l-37-22m22 65l-46-6m555-37l37-22m-23 65l46-6"/>
             </svg>
           </div>
         </div>
@@ -189,7 +174,6 @@
 
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/gameLayout.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/earPulling.js"></script>
   </body>

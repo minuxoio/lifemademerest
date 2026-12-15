@@ -15,7 +15,8 @@
 | [eyeExercise.html](eyeExercise.html) | 休行觀鳥 |
 | [neckStretch.html](neckStretch.html) | 夾一夾休行 |
 | [upperBodyTwist.html](upperBodyTwist.html) | 林中小徑 |
-| [xiuxingFrameDemo.html](xiuxingFrameDemo.html) | 導入／結束畫面，可加 `?game=neck` 切換 |
+| [xiuxingFrame.html](xiuxingFrame.html) | 導入／結束畫面，可加 `?game=neck` 切換 |
+| [gameSlider.html](gameSlider.html) | 底部倒數、進度列及完成次數預覽 |
 | [breathCursorDemo.html](breathCursorDemo.html) | 呼吸游標 |
 | [grainRippleDemo.html](grainRippleDemo.html) | 舊版漣漪範例 |
 | [lilyLoaderDemo.html](lilyLoaderDemo.html) | 睡蓮載入畫面 |
@@ -38,7 +39,8 @@
 ├── breathCursorDemo.html
 ├── grainRippleDemo.html
 ├── lilyLoaderDemo.html
-├── xiuxingFrameDemo.html
+├── xiuxingFrame.html
+├── gameSlider.html
 ├── assets/
 │   ├── audio/
 │   ├── bgFlower.ai
@@ -70,15 +72,23 @@
 
 ## 共用遊戲介面
 
-五款正式遊戲直接使用 `css/gameLayout.css` 與 `js/gameLayout.js`，各頁保留自己的 HUD、頁首和兩個原生對話框。先載入 `breathCursor.js` 與頁面使用的 `grainRipple.js`，再載入 `gameLayout.js` 及遊戲腳本。觀鳥、夾一夾和林中小徑透過 `xiuxingFrame.js` 串接導入與結束畫面。
+遊戲共用 `css/xiuxingFrame.css` 與 `js/xiuxingFrame.js`。進度列由各遊戲自行選用，框架不會自動加入。設定中的音量滑桿不需要 GameSlider。
 
-暫停與設定都會凍結遊戲畫面並通知遊戲停止計時和判定。音量沿用本機設定，音效以 `GameLayout.registerEffect(audio)` 或 `GameLayout.effectOutput(context)` 註冊。搭配 `data-pause-music` 的音樂元素由音樂滑桿控制。
+需要標準進度列時，在 head 引入 `css/gameSlider.css`，在遊戲頁放入以下容器，並在容器之後、`js/xiuxingFrame.js` 之前載入 `js/gameSlider.js`。
 
-- `GameLayout.setProgress(elapsed, { duration, count, goal })` 更新進度。第二個參數可省略，也可以只提供部分欄位。初始值由該頁的進度標記提供。
-- `GameLayout.complete()` 填滿進度並發出完成事件，每局一次。
-- `document` 的 `game-layout:pause`、`game-layout:resume`、`game-layout:reset` 和 `game-layout:complete` 事件攜帶 `elapsed`、`duration`、`count`、`goal`。
+```html
+<main class="gameMain" data-game-slider="gameSlider.html" data-duration="40" data-goal="5"></main>
+<script src="js/gameSlider.js"></script>
+```
+
+依玩法填入總秒數與目標次數。腳本只取用預覽頁的進度列。已有自訂進度列的遊戲可保留原標記，不重複加入容器。直接操作載入的 DOM 前請先等待 `await GameSlider.ready`。
+
+暫停與設定都會凍結遊戲畫面並通知遊戲停止計時和判定。音量沿用本機設定，音效以 `XiuxingFrame.registerEffect(audio)` 或 `XiuxingFrame.effectOutput(context)` 註冊。搭配 `data-pause-music` 的音樂元素由音樂滑桿控制。
+
+- `XiuxingFrame.setProgress(elapsed, { duration, count, goal })` 更新進度。第二個參數可省略，也可以只提供部分欄位。初始值由該頁的進度標記提供。
+- `document` 的 `game-layout:pause`、`game-layout:resume`、`game-layout:reset` 和 `game-layout:complete` 事件在載入 GameSlider 時攜帶 `elapsed`、`duration`、`count`、`goal`。
 - `XiuxingFrame.init({ game, onStart, onPause, onResume })` 設定開始／結束畫面。既有遊戲由 `onStart` 啟動，重玩會重新載入同一頁。
-- `XiuxingFrame.complete()` 同步完成 HUD，顯示成功畫面，並用圖鑑卡片 ID 更新 `xiuxing.codex`。查看圖鑑時在原頁開啟圖鑑，按關閉或 Esc 返回。
+- `XiuxingFrame.complete()` 同步完成已載入的 HUD，顯示成功畫面，並用圖鑑卡片 ID 更新 `xiuxing.codex`。查看圖鑑時在原頁開啟圖鑑，按關閉或 Esc 返回。
 - 當遊戲從 `window.open()` 開啟時，結束按鈕可以關閉視窗。直接開啟頁面時會顯示關閉分頁的提示。
 
 編輯共用文字、各遊戲說明及轉場，見 `js/xiuxingFrame.js` 的 `TEXT`、`GAMES` 和 `SETTINGS`。可用 `visual` 設定圖片、影片或 SVG，`stepTimes` 設定說明節奏，`XiuxingFrame.setStep()` 供程式控制目前步驟。

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>生活逼我休行</title>
+    <!-- 若你有 Adobe Fonts 的「網頁專案(Web Project)」，把下一行取消註解並換成你的網址，百千鳥就能在任何電腦顯示：
+<link rel="stylesheet" href="https://use.typekit.net/你的KIT代碼.css">
+-->
+    <link rel="stylesheet" href="css/blowCandle.css" />
+  </head>
+  <body>
+    <!-- 上面這一列的底是透明的，不會擋到下面的畫面 -->
+    <header id="top">
+      <div class="logo">生活逼我休行</div>
+      <div class="stage-name">
+        <span id="levelDesc"
+          >忙起來常常忘了好好呼吸。這關帶你慢慢吐氣，把心靜下來。</span
+        >
+      </div>
+      <div class="right">
+        <button
+          id="pauseBtn"
+          class="ibtn hidden"
+          title="暫停"
+          aria-label="暫停"
+        >
+          <svg viewBox="0 0 48 48">
+            <circle
+              cx="24"
+              cy="24"
+              r="20.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.2"
+            />
+            <rect
+              x="16.2"
+              y="14.5"
+              width="5.6"
+              height="19"
+              rx="2.2"
+              fill="currentColor"
+            />
+            <rect
+              x="26.2"
+              y="14.5"
+              width="5.6"
+              height="19"
+              rx="2.2"
+              fill="currentColor"
+            />
+          </svg>
+        </button>
+        <button id="menuBtn" class="ibtn" title="選單" aria-label="選單">
+          <svg viewBox="0 0 48 48">
+            <path
+              d="M11 15.5h26M11 24h26M11 32.5h26"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.6"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 第一個畫面：前導 -->
+      <section id="intro" class="screen active">
+        <div class="intro-left">
+          <canvas id="introCanvas"></canvas>
+          <p id="introCaption"></p>
+        </div>
+        <div class="intro-right">
+          <h2>不費吹燭之力</h2>
+
+          <p>
+            蠟燭會一根一根亮起。看到蠟燭亮起來之後，嘴巴呈現 O 型並對著它吹氣。
+          </p>
+          <p>火光就會慢慢變淡，蠟燭就會被吹熄滅！</p>
+          <p>三關都完成，就算休行成功。</p>
+          <button id="startBtn" class="pill">開始休行</button>
+          <p id="status"></p>
+          <button id="kbBtn" class="link-btn hidden">
+            不開鏡頭，用空白鍵玩
+          </button>
+        </div>
+      </section>
+
+      <!-- 第二個畫面：互動 -->
+      <section id="game" class="screen">
+        <canvas id="stage"></canvas>
+        <div id="toast"></div>
+        <div id="progressWrap">
+          <div id="progress"><i id="progressFill"></i></div>
+          <span id="progressText">0 / 10</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- 暫停：重新玩、繼續 -->
+    <div id="pausebox" class="overlay hidden">
+      <div class="mini">
+        <div class="icons">
+          <div class="icon-item">
+            <button
+              id="restartBtn"
+              class="ibtn big"
+              title="回首頁"
+              aria-label="回首頁"
+            >
+              <svg viewBox="0 0 48 48">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.2"
+                />
+                <path
+                  d="M31.4 19.2A9.6 9.6 0 1 0 33.6 25.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M34.6 12.6v8.8h-8.8z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <span>回首頁</span>
+          </div>
+          <div class="icon-item">
+            <button
+              id="resumeBtn"
+              class="ibtn big"
+              title="繼續"
+              aria-label="繼續"
+            >
+              <svg viewBox="0 0 48 48">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.2"
+                />
+                <path
+                  d="M19.4 15.6L33 24 19.4 32.4z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <span>繼續</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 休行成功 -->
+    <div id="modal" class="overlay hidden">
+      <div class="card">
+        <div class="dots">
+          <i class="dot" style="--c: #ecc8d6"></i
+          ><i class="dot" style="--c: #ede0b4"></i
+          ><i class="dot" style="--c: #c3e3df"></i>
+        </div>
+        <h3>休行成功</h3>
+        <p id="modalText"></p>
+        <div class="btns">
+          <button id="endBtn" class="pill small">結束休行</button>
+          <button id="dexBtn" class="pill small">確認圖鑑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 選單：聲音大小、說明／導覽、圖鑑 -->
+    <div id="menu" class="overlay hidden">
+      <div class="menu-card">
+        <label class="vol"
+          ><span>聲音大小</span
+          ><input id="vol" type="range" min="0" max="100" value="70"
+        /></label>
+        <button data-act="guide">說明／導覽</button>
+        <button data-act="dex">圖鑑</button>
+        <button id="menuClose" class="pill tiny inline">關閉</button>
+      </div>
+    </div>
+
+    <!-- 說明／導覽 -->
+    <div id="guide" class="overlay full hidden">
+      <button id="guideClose" class="pill tiny">關閉</button>
+      <div class="guide-wrap">
+        <div class="intro-left">
+          <canvas id="guideCanvas"></canvas>
+          <p id="guideCaption"></p>
+        </div>
+        <div class="intro-right">
+          <h2>不費吹燭之力</h2>
+          <p class="lead">
+            忙起來常常忘了好好呼吸。這關帶你慢慢吐氣，把心靜下來。
+          </p>
+          <p>
+            蠟燭會一根一根亮起。看到蠟燭亮起來之後，嘴巴呈現 O 型並對著它吹氣。
+          </p>
+          <p>火光就會慢慢變淡，蠟燭就會被吹熄滅！</p>
+          <p>三關都完成，就算休行成功。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 圖鑑 -->
+    <div id="dex" class="overlay full hidden">
+      <canvas id="dexFx"></canvas>
+      <button id="dexClose" class="pill tiny">關閉</button>
+      <div class="dex-wrap">
+        <div class="dex-left">
+          <div id="dexCard" class="card-face">
+            <span id="dexPart" class="tag"></span>
+            <div id="dexBig" class="dex-big">
+              <canvas id="dexCanvas"></canvas>
+              <div id="dexLocked" class="dex-locked hidden">
+                <b>？</b><span>未解鎖</span>
+              </div>
+            </div>
+            <h3 id="dexName"></h3>
+            <p id="dexTitle"></p>
+            <div id="dexKeys"></div>
+            <p id="dexStat"></p>
+          </div>
+        </div>
+        <div id="dexGrid"></div>
+      </div>
+    </div>
+
+    <div id="sysmsg"></div>
+    <video id="cam" autoplay playsinline muted></video>
+    <div id="dbgbox"></div>
+
+    <script src="js/blowCandle-art-data.js"></script>
+    <script src="js/blowCandle.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/grainRipple.js"></script>
+  </body>
+</html>

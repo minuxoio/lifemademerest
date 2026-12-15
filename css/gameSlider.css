@@ -1,0 +1,109 @@
+/* 進度列固定於下方，並顯示在漣漪畫布上方。 */
+.gameTemplate .gameMain {
+  position: fixed;
+  z-index: 1;
+  inset-inline: var(--safe-left) var(--safe-right);
+  bottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
+}
+
+:is(.gameTemplate, .gameChrome) .gameHud {
+  display: grid;
+  grid-template-columns: var(--gridTracks);
+  align-items: center;
+  column-gap: var(--gridGutter);
+  width: 100%;
+  margin-inline: auto;
+  font: 350 12px/18px var(--game-font);
+  font-variant-numeric: tabular-nums;
+}
+/* 時間與次數獨立佔欄，即使省略其中一項，進度條仍保持置中。 */
+.gameMain .gameHud > #seconds {
+  grid-column: 3 / 5;
+  justify-self: end;
+  white-space: nowrap;
+}
+.gameMain .gameHud > progress { grid-column: 5 / -5; }
+.gameMain .gameHud > #repetitions {
+  grid-column: -5 / -3;
+  justify-self: start;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .gameMain .gameHud > #seconds { grid-column: 1 / 4; }
+  .gameMain .gameHud > progress { grid-column: 4 / -4; }
+  .gameMain .gameHud > #repetitions { grid-column: -4 / -1; }
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #484848;
+  accent-color: #fff;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-webkit-progress-bar {
+  background: #484848;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-webkit-progress-value {
+  background: #fff;
+  border-radius: 999px;
+}
+:is(.gameTemplate, .gameChrome) .gameHud progress::-moz-progress-bar {
+  background: #fff;
+  border-radius: 999px;
+}
+
+.gameChrome .gameHudDock {
+  position: fixed;
+  z-index: 8;
+  inset-inline: var(--safe-left) var(--safe-right);
+  bottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
+  width: auto;
+  margin: 0;
+  padding: 0;
+  transform: none;
+  background: none;
+}
+.gameChrome .gameHud .bar {
+  width: 100%;
+  height: 7px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #484848;
+}
+.gameChrome .gameHud .fill {
+  background: #fff;
+  border-radius: inherit;
+}
+
+.gameChrome .hudCaption {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+html.gameTemplate .gameMain { z-index: 4; transition: opacity .6s ease; }
+/* 進度列只在遊戲進行中出現 */
+html.gameTemplate body:not(.xf-state-play) .gameMain { opacity: 0; pointer-events: none; }
+
+/* 沒有時間限制的遊戲：底部只顯示進度和次數 */
+body[data-hud-no-timer] .gameHud #seconds { visibility: hidden; }
+
+.xf-authored .gameMain .gameHud {
+  font-size: clamp(14px, 2vw, 18px);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: .08em;
+}
+
+.xf-authored .gameHud #seconds {
+  letter-spacing: .2em;
+}
+
+.xf-authored .gameHud .hudCaption {
+  grid-column: 1 / -1;
+  text-align: center;
+}

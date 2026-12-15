@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>林中小徑</title>
+    <title>閃身步｜生活逼我休行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/upperBodyTwist.css" />
-    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/upperBodyTwistFrame.css" />
     <style>
@@ -17,6 +18,7 @@
       .xf-ready #intro .eyebrow, .xf-ready #intro h1, .xf-ready #intro .card > p { display: none; }
       #xf-game::after { display: none; }
     </style>
+    <script defer src="js/layoutGuide.js"></script>
   </head>
   <body data-dialog-freeze-frame>
     <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
@@ -145,7 +147,7 @@
         </label>
       </div>
     </dialog>
-    <!-- ===== 共同規範 gameLayout 結束 ===== -->
+    <!-- ===== 共同規範 xiuxingFrame 結束 ===== -->
 
     <div id="xf-game">
       <canvas id="stage"></canvas>
@@ -195,7 +197,7 @@
     <!-- 共同規範：漣 ripple 背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/gameLayout.js"></script>
+    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/upperBodyTwist.js"></script>
     <script>

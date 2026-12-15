@@ -1,0 +1,269 @@
+/* =====================================================================
+   拈花吹草：遊戲專用樣式
+   頁首、暫停／設定視窗、說明頁、結束畫面、進度列都用共用的 xiuxingFrame.css 與 gameSlider.css，
+   這裡只放遊戲畫面（畫布上的文字、左側進度欄、倒數、鏡頭／麥克風狀態）的樣式。
+   ===================================================================== */
+.blowPage {
+  /* 遊戲畫面以 1920×1080 設計框為準、整框放進視窗（和畫布插畫的縮放方式一樣）。
+     共用的 --u 只看視窗寬度，螢幕不是 16:9 時提示文字會和插畫錯位，所以另外定義 */
+  --stageUnit: min(calc(100vw / 1920), calc(100vh / 1080));
+  /* 遊戲內文：24pt、行距 34pt（和 --xf-body-* 相同，只是改用 --stageUnit 縮放） */
+  --stageBodySize: calc(var(--stageUnit) * 24);
+  --stageBodyLead: calc(var(--stageUnit) * 34);
+  /* 數字還沒亮起時的顏色 */
+  --stepIdle: rgba(242, 242, 240, 0.28);
+}
+
+/* 說明頁左側的解說動畫：畫布填滿共用的動畫框 */
+.blowPage .xf-visual > .introCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 遊戲畫面 ---------- */
+/* JS 用 hidden 屬性切換顯示；下面有些元素設了 display，要讓 hidden 優先 */
+.blowPage .stage [hidden] {
+  display: none !important;
+}
+.blowPage .stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  color: var(--xf-text);
+  font-family: var(--xf-font);
+  font-weight: 350;
+  letter-spacing: 0.1em;
+  /* 中間微亮、四周漸暗的柔和漸層 */
+  background: radial-gradient(
+    ellipse 70% 78% at 50% 52%,
+    #18191c 0%,
+    #101113 55%,
+    #08080a 100%
+  );
+}
+.blowPage #cv {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 遊戲畫面的文字放在置中的 1920×1080 設計框裡，和畫布插畫對齊 */
+.blowPage #sGame {
+  position: absolute;
+  left: calc(50% - var(--stageUnit) * 960);
+  top: calc(50% - var(--stageUnit) * 540);
+  width: calc(var(--stageUnit) * 1920);
+  height: calc(var(--stageUnit) * 1080);
+}
+/* 只拿來做手勢偵測、不顯示的鏡頭畫面 */
+.blowPage .hiddenVideo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 上方提示：標題字（粗 400、寬 125、字距 135），下面一行是內文 */
+.blowPage .prompt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--stageUnit) * 140);
+  margin: 0;
+  text-align: center;
+  font-size: calc(var(--stageUnit) * 52);
+  line-height: 1.2;
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+}
+.blowPage .prompt small {
+  display: block;
+  margin-top: calc(var(--stageUnit) * 14);
+  color: var(--xf-text-dim);
+  font-size: var(--stageBodySize);
+  line-height: var(--stageBodyLead);
+  font-weight: var(--xf-body-weight);
+  font-variation-settings: "wdth" 100;
+  letter-spacing: var(--xf-body-track);
+}
+
+/* 左側進度欄：和右側的吹氣感應燈左右對稱，不擠在標題和主圖之間 */
+.blowPage .sidePanel {
+  position: absolute;
+  left: calc(var(--stageUnit) * 310);
+  top: calc(var(--stageUnit) * 470);
+  width: calc(var(--stageUnit) * 360);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--stageUnit) * 16);
+  text-align: center;
+}
+.blowPage .sideLabel {
+  margin: 0;
+  font-size: calc(var(--stageUnit) * 18);
+  letter-spacing: 0.3em;
+  color: var(--xf-text-dim);
+}
+/* 吹了幾口：數字一排，吹到的亮起薄荷色（class 由 js/blow.js 加上） */
+.blowPage .sideCount {
+  margin: 0;
+  display: flex;
+  gap: calc(var(--stageUnit) * 26);
+}
+.blowPage .sideCount span {
+  font-size: calc(var(--stageUnit) * 34);
+  font-weight: 400;
+  color: var(--stepIdle);
+  transition: color 0.15s;
+}
+.blowPage .sideCount span.on {
+  color: var(--xf-mint);
+}
+.blowPage .sideNote {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: calc(var(--stageUnit) * 20);
+  letter-spacing: 0.14em;
+  color: var(--xf-text-sub);
+}
+
+/* 每關開始前的全螢幕倒數：蓋住整個遊戲畫面的半透明深色底，文字帶柔和外光暈 */
+.blowPage .breathCountdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 6, 8, 0.62);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.8s ease-in-out,
+    visibility 0s linear 0.8s;
+}
+.blowPage .breathCountdown.on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.8s ease-in-out,
+    visibility 0s;
+}
+.blowPage .breathCountNum {
+  margin: 0;
+  text-align: center;
+  color: var(--xf-text);
+  opacity: 0;
+  font-size: calc(var(--stageUnit) * 240);
+  line-height: 1;
+  font-weight: 300;
+  text-shadow:
+    0 0 calc(var(--stageUnit) * 24) rgba(242, 242, 240, 0.6),
+    0 0 calc(var(--stageUnit) * 70) rgba(242, 242, 240, 0.3);
+}
+/* 「吸氣」兩個字：比數字小一點，字距拉開 */
+.blowPage .breathCountNum.word {
+  font-size: calc(var(--stageUnit) * 120);
+  font-weight: 400;
+  font-variation-settings: "wdth" 125;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+}
+/* 每一個字像深呼吸一樣：從模糊、透明慢慢浮現並微微變大，停一下再慢慢淡去
+   動畫長度要和 js/blow.js 的 COUNT_STEP_SECONDS 一樣（目前 1.2 秒） */
+.blowPage .breathCountNum.pop {
+  animation: blowCountBreath 1.2s ease-in-out both;
+}
+@keyframes blowCountBreath {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(calc(var(--stageUnit) * 8));
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1.02);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(calc(var(--stageUnit) * 4));
+  }
+}
+
+/* ---------- 底部進度列：左側鏡頭與麥克風狀態、右側關卡名稱、下方提示 ---------- */
+.blowPage .gameHud .deviceStatus {
+  grid-column: 1 / 5;
+  grid-row: 1;
+  justify-self: start;
+  display: flex;
+  gap: 24px;
+}
+.blowPage .gameHud > .hudCaption {
+  grid-column: -5 / -1;
+  grid-row: 1;
+  justify-self: start;
+  white-space: nowrap;
+}
+/* 提示掛在進度條下方、不佔格線高度，進度條才會留在共用規範的位置（不會往上壓到畫布插畫） */
+.blowPage .gameHud {
+  position: relative;
+}
+.blowPage .gameHud > .hudMessage {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--xf-text-dim);
+  pointer-events: none;
+}
+.blowPage .deviceDot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--xf-text-dim);
+  white-space: nowrap;
+}
+.blowPage .deviceDot i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--xf-text-dim);
+  border-radius: 50%;
+}
+/* 看到手、麥克風開啟時亮起薄荷色（class 由 js/blow.js 加上） */
+.blowPage .deviceDot.seen i {
+  background: var(--xf-mint);
+  border-color: var(--xf-mint);
+  box-shadow: 0 0 10px rgba(191, 232, 216, 0.6);
+}
+@media (max-width: 760px) {
+  .blowPage .gameHud .deviceStatus { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-top: 8px; }
+  .blowPage .gameHud > .hudCaption { grid-column: -4 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* 不播放呼吸動畫，直接顯示文字 */
+  .blowPage .breathCountNum.pop { animation: none; opacity: 1; }
+  .blowPage .breathCountdown,
+  .blowPage .breathCountdown.on { transition: none; }
+  .blowPage .sideCount span { transition: none; }
+}

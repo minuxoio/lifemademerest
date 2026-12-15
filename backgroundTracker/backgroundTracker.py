@@ -1,14 +1,14 @@
+import datetime
 import io
-import os
-import re
-import sys
 import json
 import math
-import time
+import os
 import random
-import datetime
-import threading
+import re
 import subprocess
+import sys
+import threading
+import time
 from collections import deque
 
 # ==================== 🎨 色票（全部的顏色都從這裡拿）====================
@@ -951,7 +951,7 @@ _tis = {}
 def current_input_source():
     """目前的輸入法 ID，例如 com.apple.inputmethod.TCIM.Zhuyin"""
     import ctypes
-    from ctypes import c_void_p, c_char_p, c_long, c_bool, c_uint32
+    from ctypes import c_bool, c_char_p, c_long, c_uint32, c_void_p
     if not _tis:
         carbon = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/Carbon.framework/Carbon")
         cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
@@ -1297,7 +1297,7 @@ TRIGGER_TYPES = {
 
 # ---------- 截圖＋顯示彈窗 ----------
 def prepare_background():
-    from PIL import Image, ImageFilter, ImageEnhance
+    from PIL import Image, ImageEnhance, ImageFilter
     for p in (RAW_PATH, BLUR_PATH, GLASS_PATH):
         if os.path.exists(p): os.remove(p)
     subprocess.run(["screencapture", "-x", RAW_PATH])
@@ -1354,8 +1354,8 @@ def run_earbuds_check():
 
 
 def run_tracker():
+    from Foundation import NSDate, NSRunLoop
     from pynput import keyboard, mouse
-    from Foundation import NSRunLoop, NSDate
 
     popup_open = threading.Event()
     triggers = []

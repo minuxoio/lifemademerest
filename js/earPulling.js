@@ -5,10 +5,23 @@
   const duration = 40;
   const goal = 20;
   const pullSound = $("ear-pull-sound");
-  window.GameLayout?.registerEffect(pullSound);
+  window.XiuxingFrame?.registerEffect(pullSound);
   const releaseDelay = 70;
   const monkey = document.querySelector(".ear-monkey");
-  const poses = [...monkey.querySelectorAll("[data-pose]")];
+  const context = monkey.querySelector("canvas").getContext("2d");
+  const frameSeconds = .09;
+  const pictures = Array.from({ length: 8 }, (_, index) => {
+    const image = new Image();
+    image.src = `./img/earPulling/monkeyTurn0${index + 1}.png`;
+    return image;
+  });
+  const stretchDuration = .25;
+  let earProgress = 0;
+  let stretchFrom = 0;
+  let stretchTarget = 0;
+  let stretchTime = 0;
+  let drawnProgress;
+
   let session;
   let modelScripts;
   let phase = "intro";
@@ -25,12 +38,68 @@
   let lastGestureSample;
 
   // ---------- 畫面與素材 ----------
-  function setPose(pose) {
-    if (monkey.dataset.pose === pose) return;
-    monkey.dataset.pose = pose;
-    for (const image of poses) {
-      image.classList.toggle("pose-inactive", image.dataset.pose !== pose);
+  // 原圖座標：[耳垂根部中心、半寬、底端水平位移]。側面只畫近耳，
+  // 由當格的頭部和身體自然遮住轉到輪廓內的部分。
+  const lobeProfiles = [
+    [[118, 38, -5], [599, 38, 5]],
+    [[131, 38, -5], [600, 38, 5]],
+    [[140, 36, -4], [573, 36, 5]],
+    [[463, 32, 5]],
+    [[419, 29, 3]],
+    [[282, 27, -2]],
+    [[144, 35, -4], [563, 35, 4]],
+    [[170, 38, -5], [651, 38, 5]],
+  ];
+
+  function updateEars(delta) {
+    const target = repetitions / goal;
+    if (target !== stretchTarget) {
+      // 連續計分或扣分時從目前畫面續接，不跳到上次的終點。
+      stretchFrom = earProgress;
+      stretchTarget = target;
+      stretchTime = 0;
+      return;
     }
+    if (earProgress === target) return;
+    stretchTime = Math.min(stretchDuration, stretchTime + delta);
+    const t = stretchTime / stretchDuration;
+    earProgress = t === 1 ? target : stretchFrom + (target - stretchFrom) * t * t * (3 - 2 * t);
+  }
+
+  function drawLobes(pose, left) {
+    // monkeyTurn09 的頭頂 y=94、耳底 y=604。換算至 889px 高的逐格圖，
+    // 耳底由 386 移至 508，最大寬度約 72px，根部固定在白線下方。
+    const bottom = 386 + 122 * earProgress;
+    const shoulder = bottom - 40;
+    context.save();
+    context.translate(left, 63);
+    context.fillStyle = "#b4b4b4";
+    for (const [root, halfWidth, drift] of lobeProfiles[pose - 1]) {
+      const center = root + drift * earProgress;
+      const radius = halfWidth * (1 - .05 * earProgress);
+      context.beginPath();
+      context.moveTo(root - halfWidth, 340);
+      context.lineTo(center - radius, shoulder);
+      context.bezierCurveTo(center - radius, bottom - 17, center - radius * .6, bottom, center, bottom);
+      context.bezierCurveTo(center + radius * .6, bottom, center + radius, bottom - 17, center + radius, shoulder);
+      context.lineTo(root + halfWidth, 340);
+      context.closePath();
+      context.fill();
+    }
+    context.restore();
+  }
+
+  function setPose(pose) {
+    if (Number(monkey.dataset.pose) === pose && drawnProgress === earProgress) return;
+    monkey.dataset.pose = String(pose);
+    drawnProgress = earProgress;
+    const image = pictures[pose - 1];
+    const left = pose === 8 ? 149 : 205;
+    context.clearRect(0, 0, 1116, 1014);
+    if (earProgress > 0) drawLobes(pose, left);
+    context.drawImage(image, 0, 0, image.width, 700, left, 63, image.width, 700);
+    // 底座固定取自背面圖，避免不同輸出尺寸造成邊緣抖動。
+    context.drawImage(pictures[7], 0, 700, 762, 189, 149, 763, 762, 189);
   }
 
   function show(view) {
@@ -140,7 +209,7 @@
     $("gameIntroStatus").textContent = "請按「允許」開啟鏡頭";
     current.work = prepareCamera(current);
     try {
-      await current.work;
+      await Promise.all([current.work, ...pictures.map((image) => image.decode())]);
       if (session !== current) return;
       $("start").disabled = false;
       beginCountdown();
@@ -161,27 +230,45 @@
 
   // ---------- 遊戲與計分 ----------
   function makeTurns() {
-    const kinds = [true, true, true, true, false, false];
-    for (let i = kinds.length - 1; i > 0; i--) {
-      const other = Math.floor(Math.random() * (i + 1));
-      [kinds[i], kinds[other]] = [kinds[other], kinds[i]];
+    // 四次正式回頭之間各留一個空檔，隨機略過其中一個或全部使用。
+    const skip = Math.random() < .5 ? Math.floor(Math.random() * 3) : -1;
+    const schedule = [];
+    for (let i = 0; i < 7; i++) {
+      const full = i % 2 === 0;
+      if (!full && (i - 1) / 2 === skip) continue;
+      const start = 4 + i * 4.6 + Math.random() * 1.5;
+      const warning = 2 + Math.random() * .5;
+      // 保留原本 38% 到正面、62% 離開正面的時間，假動作共用起步節奏。
+      const lead = warning * .38 - 7 * frameSeconds;
+      const hold = full || Math.random() < .5 ? 0 : .3 + Math.random() * .5;
+      const length = full ? warning : lead + 6 * frameSeconds + (hold || frameSeconds);
+      schedule.push({ start, full, lead, hold, length });
     }
-    return kinds.map((full, i) => ({
-      start: 4 + i * 5.5 + Math.random() * 1.5,
-      length: full ? 2 + Math.random() * .5 : .5 + Math.random() * .3,
-      full,
-    }));
+    return schedule;
+  }
+
+  function turnPose(turn, age) {
+    const moving = Math.max(0, age - turn.lead);
+    if (turn.full) {
+      const returning = age - turn.length * .62;
+      if (returning >= 0) return Math.min(8, 2 + Math.floor(returning / frameSeconds));
+      return Math.max(1, 8 - Math.floor(moving / frameSeconds));
+    }
+    if (moving < 3 * frameSeconds) return 8 - Math.floor(moving / frameSeconds);
+    const returning = moving - 3 * frameSeconds - (turn.hold || frameSeconds);
+    return returning < 0 ? 5 : Math.min(8, 6 + Math.floor(returning / frameSeconds));
   }
 
   function beginGame() {
     phase = "playing";
     elapsed = repetitions = turnIndex = 0;
+    earProgress = stretchFrom = stretchTarget = stretchTime = 0;
     turns = makeTurns();
     penalized = false;
     lastGestureSample = undefined;
     counted = false;
     earsClearSince = undefined;
-    setPose("01");
+    setPose(8);
     delete $("game").dataset.angry;
     $("instruction").textContent = "雙手放到耳邊";
     $("hint").textContent = "雙手靠近耳垂";
@@ -194,7 +281,6 @@
     $("progress").value = elapsed;
     const count = String(repetitions);
     if ($("round").textContent !== count) $("round").textContent = count;
-    monkey.style.setProperty("--ear-extension", String(1 + repetitions * .025));
   }
 
   // 用臉寬正規化耳邊的辨識範圍。
@@ -248,7 +334,9 @@
     $("pauseToggle").disabled = true;
     $("resultTitle").textContent = won ? "修行圓滿！" : "時間到";
     $("resultMessage").textContent = won ? "你完成了摸耳修行。" : "可以再試一次，跟著自己的節奏。";
-    XiuxingFrame.complete();
+    // 達標時立即停止計時與偵測，最後一次耳垂動畫播完才切換畫面。
+    if (won && earProgress < 1) phase = "finishing";
+    else XiuxingFrame.complete();
   }
 
   function play(delta, time) {
@@ -265,27 +353,21 @@
     }
 
     const isTurning = Boolean(turn && elapsed >= turn.start);
+    const pose = isTurning ? turnPose(turn, elapsed - turn.start) : 8;
     if (reading) updateGesture(reading, current.seen, !isTurning);
     else earsClearSince = undefined;
 
     if (isTurning) {
-      const part = (elapsed - turn.start) / turn.length;
-      if (turn.full && part >= .25 && part < .74) {
-        const front = part >= .38 && part < .62;
-        setPose(front ? "04" : "03");
-        $("hint").textContent = front ? "猴猴回頭了，放下雙手" : "立即放手";
-        if (front && part >= .46 && !penalized && reading?.some(Boolean)) {
-          penalized = true;
-          repetitions = Math.max(0, repetitions - 2);
-          $("game").dataset.angry = "true";
-        }
-      } else {
-        setPose("02");
-        $("hint").textContent = "猴猴開始警戒，準備放手";
+      const age = elapsed - turn.start;
+      $("hint").textContent = pose === 1 ? "猴猴回頭了，放下雙手"
+        : pose <= 5 ? "立即放手" : "猴猴開始警戒，準備放手";
+      if (turn.full && pose === 1 && age >= turn.length * .46 && !penalized && reading?.some(Boolean)) {
+        penalized = true;
+        repetitions = Math.max(0, repetitions - 2);
+        $("game").dataset.angry = "true";
       }
       if (penalized) $("hint").textContent = "被發現了！扣 2 次";
     } else {
-      setPose("01");
       if (!reading) {
         $("hint").textContent = "請讓臉部與手進入鏡頭";
       } else if (counted) {
@@ -294,6 +376,8 @@
         $("hint").textContent = "請把雙手放到耳邊";
       }
     }
+    updateEars(delta);
+    setPose(pose);
     renderProgress();
     if (repetitions >= goal || elapsed >= duration) finish(repetitions >= goal);
   }
@@ -314,6 +398,15 @@
       } else if (phase === "playing") {
         if (session) detect(session, time);
         play(delta, time);
+      } else if (phase === "finishing") {
+        // 讓完整的最後一格先呈現，再切到成功頁。
+        if (earProgress === 1) {
+          phase = "done";
+          XiuxingFrame.complete();
+        } else {
+          updateEars(delta);
+          setPose(8);
+        }
       }
     }
     requestAnimationFrame(frame);
@@ -336,7 +429,8 @@
     closeModal();
     stopCamera();
     phase = "intro";
-    elapsed = repetitions = 0;
+    turns = [];
+    elapsed = repetitions = turnIndex = 0;
     counted = false;
     earsClearSince = undefined;
     renderProgress();
