@@ -199,7 +199,7 @@ window.NECK_CONFIG = {
     againButton: "再抽一次",
 
     // 暫停（右上角的暫停鈕）
-    pauseLabel: "暫停", // 滑鼠移到暫停鈕上時的提示
+    pauseLabel: "暫停", // 暫停鈕的無障礙名稱
     pauseQuestion: "怎麼了？繼續休行吧？", // 暫停畫面中間的那行字
     pauseResume: "好！", // 暫停畫面的大按鈕
   },

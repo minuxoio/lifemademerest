@@ -122,15 +122,10 @@
   justify-self: start;
   white-space: nowrap;
 }
-/* 提示掛在進度條下方、不佔格線高度，進度條才會留在共用規範的位置（不會往上壓到畫布插畫） */
-.meowPage .gameHud {
-  position: relative;
-}
+/* 有提示時讓它佔下一列，整組內容都留在安全區。 */
+.meowPage .gameHud > .hudMessage:empty { display: none; }
 .meowPage .gameHud > .hudMessage {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
+  grid-column: 1 / -1;
   margin: 10px 0 0;
   text-align: center;
   color: var(--xf-text-dim);

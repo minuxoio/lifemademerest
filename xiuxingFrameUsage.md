@@ -2,6 +2,7 @@
 
 ## 檔案
 ```
+css/layoutGrid.css
 css/xiuxingFrame.css
 js/xiuxingFrame.js
 xiuxingFrame.html
@@ -9,9 +10,12 @@ css/xiuxingFrameDemo.css
 js/xiuxingFrameDemo.js
 ```
 
+頁首使用 `.gameHeader.layoutGrid`。導入、成功畫面與選用的 GameSlider 已讀取全站安全邊距。不要在遊戲 CSS 重設邊距或讓頁首、進度列隨舞台重複縮放。可用 Shift+G 檢查欄線。
+
 ## 一、每個遊戲的 html 加 4 個地方
 ```html
 <head>
+  <link rel="stylesheet" href="css/layoutGrid.css">
   <link rel="stylesheet" href="css/xiuxingFrame.css">   <!-- 1 -->
 </head>
 <body>

@@ -33,9 +33,9 @@ const CDNS = [
 ];
 
 /* ============ 你畫的蠟燭（四個 SVG：一般蠟燭、低中高融化、燭台） ============
-   圖檔放在 assets 資料夾（要跟 index.html 放在同一層）；art-data.js 是同一批圖的備份，兩個都放著最保險。
    座標單位 = 你 SVG 畫板上的單位，原點 = 火焰的底部（燭芯的頂端）。
    每個圖層 = [圖名, x, y, 旋轉, 橫向縮放, 直向縮放]，圖的左上角放在 (x, y)。 */
+const artRoot = document.currentScript.dataset.artRoot;
 const ART_FILES = {
   bA: "candle-A.png",
   bB: "candle-B.png",
@@ -43,12 +43,12 @@ const ART_FILES = {
   bL: "candle-low.png",
   bM: "candle-mid.png",
   bH: "candle-high.png",
-  fl: "flame.png",
-  wk: "wick.png",
-  wo: "wick-out.png",
-  gl: "glow.png",
-  sm: "smoke.png",
-  mk: "monkeyFace.png",
+  fl: "candleFlame.png",
+  wk: "candleWick.png",
+  wo: "candleWick-out.png",
+  gl: "candleGlow.png",
+  sm: "candleSmoke.png",
+  mk: "monkeyBreathFace.png",
   mp: "monkeyBreath.png",
   kOne: "candle-1.png",
   kThreeL: "candle-3L.png",
@@ -60,10 +60,10 @@ const ART_FILES = {
   kBowl4: "candle-b4.png",
   kBowl5: "candle-b5.png",
   kBowl6: "candle-b6.png",
-  stOne: "stand1.png",
-  sfOne: "stand1-front.png",
-  stThree: "stand3.png",
-  stBowl: "stand-bowl.png",
+  stOne: "candleStand1.png",
+  sfOne: "candleStand1-front.png",
+  stThree: "candleStand3.png",
+  stBowl: "candleStand-bowl.png",
   sfBowl: "stand-bowl-front.png",
 };
 const STANDS = {
@@ -336,7 +336,7 @@ function loadArt() {
       sys(
         "找不到蠟燭的圖檔（" +
           bad.slice(0, 3).join("、") +
-          "…）。請確認 assets 資料夾跟 index.html 放在同一層，資料夾名字要剛好是 assets。",
+          "…）。請確認 img/blowCandle/ 內的圖檔是否完整。",
         0,
       );
     } else {
@@ -354,7 +354,7 @@ function loadArt() {
       bad.push(ART_FILES[n]);
       if (--left === 0) finish();
     };
-    im.src = (window.ART_DATA && ART_DATA[n]) || "assets/" + ART_FILES[n];
+    im.src = artRoot + ART_FILES[n];
   });
 }
 
@@ -1117,32 +1117,18 @@ const guide = new IntroAnim($("guideCanvas"), $("guideCaption"));
 
 /* ============ 聲音（木魚「咚」、輕輕的鈴），音量由選單調整 ============ */
 let actx = null,
-  master = null,
-  vol = 0.7;
-try {
-  const v = parseFloat(localStorage.getItem("xiuxing-vol"));
-  if (!isNaN(v)) vol = clamp(v, 0, 1);
-} catch (e) {}
+  master = null;
 function ensureAudio() {
   if (!actx) {
     try {
       actx = new (window.AudioContext || window.webkitAudioContext)();
-      master = actx.createGain();
-      master.gain.value = vol;
-      master.connect(actx.destination);
+      master = XiuxingFrame.effectOutput(actx);
     } catch (e) {}
   }
   if (actx && actx.state === "suspended") actx.resume();
 }
-function setVol(v) {
-  vol = clamp(v, 0, 1);
-  if (master) master.gain.value = vol;
-  try {
-    localStorage.setItem("xiuxing-vol", String(vol));
-  } catch (e) {}
-}
 function knock(v = 0.3, f = 560) {
-  if (!actx || vol <= 0) return;
+  if (!master || master.gain.value <= 0) return;
   const t = actx.currentTime,
     out = master;
   const o = actx.createOscillator(),
@@ -1172,7 +1158,7 @@ function knock(v = 0.3, f = 560) {
 }
 function hiss(v = 0.07) {
   // 熄滅的聲音：很小聲、很輕的「薩——」，像煙慢慢散掉
-  if (!actx || vol <= 0) return;
+  if (!master || master.gain.value <= 0) return;
   const t = actx.currentTime,
     d = 1.6,
     n = Math.floor(actx.sampleRate * d),
@@ -1197,7 +1183,7 @@ function hiss(v = 0.07) {
   src.stop(t + d);
 }
 function bell(f = 660, v = 0.1) {
-  if (!actx || vol <= 0) return;
+  if (!master || master.gain.value <= 0) return;
   const t = actx.currentTime;
   for (const [m, a, d] of [
     [1, 1, 1.6],
@@ -1657,7 +1643,7 @@ function startGame() {
   scr = "game";
   $("intro").classList.remove("active");
   $("game").classList.add("active");
-  $("pauseBtn").classList.remove("hidden");
+  $("pauseToggle").hidden = false;
   total = 0;
   setProgress();
   gs = 0;
@@ -1672,7 +1658,7 @@ function backToIntro() {
   kbMode = false;
   $("game").classList.remove("active");
   $("intro").classList.add("active");
-  $("pauseBtn").classList.add("hidden");
+  $("pauseToggle").hidden = true;
   $("startBtn").textContent = "開始休行";
   $("startBtn").disabled = false;
   $("status").textContent = "";
@@ -1832,10 +1818,10 @@ function update(now, dt) {
   }
 }
 
-/* ============ 彈窗：暫停、選單、導覽、圖鑑 ============ */
+/* ============ 彈窗：暫停、設定、導覽、圖鑑 ============ */
 const show = (id) => $(id).classList.remove("hidden"),
   hide = (id) => $(id).classList.add("hidden");
-const anyOverlay = () => !!document.querySelector(".overlay:not(.hidden)");
+const anyOverlay = () => !!document.querySelector(".overlay:not(.hidden), .pauseModal[open]");
 function showModal() {
   $("modalText").textContent =
     `蠟燭都吹熄了，你的心也有靜下來了嗎？\n\n內力 +1`;
@@ -2105,14 +2091,20 @@ function openGuide() {
   show("guide");
 }
 
-$("menuBtn").onclick = () => show("menu");
-$("menuClose").onclick = () => hide("menu");
-$("pauseBtn").onclick = () => show("pausebox");
-$("resumeBtn").onclick = () => hide("pausebox");
-$("restartBtn").onclick = () => {
-  hide("pausebox");
-  backToIntro();
-}; // 跳回第一頁（說明＋開始休行）
+// 共用對話框開啟時，主迴圈透過 anyOverlay 停止計時與吹氣判定。
+document.addEventListener("game-layout:reset", backToIntro);
+$("guideButton").onclick = () => {
+  $("settings-modal").close();
+  openGuide();
+};
+$("dexButton").onclick = () => {
+  $("settings-modal").close();
+  openDex();
+};
+document.querySelector('input[name="effects"]').addEventListener("input", () => {
+  ensureAudio();
+  knock(0.25, 560);
+});
 $("guideClose").onclick = () => hide("guide");
 $("dexClose").onclick = () => hide("dex");
 $("dexBtn").onclick = openDex;
@@ -2144,26 +2136,6 @@ function showEnd() {
     backToIntro();
   };
 }
-$("menu").addEventListener("click", (e) => {
-  const act = e.target.dataset && e.target.dataset.act;
-  if (act === "guide") {
-    hide("menu");
-    openGuide();
-  } else if (act === "dex") {
-    hide("menu");
-    openDex();
-  } else if (e.target.id === "menu") hide("menu");
-});
-$("pausebox").addEventListener("click", (e) => {
-  if (e.target.id === "pausebox") hide("pausebox");
-});
-const volEl = $("vol");
-volEl.value = Math.round(vol * 100);
-volEl.oninput = () => {
-  ensureAudio();
-  setVol(volEl.value / 100);
-  knock(0.25, 560);
-}; // 拉的時候，會咚一聲讓你聽大小
 addEventListener("keydown", (e) => {
   if (e.code === "Space" && scr === "game" && !anyOverlay()) {
     kb = true;
@@ -2174,10 +2146,8 @@ addEventListener("keydown", (e) => {
     else goFullscreen();
   } // 按 F 也可以進出全螢幕
   if (e.code === "Escape") {
-    hide("menu");
     hide("guide");
     hide("dex");
-    hide("pausebox");
   }
 });
 addEventListener("keyup", (e) => {

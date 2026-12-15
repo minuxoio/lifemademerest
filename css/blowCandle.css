@@ -77,8 +77,6 @@
 }
 .intro-right h2,
 .card h3,
-.menu-card > button:not(.pill),
-.vol span,
 .dex-locked b,
 #dexName,
 #dexTitle,
@@ -165,13 +163,9 @@ body::after {
   position: fixed;
   left: 0;
   right: 0;
-  top: 0;
-  height: 76px;
+  top: var(--headerTop);
   z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 3vw;
-  padding: 0 3.6vw;
+  align-items: start;
   background: none;
   pointer-events: none;
 }
@@ -198,41 +192,15 @@ body::after {
   opacity: 0.75;
   white-space: nowrap;
 }
-.right {
-  margin-left: auto;
+.candleHeading {
+  grid-column: 1 / -3;
   display: flex;
-  align-items: center;
-  gap: 14px;
+  gap: 3vw;
 }
-
-/* 小圖示：粗細、大小都統一（描邊 3.2、44px） */
-.ibtn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: #fff;
-  cursor: pointer;
-  opacity: 0.92;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
+#top .gameActions {
+  grid-column: -3 / -1;
 }
-.ibtn:hover {
-  opacity: 1;
-  transform: scale(1.07);
-}
-.ibtn svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ibtn.big {
-  width: 68px;
-  height: 68px;
-}
-.ibtn.hidden {
+#pauseToggle[hidden] {
   display: none;
 }
 
@@ -256,7 +224,7 @@ main {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 5vw;
-  padding: 76px 8vw 4vh;
+  padding: calc(var(--safe-top) + 45px) max(8vw, var(--safe-right)) var(--safe-bottom) max(8vw, var(--safe-left));
 }
 .guide-wrap {
   width: 100%;
@@ -351,16 +319,12 @@ main {
 }
 .pill.tiny {
   position: absolute;
-  top: 22px;
-  right: 3.6vw;
+  top: var(--safe-top);
+  right: var(--safe-right);
   margin: 0;
   padding: 6px 22px;
   font-size: max(13px, calc(20 * var(--u)));
   z-index: 5;
-}
-.pill.tiny.inline {
-  position: static;
-  margin-top: 14px;
 }
 
 /* ============ 互動（畫面是整個視窗，上面那列只是浮在上面） ============ */
@@ -374,7 +338,7 @@ main {
 #toast {
   position: absolute;
   left: 50%;
-  bottom: calc(5vh + 34px);
+  bottom: calc(var(--safe-bottom) + 34px);
   transform: translateX(-50%);
   font-family: var(--title);
   font-size: max(24px, calc(var(--cue-size) * var(--u)));
@@ -392,7 +356,7 @@ main {
 #progressWrap {
   position: absolute;
   left: 50%;
-  bottom: 5vh;
+  bottom: var(--safe-bottom);
   transform: translateX(-50%);
   width: min(46vw, 560px);
   display: flex;
@@ -607,86 +571,20 @@ main {
   }
 }
 
-/* 暫停的小彈窗 */
-.mini {
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 28px;
-  background: #050505;
-  padding: 30px 44px 24px;
-}
-.icons {
+.candleLinks {
   display: flex;
-  gap: 44px;
-  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 24px;
 }
-.icon-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.icon-item span {
-  font-size: 14px;
-  letter-spacing: 0.2em;
-  opacity: 0.8;
-}
-
-/* 選單 */
-.menu-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  min-width: min(380px, 80vw);
-}
-.menu-card > button:not(.pill) {
-  background: none;
+.candleLinks button {
+  background: transparent;
   border: 0;
-  cursor: pointer;
-  font-family: var(--title);
-  font-size: 26px;
-  padding: 12px 24px;
-  opacity: 0.9;
+  color: #aaa;
+  font: 350 16px/24px var(--game-font);
 }
-.menu-card > button:not(.pill):hover {
-  opacity: 1;
-  text-shadow: 0 0 14px var(--lav);
-}
-.vol {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0 18px;
-  width: 100%;
-}
-.vol span {
-  font-family: var(--title);
-  font-size: 26px;
-}
-.vol input {
-  -webkit-appearance: none;
-  appearance: none;
-  width: min(260px, 70vw);
-  height: 2px;
-  background: rgba(255, 255, 255, 0.4);
-  outline: none;
-  cursor: pointer;
-}
-.vol input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 10px rgba(207, 198, 230, 0.9);
-}
-.vol input::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
+.candleLinks button:hover {
+  color: #fff;
 }
 
 /* 圖鑑：左邊是一張卡牌（一根會輕輕晃動的蠟燭＋幾個關鍵字），右邊是所有動作。背景會跟著滑鼠飄出細沙，點一下會散開 */
@@ -708,7 +606,7 @@ main {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
   gap: 5vw;
   align-items: center;
-  padding: 84px 7vw 4vh;
+  padding: calc(var(--safe-top) + 45px) max(7vw, var(--safe-right)) var(--safe-bottom) max(7vw, var(--safe-left));
   width: 100%;
   height: 100%;
 }
@@ -905,7 +803,7 @@ main {
 #sysmsg {
   position: fixed;
   left: 50%;
-  bottom: calc(5vh + 90px);
+  bottom: calc(var(--safe-bottom) + 90px);
   transform: translateX(-50%);
   z-index: 65;
   max-width: min(82vw, 640px);

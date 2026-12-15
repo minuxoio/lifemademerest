@@ -39,7 +39,7 @@
     codexBtn: "查看圖鑑", // [E4]
     pauseTitle: "休息一下", // [P1]
     resumeBtn: "繼續休行", // [P2]
-    settingsLabel: "設定", // [S3] 滑鼠停留時的提示文字
+    settingsLabel: "設定", // [S3] 無障礙名稱
     pauseLabel: "暫停", // [S4]
     closedTitle: "辛苦了", // [C1] 視窗關不掉時的提示大字
     closedText: "可以關閉這個分頁，回去工作了", // [C2]
@@ -684,8 +684,8 @@ function build() {
     '<h1 class="xf-logo">' + (TEXT.logoImg ? '<img src="' + esc(TEXT.logoImg) + '" alt="' + esc(TEXT.logo) + '">' : esc(TEXT.logo)) + '</h1>' +
     '<p class="xf-intro">' + phrases(game.intro || '') + '</p>' +
     '<div class="xf-tools">' +
-      '<button class="xf-icon-btn xf-settings" title="' + esc(TEXT.settingsLabel) + '" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
-      '<button class="xf-icon-btn xf-pause" title="' + esc(TEXT.pauseLabel) + '" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
+      '<button class="xf-icon-btn xf-settings" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
+      '<button class="xf-icon-btn xf-pause" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
     '</div>';
   els.start = h('section', 'xf-start');
   els.start.innerHTML =

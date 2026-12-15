@@ -184,7 +184,7 @@ main :is(h2, h3) {
   background: url("../img/shoulderSeesaw/petal.svg") center / contain no-repeat;
   rotate: calc(var(--phase) * 100deg);
 }
-footer { padding-block: 4rem; color: #d0d1cf; letter-spacing: .1em; }
+footer { padding-block: 4rem var(--safe-bottom); color: #d0d1cf; letter-spacing: .1em; }
 footer p:first-child { grid-column: 2 / 7; }
 footer p:last-child { grid-column: 8 / -1; }
 footer span { margin-left: 2em; color: #999; }
@@ -195,18 +195,12 @@ footer span { margin-left: 2em; color: #999; }
   .features article:last-child { grid-column: 2 / 8; }
 }
 @media (max-width: 650px) {
-  .features, footer { --safe-left: 5vw; --safe-right: 5vw; --gridGutter: 1.5vw; }
-  .opening, .ideaFrame { --gridGutter: 1.5vw; }
-  .ideaFrame { --safe-left: 5vw; --safe-right: 5vw; }
   .opening p { grid-column: 1 / -1; }
   .openingAnimation { grid-row: 1; align-self: center; }
   .features { grid-template-rows: repeat(2, 56vw) auto; }
   .features h3 { grid-template-columns: 1.55em minmax(0, 1fr) 1.55em; }
   footer span { display: block; margin: 0 0 .6em; }
   footer { font-size: 13px; }
-}
-@media (max-width: 430px) {
-  .opening { --safe-left: max(clamp(4px, (100vw - 312px) / 2, 60px), env(safe-area-inset-left)); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }

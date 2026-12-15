@@ -84,14 +84,6 @@ main { overflow: clip; }
   }
 }
 
-@media (max-width: 430px) {
-  .homeHeader {
-    --gridMargin: clamp(4px, (100vw - 312px) / 2, 60px);
-    --safe-left: max(var(--gridMargin), env(safe-area-inset-left));
-    --safe-right: max(var(--gridMargin), env(safe-area-inset-right));
-  }
-}
-
 .scrollHint {
   position: fixed;
   top: 50%;
@@ -190,17 +182,6 @@ main { overflow: clip; }
 .indexPage #soundToggle[aria-pressed="true"] .soundOnGlyph {
   display: inline;
 }
-/* 共用樣式會讓 aria-pressed="true" 的按鈕一直展開成膠囊；
-   音效預設開啟，這裡讓它平常維持圓形，只在 hover／焦點時展開 */
-.indexPage #soundToggle[aria-pressed="true"]:not(:hover, :focus-visible, :active) {
-  width: var(--soundButtonSize);
-  gap: 0;
-}
-.indexPage #soundToggle[aria-pressed="true"]:not(:hover, :focus-visible, :active) .controlTitle {
-  max-width: 0;
-  opacity: 0;
-}
-
 /* ---------- 圓窗 ---------- */
 .indexPage #windowFrame {
   left: 323px;

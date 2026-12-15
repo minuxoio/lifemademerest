@@ -1,5 +1,4 @@
 @import url("animationPlaceholder.css");
-@import url("layoutGrid.css");
 @import url("zevheitc_n.css");
 
 .gameTemplate {
@@ -71,8 +70,6 @@ html.gameTemplate body.xf-state-start #pauseToggle {
   font: 400 16px/24px var(--game-font);
   letter-spacing: normal;
   transition:
-    width 0.22s ease,
-    gap 0.22s ease,
     background-color 0.16s,
     color 0.16s;
 }
@@ -88,75 +85,22 @@ html.gameTemplate body.xf-state-start #pauseToggle {
   place-items: center;
   flex: none;
 }
-:is(.gameTemplate, .gameChrome)
-  .gameActions
-  :is(.controlTitle, .settingsTriggerLabel) {
-  display: block;
-  max-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  white-space: nowrap;
-  transition:
-    max-width 0.22s ease,
-    opacity 0.16s;
-}
-
-/* Hover／鍵盤焦點：展開成膠囊，文字在左，圖示在右。 */
-:is(.gameTemplate, .gameChrome)
-  .gameActions
-  button:is(
-    :focus-visible,
-    :active,
-    [aria-pressed="true"],
-    [aria-expanded="true"]
-  ) {
-  width: 104px;
-  gap: 6px;
-}
-:is(.gameTemplate, .gameChrome)
-  .gameActions
-  button:is(
-    :focus-visible,
-    :active,
-    [aria-pressed="true"],
-    [aria-expanded="true"]
-  )
-  :is(.controlTitle, .settingsTriggerLabel) {
-  max-width: 3em;
-  opacity: 1;
-}
 @media (hover: hover) {
   :is(.gameTemplate, .gameChrome) .gameActions button:hover {
-    width: 104px;
-    gap: 6px;
     color: #fff;
-  }
-  :is(.gameTemplate, .gameChrome)
-    .gameActions
-    button:hover
-    :is(.controlTitle, .settingsTriggerLabel) {
-    max-width: 3em;
-    opacity: 1;
   }
 }
 
-:is(.gameTemplate, .gameChrome) .pillControl :is(.resumeLabel, .resumeGlyph),
-:is(.gameTemplate, .gameChrome)
-  .pillControl:is(:active, [aria-pressed="true"])
-  :is(.pauseLabel, .pauseGlyph) {
+:is(.gameTemplate, .gameChrome) .pillControl .resumeGlyph,
+:is(.gameTemplate, .gameChrome) .pillControl:is(:active, [aria-pressed="true"]) .pauseGlyph {
   display: none;
 }
-:is(.gameTemplate, .gameChrome)
-  .pillControl:is(:active, [aria-pressed="true"])
-  :is(.resumeLabel, .resumeGlyph) {
+:is(.gameTemplate, .gameChrome) .pillControl:is(:active, [aria-pressed="true"]) .resumeGlyph {
   display: inline;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.gameTemplate, .gameChrome) .gameActions button,
-  :is(.gameTemplate, .gameChrome)
-    .gameActions
-    :is(.controlTitle, .settingsTriggerLabel) {
+  :is(.gameTemplate, .gameChrome) .gameActions button {
     transition: none;
   }
 }
@@ -534,11 +478,11 @@ body.xf-state-end .xf-bg {
   position: fixed;
   left: 0;
   right: 0;
-  top: 0;
+  top: var(--headerTop);
   z-index: 6;
   display: flex;
   align-items: center;
-  padding: calc(44 * var(--u)) calc(88 * var(--u)) 0;
+  padding-inline: var(--safe-left) var(--safe-right);
   pointer-events: none;
 }
 .xf-header > * {
@@ -584,7 +528,6 @@ body.xf-state-end .xf-intro {
   cursor: pointer;
   border-radius: 50%;
   transition:
-    transform 0.25s ease,
     filter 0.25s ease,
     opacity 0.3s ease;
 }
@@ -595,7 +538,6 @@ body.xf-state-end .xf-intro {
   overflow: visible;
 }
 .xf-icon-btn:hover {
-  transform: scale(1.06);
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
 }
 /* 開始／結束畫面時暫停鈕淡一點（遊戲中才有作用） */
@@ -815,7 +757,7 @@ body.xf-state-end .xf-start {
 /* ---------- 結束畫面 ---------- */
 .xf-end {
   position: fixed;
-  inset: 0;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -991,12 +933,10 @@ html.gameTemplate .xf-header .xf-tools,
 html.gameTemplate .xf-pausebox { display: none !important; }
 /* 說明畫面的前言：接在 xiuxingFrame 的 Logo 右邊，跟 Logo 同一條水平線 */
 html.gameTemplate .xf-header {
-  top: var(--headerTop);
   height: 34px;
   display: grid;
   grid-template-columns: var(--gridTracks);
   column-gap: var(--gridGutter);
-  padding: 0 var(--safe-right) 0 var(--safe-left);
 }
 html.gameTemplate .xf-intro { grid-column: 3 / -3; margin: 0; pointer-events: none; }
 html.gameTemplate body:is(.xf-codex-open, .xf-closed) .gameHeader { opacity: 0; pointer-events: none; }
@@ -1010,8 +950,7 @@ html.gameTemplate #xf-game { letter-spacing: normal; }
 
 /* 自訂內容畫面沿用共用字級、遊戲安全距離與 HUD。 */
 .xf-authored {
-  --practiceHudBottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
-  --practiceContentBottom: calc(var(--practiceHudBottom) + 36px);
+  --practiceContentBottom: calc(var(--safe-bottom) + 36px);
 }
 
 .xf-authored [hidden],

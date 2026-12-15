@@ -70,6 +70,21 @@
 
 音效檔位於 `assets/audio/`。目前沒有獨立 JSON 資料或瀏覽器外掛。
 
+## 全站版面規範
+
+所有正式頁面和遊戲在其他樣式表之前直接載入一次 [layoutGrid.css](css/layoutGrid.css)。
+
+```html
+<link rel="stylesheet" href="css/layoutGrid.css" />
+```
+
+以 1920 × 1080 為基準，上下 40px、左右 60px、12 欄、欄距 20px。依視窗寬高比例較小者同步縮放，並避開裝置安全區。例如 1152 × 720 的上下為 24px、左右為 36px、欄距為 12px。
+
+- 全寬區塊使用 `.layoutGrid`，子元素用 `grid-column` 選欄。容器已包含左右邊距。
+- 頁首使用 `--headerTop`，獨立邊緣元件使用 `--safe-top`、`--safe-bottom`、`--safe-left`、`--safe-right`。GameSlider 的底線以整列容器為準。
+- 將邊緣介面放在縮放舞台外，不再套用舞台倍率。滿版背景、插畫與漣漪可延伸至視窗邊緣。
+- 僅在 `css/layoutGrid.css` 調整全站規格。按 Shift+G 檢查安全區與欄線，並在全螢幕及縮小視窗檢查對齊。
+
 ## 共用遊戲介面
 
 遊戲共用 `css/xiuxingFrame.css` 與 `js/xiuxingFrame.js`。進度列由各遊戲自行選用，框架不會自動加入。設定中的音量滑桿不需要 GameSlider。
@@ -82,6 +97,8 @@
 ```
 
 依玩法填入總秒數與目標次數。腳本只取用預覽頁的進度列。已有自訂進度列的遊戲可保留原標記，不重複加入容器。直接操作載入的 DOM 前請先等待 `await GameSlider.ready`。
+
+頁首的暫停與設定按鈕維持固定圓形，僅顯示圖示。暫停時切換為繼續圖示，並同步更新 `aria-label`。
 
 暫停與設定都會凍結遊戲畫面並通知遊戲停止計時和判定。音量沿用本機設定，音效以 `XiuxingFrame.registerEffect(audio)` 或 `XiuxingFrame.effectOutput(context)` 註冊。搭配 `data-pause-music` 的音樂元素由音樂滑桿控制。
 

@@ -30,10 +30,6 @@
   inset: 0;
 }
 
-/* 進度與兩側數值沿用共用網格，插畫下方保留整列高度。 */
-.pointPressingPage.xf-authored { --practiceHudBottom: 40px; }
-.pointPressingPage .gameMain { bottom: var(--practiceHudBottom); }
-
 .pointPressingPage .practiceStage > .game-heading { grid-column: 1 / -1; }
 .pointPressingPage #hint {
   --hintSize: min(38px, calc((100vw - var(--safe-left) - var(--safe-right)) / 18));

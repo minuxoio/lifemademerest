@@ -2,10 +2,15 @@
 :root {
   --siteTitleLineHeight: 1.04;
   --siteTitleSize: min(clamp(44px, 5.3vw, 102px), 16vw);
-  --headerTop: max(40px, env(safe-area-inset-top));
+  /* 只換算一次視窗單位，邊緣 UI 放在縮放舞台外。 */
+  --layoutUnit: min(100vw / 1920, 100dvh / 1080);
+  --gridBlockMargin: calc(40 * var(--layoutUnit));
+  --safe-top: max(var(--gridBlockMargin), env(safe-area-inset-top));
+  --safe-bottom: max(var(--gridBlockMargin), env(safe-area-inset-bottom));
+  --headerTop: var(--safe-top);
   --gridColumns: 12;
-  --gridMargin: 60px;
-  --gridGutter: 20px;
+  --gridMargin: calc(60 * var(--layoutUnit));
+  --gridGutter: calc(20 * var(--layoutUnit));
   --gridTracks: repeat(var(--gridColumns), minmax(0, 1fr));
   --safe-left: max(var(--gridMargin), env(safe-area-inset-left));
   --safe-right: max(var(--gridMargin), env(safe-area-inset-right));
@@ -22,7 +27,7 @@
 
 .layoutGuide {
   position: fixed;
-  inset: 0;
+  inset: var(--safe-top) 0 var(--safe-bottom);
   z-index: 2147483647;
   pointer-events: none;
   user-select: none;
