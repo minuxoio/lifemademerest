@@ -12,52 +12,58 @@
     <script defer src="js/breathCursor.js"></script>
     <script defer src="js/lotusWindow.js"></script>
   </head>
-  <body class="lotusWindowPage gameChrome" data-dialog-breath-cursor>
+  <body
+    class="lotusWindowPage gameChrome"
+    data-dialog-breath-cursor
+    data-dialog-freeze-frame
+  >
     <div id="stage">
-      <!-- 頁首：沿用遊戲頁共用的 .gameActions 圓形按鈕樣式 -->
+      <!-- 頁首（Figma Slide 16:9 - 3）：黑底橫條、左上標題；右側圖鑑與共用 .gameActions 圓形按鈕 -->
       <header class="lotusHeader">
-        <a class="lotusNavPill" href="collection.html">圖鑑</a>
         <h1 id="pageTitle">生活逼我休行</h1>
-        <div class="gameActions">
-          <button
-            id="soundToggle"
-            type="button"
-            aria-pressed="true"
-            aria-label="音效：開"
-          >
-            <span class="controlTitle" aria-hidden="true">音效</span>
-            <span class="controlIcon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
+        <div class="lotusHeaderNav">
+          <a class="lotusNavPill" href="collection.html">圖鑑</a>
+          <div class="gameActions">
+            <button
+              id="soundToggle"
+              type="button"
+              aria-pressed="true"
+              aria-label="音效：開"
+            >
+              <span class="controlTitle" aria-hidden="true">音效</span>
+              <span class="controlIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M3 9h4l5.4-4.3A1 1 0 0 1 14 5.5v13a1 1 0 0 1-1.6.8L7 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z"
+                  />
+                  <g class="soundOnGlyph">
+                    <path d="M17 8.5a5 5 0 0 1 0 7" />
+                    <path d="M19.6 6a8.6 8.6 0 0 1 0 12" />
+                  </g>
+                  <g class="soundOffGlyph">
+                    <path d="M17 9.5l5 5M22 9.5l-5 5" />
+                  </g>
+                </svg>
+              </span>
+            </button>
+            <button
+              id="settingsToggle"
+              class="settingsTrigger"
+              type="button"
+              aria-label="設定"
+              aria-expanded="false"
+              aria-haspopup="dialog"
+            >
+              <span class="settingsTriggerLabel" aria-hidden="true">設定</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
-                  d="M3 9h4l5.4-4.3A1 1 0 0 1 14 5.5v13a1 1 0 0 1-1.6.8L7 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z"
+                  fill-rule="evenodd"
+                  d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+                  transform="translate(0 -1)"
                 />
-                <g class="soundOnGlyph">
-                  <path d="M17 8.5a5 5 0 0 1 0 7" />
-                  <path d="M19.6 6a8.6 8.6 0 0 1 0 12" />
-                </g>
-                <g class="soundOffGlyph">
-                  <path d="M17 9.5l5 5M22 9.5l-5 5" />
-                </g>
               </svg>
-            </span>
-          </button>
-          <button
-            id="settingsToggle"
-            class="settingsTrigger"
-            type="button"
-            aria-label="設定"
-            aria-expanded="false"
-            aria-haspopup="dialog"
-          >
-            <span class="settingsTriggerLabel" aria-hidden="true">設定</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill-rule="evenodd"
-                d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
-                transform="translate(0 -1)"
-              />
-            </svg>
-          </button>
+            </button>
+          </div>
         </div>
       </header>
 
