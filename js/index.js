@@ -1,11 +1,4 @@
 (() => {
-  const about = document.getElementById("homeAbout");
-  document.getElementById("openAbout").addEventListener("click", () => {
-    about.showModal();
-    window.BreathCursor?.setSurface(about);
-  });
-  about.addEventListener("close", () => window.BreathCursor?.setSurface());
-
   const fallback = document.querySelector(".homeArt");
   const svgNamespace = "http://www.w3.org/2000/svg";
   const diagonal = Math.SQRT2;

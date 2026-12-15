@@ -74,24 +74,25 @@
    }
 
    /* ---------- 頂部 ---------- */
-   /* 頁首依視窗排欄，文字和按鈕仍沿用圖鑑舞台的縮放比例。 */
    .collectionHeader {
      position: fixed;
      inset: var(--headerTop) 0 auto;
      z-index: 1;
-     align-items: start;
+     align-items: center;
      pointer-events: none;
    }
-   .collectionHeader > * { transform: scale(var(--stageScale, 1)); }
    body:has(.modal.on) .collectionHeader { visibility: hidden; }
+   /* 沿用 xiuxingFrame 的 .gameLogo 字型規格。 */
    .brand {
-     grid-column: 1 / 5;
-     transform-origin: left top;
-     font-family: var(--zh);
-     font-weight: 500;
-     font-size: 16px;
-     letter-spacing: 0.24em;
+     font: 400 24px/34px "ZevHeiTC-N Web", "ZevHeiTC-N", system-ui, sans-serif;
+     font-variation-settings: "wght" 400, "wdth" 125;
+     letter-spacing: .135em;
+     grid-column: 1 / 9;
+     white-space: nowrap;
      color: var(--mute);
+   }
+   @media (max-width: 480px) {
+     .brand { font-size: 18px; }
    }
    .tabs {
      position: absolute;
@@ -113,56 +114,19 @@
    .tab:hover {
      color: var(--ink);
    }
-   .start {
-     height: 52px;
-     padding: 0 30px 0 24px;
-     border-radius: 26px;
-     display: flex;
-     align-items: center;
-     gap: 12px;
-     font-weight: 500;
-     font-size: 16px;
-     letter-spacing: 0.16em;
-     color: var(--bg);
-     background: var(--ink);
-     transition:
-       transform 0.4s var(--ease),
-       box-shadow 0.4s;
-   }
    .start i {
-     width: 7px;
-     height: 7px;
      border-radius: 50%;
-     background: var(--bg);
+     background: currentColor;
      animation: breathe 3.5s ease-in-out infinite;
    }
-   .start.nogame {
+   .siteButton.start.nogame {
      opacity: 0.55;
      cursor: not-allowed;
    }
-   .start:hover {
-     transform: scale(1.04);
-     box-shadow: 0 0 0 6px rgba(244, 243, 240, 0.08);
-   }
    .close {
      grid-column: 9 / -1;
-     transform-origin: right top;
      pointer-events: auto;
      justify-self: end;
-     height: 44px;
-     padding: 0 22px;
-     border: 1px solid var(--hair);
-     border-radius: 22px;
-     font-size: 14px;
-     letter-spacing: 0.16em;
-     color: var(--mute);
-     transition:
-       color 0.3s,
-       border-color 0.3s;
-   }
-   .close:hover {
-     color: var(--ink);
-     border-color: var(--mute);
    }
    @keyframes breathe {
      0%,
@@ -555,29 +519,6 @@
      position: absolute;
      right: 84px;
      bottom: 52px;
-     display: flex;
-     align-items: center;
-     gap: 16px;
-     font-size: 12px;
-     letter-spacing: 0.16em;
-     color: var(--dim);
-   }
-   .hint .bar {
-     width: 140px;
-     height: 2px;
-     border-radius: 1px;
-     background: var(--hair);
-     position: relative;
-   }
-   .hint .bar i {
-     position: absolute;
-     left: 0;
-     top: 0;
-     height: 2px;
-     border-radius: 1px;
-     width: 30%;
-     background: var(--ink);
-     transition: left 0.2s;
    }
    .view {
      display: none;
@@ -894,7 +835,9 @@
      position: absolute;
      left: 50%;
      top: 916px;
-     transform: translateX(-50%);
+     /* 抵銷舞台縮放，保留按鈕本身的 hover 動畫與頂部定位。 */
+     transform-origin: center top;
+     transform: translateX(-50%) scale(calc(1 / var(--stageScale, 1)));
      display: flex;
      gap: 16px;
    }
@@ -1131,7 +1074,6 @@
      font-weight: var(--b-w);
      letter-spacing: var(--b-ls);
    }
-   .brand,
    .tab,
    .rank,
    .sp .cap b,
@@ -1139,7 +1081,6 @@
    .pad .pc b,
    .ip .lbl b,
    .face .anim b,
-   .start,
    .lvl .num small {
      font-weight: var(--t-w);
      font-variation-settings: "wdth" var(--t-wdth);
@@ -1148,7 +1089,6 @@
    .filters,
    .flt,
    .sp .sub,
-   .hint,
    .lvl .ttl,
    .lvl .xpt,
    .stats,
@@ -1161,7 +1101,6 @@
    .tap,
    .pad .sub,
    .ip .tip,
-   .close,
    .face .meta .tag,
    .sp .art-note,
    .face .art .note,

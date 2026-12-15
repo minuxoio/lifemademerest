@@ -64,8 +64,7 @@
   const bell = document.createElement("audio");
   bell.preload = "auto";
   bell.dataset.audio = "sfx";
-  bell.src =
-    "./assets/audio/pointPressingBell.mp3";
+  bell.src = "./assets/audio/pointPressing.mp3";
   document.body.append(bell);
   window.XiuxingFrame?.registerEffect(bell, 1);
   function stopBell() {
@@ -152,6 +151,9 @@
     halo.className = "pp-target";
     halo.style.left = target.art[0] + "%";
     halo.style.top = target.art[1] + "%";
+    halo.addEventListener("click", () => {
+      if (phase === "active" && !modal) playBell();
+    });
     layer.append(halo);
   }
 
@@ -170,7 +172,6 @@
   function finishAttempt() {
     phase = "feedback";
     age = 0;
-    playBell();
     layer.classList.remove("isHolding");
     for (const halo of layer.children) halo.classList.add("pp-cleared");
     if (availableImages.has(currentPoint.image)) {
@@ -253,7 +254,10 @@
     const states = matchTargets(now);
     states.forEach((state, i) => {
       const halo = layer.children[i];
-      if (halo.dataset.state !== state) halo.dataset.state = state;
+      if (halo.dataset.state === state) return;
+      halo.dataset.state = state;
+      // 只在手指剛到位時播放，持續按摩不重播。
+      if (state === "active") playBell();
     });
 
     // 已出現的光點保留到本關結束，新光點從下一幀開始判定。

@@ -1,0 +1,216 @@
+@import url("animationPlaceholder.css");
+
+/* 首頁下方的敘事沿用同一組頁首、安全邊距與網格。 */
+main > section, footer {
+  position: relative;
+  z-index: 1;
+  color: var(--paper);
+  font: 350 16px/1.8 "ZevHeiTC-N Web", "PingFang TC", sans-serif;
+}
+main :is(h2, h3, p), footer p { margin: 0; }
+main h3 { font-variation-settings: "wdth" 115; }
+main :is(h2, h3) {
+  font-weight: 350;
+  line-height: 1.15;
+}
+/* 只在字級與間距換算一次設計單位，兩段均以視窗高度定位。 */
+.opening, .ideaFrame {
+  --aboutUnit: clamp(calc(16px / 36), min(100vw / 1920, 100svh / 1080), 1px);
+  height: 100svh;
+  align-items: center;
+  color: white;
+}
+.opening {
+  grid-template-rows: 58.7% 29% 1fr;
+  overflow: clip;
+}
+.opening h2, .opening p {
+  grid-column: 1 / 7;
+  align-self: end;
+  translate: 0 50%;
+  line-height: 1;
+}
+.opening h2 {
+  grid-row: 1;
+  font-size: calc(128 * var(--aboutUnit));
+}
+.opening p {
+  position: relative;
+  grid-row: 2;
+  font-size: calc(36 * var(--aboutUnit));
+}
+/* 預留原本的對齊空間，光點只在自己的畫布內呼吸。 */
+.ringPulse {
+  flex: none;
+  width: calc(14 * var(--aboutUnit));
+  height: calc(14 * var(--aboutUnit));
+  margin-inline: calc(5 * var(--aboutUnit));
+  pointer-events: none;
+}
+.opening .ringPulse {
+  position: absolute;
+  bottom: calc(100% + 34 * var(--aboutUnit));
+  left: 0;
+}
+.openingAnimation {
+  --u: var(--aboutUnit);
+  --xf-text-dim: rgba(242, 242, 242, .42);
+  grid-area: 1 / 7 / -1 / -1;
+  justify-self: center;
+}
+#idea { min-height: calc(100svh + var(--revealDistance, 0px)); }
+.ideaFrame {
+  position: sticky;
+  top: 0;
+  grid-template-rows: 28.9% 12.45% 1fr;
+  text-align: center;
+}
+.ideaFrame h2, .ideaFrame p {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.ideaFrame h2 {
+  grid-row: 1;
+  align-self: end;
+  translate: 0 50%;
+  display: flex;
+  align-items: center;
+  gap: calc(76 * var(--aboutUnit));
+  font-size: calc(60 * var(--aboutUnit));
+  letter-spacing: .067em;
+  text-indent: .067em;
+}
+.ideaFrame p {
+  grid-row: 3;
+  align-self: start;
+  width: min(100%, 880 * var(--aboutUnit));
+  font-size: calc(36 * var(--aboutUnit));
+  line-height: 1.5;
+  color: #767676;
+}
+/* 第五行「連結，讓」的逗號採半形寬度，讓「安排，」完整留在行尾。 */
+.ideaFrame .compactComma {
+  margin-inline: -.28em;
+}
+.reading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.features {
+  padding-block: 10vw 14vw;
+  grid-template-rows: repeat(2, 22vw) auto;
+  align-items: start;
+
+}
+.features article:first-child { grid-area: 1 / 2 / auto / 7; }
+.features article:nth-child(2) { grid-area: 2 / 8 / auto / 13; }
+.features article:last-child { grid-area: 3 / 3 / auto / 8; }
+.features article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+.features h3 {
+  /* 兩側等寬，編號靠左欄末端排列，標題始終在中線上。 */
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  align-items: start;
+  text-wrap: balance;
+  font-size: clamp(20px, 3.3vw, 74px);
+  letter-spacing: .035em;
+  margin-block: .65em .4em;
+}
+.features h3 span:first-child {
+  justify-self: end;
+  margin-right: 1em;
+  color: var(--mint);
+  font-size: max(12px, .45em);
+  /* 補償數字與中文字形的頂部留白差。 */
+  margin-top: .06em;
+  letter-spacing: .1em;
+}
+.features p {
+  max-width: 21em;
+  font-size: clamp(15px, 1.45vw, 32px);
+  letter-spacing: .07em;
+  text-wrap: balance;
+  color: #cdcaca;
+}
+.featureArt {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  width: 72%;
+  aspect-ratio: 1.4;
+  /* 以可見圖形左右邊界的中點校正透明留白，旋轉時共用同一支點。 */
+  --artCenter: 50%;
+  translate: calc(50% - var(--artCenter)) 0;
+  transform-origin: var(--artCenter) center;
+  --phase: .5;
+  opacity: clamp(0, calc(var(--phase) * 5), 1);
+  rotate: calc((var(--phase) - .5) * 34deg);
+}
+.featureArt img, :is(.ripples, .gesture)::before, .featureArt::after {
+  position: absolute;
+}
+:is(.ripples, .gesture)::before, .featureArt::after { content: ""; }
+.ripples img {
+  width: 78%;
+  top: -5%;
+  transform: rotate(-15deg) scaleY(.46);
+}
+.ripples::before, .ripples::after {
+  inset: 21% 0;
+  border-radius: 50%;
+  border: 1px solid var(--mint);
+  rotate: -15deg;
+}
+.ripples::before { inset: 10% -8%; opacity: .35; }
+.gesture { --artCenter: 49.15%; }
+.gesture img { height: 99%; rotate: 14deg; }
+.gesture::before, .gesture::after {
+  width: 46%;
+  aspect-ratio: 1;
+  background: url("../img/collection/lilyPink.png") center / contain no-repeat;
+}
+.gesture::before { top: -5%; left: 3%; }
+.gesture::after { width: 19%; right: 4%; bottom: 11%; rotate: 150deg; }
+.knock { --artCenter: 54.72%; }
+.knock img { width: 176%; top: -22%; rotate: -20deg; }
+.knock::after {
+  inset: -4% 12% auto auto;
+  width: 22%;
+  aspect-ratio: 1;
+  background: url("../img/shoulderSeesaw/petal.svg") center / contain no-repeat;
+  rotate: calc(var(--phase) * 100deg);
+}
+footer { padding-block: 4rem; color: #d0d1cf; letter-spacing: .1em; }
+footer p:first-child { grid-column: 2 / 7; }
+footer p:last-child { grid-column: 8 / -1; }
+footer span { margin-left: 2em; color: #999; }
+
+@media (max-width: 1000px) {
+  .features { grid-template-rows: repeat(2, 34vw) auto; }
+  .features article:first-child { grid-column: 1 / 7; }
+  .features article:last-child { grid-column: 2 / 8; }
+}
+@media (max-width: 650px) {
+  .features, footer { --safe-left: 5vw; --safe-right: 5vw; --gridGutter: 1.5vw; }
+  .opening, .ideaFrame { --gridGutter: 1.5vw; }
+  .ideaFrame { --safe-left: 5vw; --safe-right: 5vw; }
+  .opening p { grid-column: 1 / -1; }
+  .openingAnimation { grid-row: 1; align-self: center; }
+  .features { grid-template-rows: repeat(2, 56vw) auto; }
+  .features h3 { grid-template-columns: 1.55em minmax(0, 1fr) 1.55em; }
+  footer span { display: block; margin: 0 0 .6em; }
+  footer { font-size: 13px; }
+}
+@media (max-width: 430px) {
+  .opening { --safe-left: max(clamp(4px, (100vw - 312px) / 2, 60px), env(safe-area-inset-left)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  #idea { min-height: auto; }
+  .ideaFrame { position: relative; }
+  .ideaFrame p { color: white; }
+}

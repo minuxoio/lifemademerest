@@ -45,6 +45,7 @@
 .pointPressingPage #hint.isFading { opacity: 0; }
 
 .pp-target {
+  pointer-events: auto;
   position: absolute;
   width: clamp(24px, min(1.875vw, 3.333vh), 36px);
   aspect-ratio: 1;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>休行圖鑑｜生活逼我休行</title>
+    <title>修行圖鑑｜生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/collection.css">
@@ -24,8 +24,8 @@
     </svg>
 
     <header class="collectionHeader layoutGrid">
-      <div class="brand" id="brand"></div>
-      <button class="close" id="close"></button>
+      <h1 class="brand" id="brand">修行圖鑑</h1>
+      <button class="close siteButton headerButton" id="close" type="button">關閉</button>
     </header>
     <div class="stage" id="stage">
       <canvas class="field" id="field" width="1920" height="1080"></canvas>
@@ -59,7 +59,7 @@
         <div class="filters" id="filters"></div>
         <div class="count" id="count"></div>
         <div class="strip" id="strip"><div class="row" id="row"></div></div>
-        <div class="hint">
+        <div class="hint scrollIndicator">
           <span id="hint"></span><span class="bar"><i id="hint-i"></i></span>
         </div>
       </div>
@@ -106,7 +106,7 @@
         </div>
         <div class="under" id="under"></div>
         <div class="acts">
-          <button class="start" id="start">
+          <button class="start siteButton" id="start">
             <i></i><span id="start-t"></span>
           </button>
         </div>
@@ -122,6 +122,7 @@
       ><button id="d-ring2">小點圈</button><button id="d-mac">馬卡龍</button>
     </div>
 
+    <script src="js/ringPulse.js"></script>
     <script src="js/collection.js"></script>
     <!-- ===== 圖鑑游標 ===== -->
     <link rel="stylesheet" href="css/collectionCursor.css" id="gc-style">

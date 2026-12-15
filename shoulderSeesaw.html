@@ -9,9 +9,15 @@
     <title>不要碰我肩膀｜生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
+    <link rel="stylesheet" href="css/shoulderSeesaw.css" />
     <script defer src="js/layoutGuide.js"></script>
   </head>
-  <body data-dialog-breath-cursor>
+  <body
+    class="shoulderSeesawPage"
+    data-dialog-breath-cursor
+    data-dialog-freeze-frame
+  >
     <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我修行</div>
       <div class="gameActions">
@@ -122,10 +128,59 @@
       </div>
     </dialog>
 
-    <main id="xf-game"></main>
+    <video id="camera" hidden muted playsinline></video>
+    <main id="xf-game">
+      <section class="practiceStage" aria-labelledby="hint">
+        <div class="game-heading">
+          <h1 class="practiceHeading" id="hint" aria-live="polite">
+            請將上半身對準鏡頭。
+          </h1>
+          <p class="practiceHint" id="roundHeading"></p>
+        </div>
+        <div id="scene" class="shrugStage">
+          <canvas
+            width="1280"
+            height="810"
+            aria-label="抬起對應肩膀，抖落猴猴肩上的物件"
+          ></canvas>
+        </div>
+      </section>
+    </main>
+    <section
+      id="countdown"
+      class="practiceCountdown"
+      aria-label="休行倒數"
+      hidden
+    >
+      <div class="practiceCountdownInner gameHud">
+        <strong class="practiceCountdownNumber" id="count" role="status"
+          >3</strong
+        >
+        <progress
+          class="practiceCountdownProgress"
+          id="count-progress"
+          max="3"
+          value="0"
+          aria-label="倒數進度"
+        ></progress>
+      </div>
+    </section>
+    <div class="gameMain" hidden>
+      <div class="gameHud">
+        <span id="seconds" aria-label="已卸下負擔">0 / 6</span>
+        <progress
+          id="progress"
+          max="6"
+          value="0"
+          aria-label="本關完成進度"
+        ></progress>
+        <span id="repetitions" data-goal="3" aria-label="目前關卡">1 / 3</span>
+      </div>
+    </div>
 
     <script src="js/grainRipple.js" data-manual></script>
     <script src="js/breathCursor.js"></script>
+    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/shoulderSeesaw.js"></script>
   </body>

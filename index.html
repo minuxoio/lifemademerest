@@ -10,44 +10,79 @@
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/index.css" />
+    <link rel="stylesheet" href="css/about.css" />
     <script defer src="js/grainRipple.js"></script>
     <script defer src="js/breathCursor.js"></script>
     <script defer src="js/index.js"></script>
+    <script defer src="js/ringPulse.js"></script>
+    <script defer src="js/about.js"></script>
     <script defer src="js/layoutGuide.js"></script>
   </head>
-  <body>
-    <main class="home layoutGrid">
+  <body id="top">
+    <header class="homeHeader layoutGrid">
       <nav class="homeNav" aria-label="首頁導覽">
-        <button
-          class="homeNavButton"
-          id="openAbout"
-          type="button"
-          aria-haspopup="dialog"
-        >
-          關於
-        </button>
-        <a class="homeNavButton" href="collection.html">圖鑑</a>
+        <a class="homeNavButton siteButton headerButton" id="openAbout" href="#about">關於</a>
+        <a class="homeNavButton siteButton headerButton" href="collection.html">圖鑑</a>
       </nav>
-      <header class="homeTitleBlock">
-        <h1 class="homeTitle"><span>生活</span><span>逼我休行</span></h1>
+      <a class="homeTitleBlock" href="#top" aria-label="返回首頁頂部">
+        <h1 class="homeTitle siteTitle"><span>生活</span><span>逼我休行</span></h1>
         <p class="homeSubtitle" lang="en">LIFE MADE ME DO IT</p>
-      </header>
-      <img
-        class="homeArt"
-        src="img/index/bkg.svg"
-        width="1920"
-        height="1080"
-        alt=""
-      />
+      </a>
+    </header>
+    <a class="scrollIndicator scrollHint" href="#about" aria-label="前往關於">
+      <span lang="en">SCROLL</span>
+      <span class="bar" aria-hidden="true"><i></i></span>
+    </a>
+    <main>
+      <div class="home">
+        <img
+          class="homeArt"
+          src="img/index/bkg.svg"
+          width="1920"
+          height="1080"
+          alt=""
+        />
+      </div>
+      <section id="about" tabindex="-1" class="opening layoutGrid" aria-labelledby="aboutHeading">
+        <h2 id="aboutHeading">關於</h2>
+        <p><canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas>休息是為了走更長遠的路</p>
+        <div class="openingAnimation" aria-hidden="true">
+          <div class="xf-placeholder"><span>動畫放這裡</span></div>
+        </div>
+      </section>
+      <section id="idea" aria-labelledby="ideaHeading">
+        <div class="ideaFrame layoutGrid">
+          <h2 id="ideaHeading"><canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas>生活逼我休行<canvas class="ringPulse" width="28" height="28" aria-hidden="true"></canvas></h2>
+          <p>在快節奏的生活中，長時間的工作與螢幕使用，讓我們逐漸忽略身體所發出的訊號。我們以日常不經意的肢體動作為起點，結合修行意象與體感互動，將原本平凡的動作轉化為短暫而有趣的休行體驗。透過幽默的方式重新建立人與身體的連結，讓休息不再是生活之外的安排，而是自然發生於日常之中的片刻。</p>
+        </div>
+      </section>
+      <section class="features layoutGrid" aria-label="休行特色">
+        <article>
+          <div class="featureArt ripples" aria-hidden="true">
+            <img src="img/collection/lilyMint.png" alt="">
+          </div>
+          <h3><span>01</span><span>日常皆為休行</span></h3>
+          <p>將不經意的日常動作，<br>轉化為有意識的休行片刻。</p>
+        </article>
+        <article>
+          <div class="featureArt gesture" aria-hidden="true">
+            <img src="img/collection/lotusHand.svg" alt="">
+          </div>
+          <h3><span>02</span><span>忙裡偷閒</span></h3>
+          <p>在忙碌的生活中適時提醒，<br>在生活的空隙，就地修行。</p>
+        </article>
+        <article>
+          <div class="featureArt knock" aria-hidden="true">
+            <img src="img/collection/muyu.svg" alt="">
+          </div>
+          <h3><span>03</span><span>修行不必苦行</span></h3>
+          <p>以幽默重新詮釋修行，<br>用好玩的方式開始休行。</p>
+        </article>
+      </section>
     </main>
-    <dialog class="homeAbout" id="homeAbout" aria-labelledby="homeAboutTitle">
-      <h2 id="homeAboutTitle">關於生活逼我修行</h2>
-      <p>
-        在長時間使用電腦的日常裡，透過短小的互動遊戲活動身體，留一點時間休息。
-      </p>
-      <form method="dialog">
-        <button class="homeNavButton" type="submit">關閉</button>
-      </form>
-    </dialog>
+    <footer class="layoutGrid">
+      <p>設計團隊<span>待補</span></p>
+      <p>畢業製作<span>待補</span></p>
+    </footer>
   </body>
 </html>
