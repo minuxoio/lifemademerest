@@ -1,11 +1,12 @@
 // 僅在有遊戲進度列的頁面載入，沿用各遊戲提供的時間與次數。
 (() => {
   "use strict";
-  const progress = document.getElementById("progress");
-  const seconds = document.getElementById("seconds");
-  const repetitions = document.getElementById("repetitions");
+  const host = document.querySelector(".gameMain[data-game-slider]");
+  let progress = document.getElementById("progress");
+  let seconds = document.getElementById("seconds");
+  let repetitions = document.getElementById("repetitions");
 
-  const defaults = { duration: progress?.max || 1, goal: Number(repetitions?.dataset.goal) || 1 };
+  const defaults = { duration: progress?.max || Number(host?.dataset.duration) || 1, goal: Number(repetitions?.dataset.goal) || Number(host?.dataset.goal) || 1 };
   let state = { ...defaults, elapsed: 0, count: 0 };
 
   function render() {
@@ -29,8 +30,24 @@
     return true;
   }
 
-  render();
+  // 只取預覽頁的進度列，載入期間仍可先更新遊戲進度。
+  async function mount() {
+    if (host && !progress) {
+      const response = await fetch(host.dataset.gameSlider);
+      if (!response.ok) throw new Error("遊戲進度列載入失敗 " + response.status);
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const hud = page.querySelector(".gameMain > .gameHud");
+      if (!hud) throw new Error("找不到遊戲進度列");
+      progress = hud.querySelector("#progress");
+      seconds = hud.querySelector("#seconds");
+      repetitions = hud.querySelector("#repetitions");
+      host.append(hud);
+    }
+    render();
+  }
+
   window.GameSlider = {
+    ready: mount(),
     setProgress,
     snapshot: () => ({ ...state }),
     reset: () => setProgress(0, { count: 0 }),
