@@ -60,23 +60,33 @@ html:has(.lotusWindowPage),
 }
 
 /* ---------- 頁首（尺寸對照 Figma 1920×1080：上 40、左右 60）---------- */
+/* 頁首依 Figma：滿版 140px 橫條（透明，讓背景噪點漣漪透出）；標題靠左（x 62），按鈕靠右（右距 60），
+   兩者垂直置中於 y 40–98 這一列（標題字框 y 43–97） */
 .lotusWindowPage .lotusHeader {
   position: absolute;
   z-index: 5;
-  top: 40px;
-  left: 60px;
-  right: 60px;
-  height: 58px;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 140px;
+  padding: 40px 60px 0 62px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.lotusWindowPage .lotusHeaderNav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 25px;
+  height: 58px;
 }
 
 /* 標題沿用 xiuxingFrame.css 的字型規範變數（粗 400、寬 125、距 135） */
 .lotusWindowPage #pageTitle {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 58px;
   margin: 0;
   font-size: 32px;
   line-height: 1;
@@ -87,7 +97,7 @@ html:has(.lotusWindowPage),
   color: #fff;
 }
 
-/* 左上「圖鑑」膠囊，配色與共用按鈕一致 */
+/* 右上「圖鑑」膠囊，配色與共用按鈕一致 */
 .lotusWindowPage .lotusNavPill {
   display: inline-grid;
   place-items: center;
