@@ -849,8 +849,48 @@ body.xf-state-end .xf-end {
   color: var(--xf-text-sub);
   opacity: 0;
 }
+/* [E5] 成就／練到／做了：三欄小標＋內容 */
+.xf-end-summary {
+  display: flex;
+  justify-content: center;
+  gap: calc(72 * var(--u));
+  margin: calc(48 * var(--u)) 0 0;
+  padding: 0;
+  opacity: 0;
+  transform: translateY(6px);
+}
+.xf-end-summary[hidden] {
+  display: none;
+}
+.xf-end-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  max-width: calc(360 * var(--u));
+  text-align: center;
+}
+.xf-end-item dt {
+  font-size: calc(16 * var(--u));
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: var(--xf-text-dim);
+}
+.xf-end-item dd {
+  margin: 0;
+  font-size: var(--xf-body-size);
+  line-height: var(--xf-body-lead);
+  font-weight: var(--xf-body-weight);
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text-sub);
+  text-wrap: pretty;
+}
+.xf-end-item:first-child dd {
+  color: var(--xf-text);
+  font-variant-numeric: tabular-nums;
+}
 .xf-end-btns {
-  margin-top: calc(90 * var(--u));
+  margin-top: calc(80 * var(--u));
   display: flex;
   gap: calc(80 * var(--u));
 }
@@ -873,6 +913,13 @@ body.xf-end-show-title .xf-end-line {
   opacity: 1;
   transition: opacity 0.6s ease 0.15s;
 }
+body.xf-end-show-title .xf-end-summary {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease 0.3s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+}
 body.xf-end-show-btns .xf-end-btns .xf-btn {
   opacity: 1;
   transform: none;
@@ -884,6 +931,13 @@ body.xf-end-show-btns .xf-end-btns .xf-btn {
 }
 body.xf-end-show-btns .xf-end-btns .xf-btn.xf-codex {
   transition-delay: 0.08s, 0.08s, 0s, 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xf-end-summary,
+  body.xf-end-show-title .xf-end-summary {
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
 }
 
 /* ---------- 暫停畫面 ---------- */

@@ -257,7 +257,7 @@
      最後所有星星會從四面八方飛回去，組成猴子臉星座。                        */
   const STAR_TOTAL = CFG.starCount;
   function randomStarPts() {
-    // 避開頁首（上）、進度列（下）和左右最邊邊
+    // 避開頁首（上）、最下面的提示字（下）和左右最邊邊
     const rand = () => [0.06 + Math.random() * 0.88, 0.1 + Math.random() * 0.78];
     // 和上一顆夠遠：上下差很多，或左右差很多。
     // 這樣新星星不會剛好落在另一個鏡筒裡（一出現就被找到），眼睛也一定要移動
@@ -317,7 +317,7 @@
       (W * CFG.faceWidth) / (x1 - x0),
       (H * CFG.faceHeight) / y1,
     );
-    face = { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H * 0.47 - (y1 / 2) * s }; // 稍微偏上，下巴才不會碰到底部進度列
+    face = { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H * 0.47 - (y1 / 2) * s }; // 稍微偏上，下巴才不會碰到最下面
     // 每顆星星：pos = 找星時的位置（隨機）、seat = 最後在猴子臉外框上的位置
     const old = stars;
     const list = [];
@@ -934,14 +934,7 @@
       nextAt = 0;
       showStar(target);
     }
-    const n = target;
-    if (window.GameLayout)
-      GameLayout.setProgress(n, {
-        duration: stars.length,
-        count: n,
-        goal: stars.length,
-      });
-    if (n === stars.length && !reveal)
+    if (target === stars.length && !reveal)
       reveal = { t0: T + 0.9, x: hole.x, y: hole.y };
   }
   function drawSeek() {
@@ -1078,12 +1071,6 @@
   };
   function begin() {
     setMode("intro");
-    if (window.GameLayout)
-      GameLayout.setProgress(0, {
-        duration: STAR_TOTAL,
-        count: 0,
-        goal: STAR_TOTAL,
-      });
     startCamera(); // 開場時就先在背景開鏡頭、載入模型
   }
 

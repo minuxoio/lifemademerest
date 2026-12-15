@@ -37,6 +37,9 @@
     endTitle: "休行成功", // [E1]
     exitBtn: "結束休行", // [E3]
     codexBtn: "查看圖鑑", // [E4]
+    endGainLabel: "成就", // [E5] 結束畫面三項小標
+    endPartsLabel: "練到", // [E5]
+    endDidLabel: "做了", // [E5]
     pauseTitle: "休息一下", // [P1]
     resumeBtn: "繼續休行", // [P2]
     settingsLabel: "設定", // [S3] 滑鼠停留時的提示文字
@@ -56,6 +59,11 @@
                    ・想自己決定在哪換行：在那個位置打 \n
      cam    [S9] ← 開啟鏡頭/需要感應
      endLine[E2] ← 關卡完成結語（SETTINGS.showEndLine 打開才會顯示）
+     ach    [E5] ← 結束畫面「成就」：完成這關拿到的成就（要和圖鑑 collection.js 的 ACHIEVEMENTS 同名）
+     parts  [E5] ← 結束畫面「練到」：伸展／活動的部位（和圖鑑卡片的 parts 一致）
+     did    [E5] ← 結束畫面「做了」：這次休行做了什麼
+                   ・三項留空的就不顯示；三項都空就整排不顯示
+                   ・遊戲也可以在 complete({ did: '吹熄了 3 根蠟燭' }) 時帶入實際數字覆蓋
      visual [S5] ← 解說動畫：
                    ・放圖片/GIF/影片：填路徑，例如 'img/candle.gif'、'img/candle.mp4'、'img/candle.svg'
                    ・直接貼 <svg>…</svg> 或任何 HTML 也可以
@@ -75,6 +83,9 @@
       ],
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "蠟燭都吹熄了，你的心也有靜下來了嗎？",
+      ach: "一吹即滅", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "嘴巴・呼吸",
+      did: "慢慢吐氣，吹熄了每一根蠟燭",
       visual: "",
     },
 
@@ -94,6 +105,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "電話都接完了，你的脖子有沒有鬆一點了？",
+      ach: "歪頭接線", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "脖子・肩頸",
+      did: "頭往兩側歪，伸展側頸夾住物件",
       visual: "",
     },
 
@@ -113,6 +127,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "耳根清淨了，頭腦有沒有清醒一點？",
+      ach: "捏耳醒腦", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "耳朵",
+      did: "捏住耳垂往外拉，提神醒腦",
       visual: "",
     },
 
@@ -133,6 +150,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "財運都敲進門了！手腕有沒有輕鬆一點？ありがとう～",
+      ach: "敲門招財", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "手腕",
+      did: "跟著招財貓的節奏敲門，活動手腕",
       visual: "",
     },
 
@@ -153,6 +173,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "", // 文案 sheet 還沒寫
+      ach: "點穴除蚊", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "臉部穴位",
+      did: "用食指點住穴位，順手按摩臉部",
       visual: "",
     },
 
@@ -173,6 +196,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "功德圓滿！你的手指有沒有輕鬆一點？",
+      ach: "木魚功德", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "手指・手腕",
+      did: "跟著節奏隔空敲木魚",
       visual: "",
     },
 
@@ -193,6 +219,9 @@
       ],
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "花開了，你的呼吸也開了嗎？",
+      ach: "拈花一笑", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "嘴巴・呼吸",
+      did: "擺出蓮花手，輕輕吹氣讓花綻放",
       visual: "",
     },
     qigong: {
@@ -203,6 +232,9 @@
       howto: ["（文案待定）"],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
+      ach: "推掌運氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "手腕",
+      did: "", // 待定
       visual: "",
     },
 
@@ -221,6 +253,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
+      ach: "觀星望斗", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "眼睛",
+      did: "轉動眼球，在夜空裡找出星星",
       visual: "",
     },
 
@@ -232,6 +267,9 @@
       howto: ["（文案待定）"],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
+      ach: "指間盤珠", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "手指",
+      did: "", // 待定
       visual: "",
     },
 
@@ -248,6 +286,9 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
+      ach: "轉身閃避", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "腰・上半身",
+      did: "上半身轉體，閃過一路伸出的藤蔓",
       visual: "",
     },
 
@@ -259,6 +300,9 @@
       howto: ["（文案待定）"],
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
+      ach: "聳肩卸力", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      parts: "肩膀",
+      did: "", // 待定
       visual: "",
     },
 
@@ -723,6 +767,7 @@ function build() {
   els.end.innerHTML =
     '<h2 class="xf-end-title">' + esc(TEXT.endTitle) + '</h2>' +
     (SETTINGS.showEndLine && game.endLine ? '<p class="xf-end-line">' + phrases(game.endLine) + '</p>' : '') +
+    '<dl class="xf-end-summary"></dl>' +
     '<div class="xf-end-btns">' +
       '<button class="xf-btn xf-exit">' + esc(TEXT.exitBtn) + '</button>' +
       '<button class="xf-btn xf-codex">' + esc(TEXT.codexBtn) + '</button>' +
@@ -828,12 +873,25 @@ function showStart() {
   runSteps();
   ripple.start();
 }
-function complete() {
+/* [E5] 結束畫面的成就／練到／做了；summary 是遊戲在 complete() 帶入的實際結果，會覆蓋 GAMES 的預設文字 */
+function renderSummary(summary) {
+  var box = els.end && els.end.querySelector('.xf-end-summary');
+  if (!box) return;
+  var info = Object.assign({}, game, summary && summary.constructor === Object ? summary : {});
+  var rows = [[TEXT.endGainLabel, info.ach], [TEXT.endPartsLabel, info.parts], [TEXT.endDidLabel, info.did]]
+    .filter(function (row) { return row[1]; });
+  box.hidden = !rows.length;
+  box.innerHTML = rows.map(function (row) {
+    return '<div class="xf-end-item"><dt>' + esc(row[0]) + '</dt><dd>' + phrases(String(row[1])) + '</dd></div>';
+  }).join('');
+}
+function complete(summary) {
   if (state === 'end') return;
   if (paused) resume(true);
   setState('end');
   if (opts.screens) els.end.inert = false;
   if (!opts.screens?.end) {
+    renderSummary(summary);
     controls.complete();
     record();
     preloadCodex();
