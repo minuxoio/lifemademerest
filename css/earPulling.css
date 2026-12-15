@@ -4,14 +4,10 @@
   color: #fff;
 }
 
-.earPullingPage .gameMain .gameHud {
-  grid-template-columns: auto minmax(0, 586px);
-}
-
 .ear-score {
   position: absolute;
   top: calc(124 * var(--u));
-  right: max(calc(88 * var(--u)), env(safe-area-inset-right));
+  right: var(--safe-right);
   min-width: 3.2em;
   color: #edebe6;
   font: 900 30px/1.6 var(--xf-font);
@@ -31,7 +27,7 @@
   overflow: hidden;
 }
 
-.ear-monkey img {
+.ear-monkey canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -53,19 +49,7 @@
   width: 100%;
   min-height: 0;
 }
-.ear-monkey img { grid-area: 1 / 1; min-height: 0; }
-.ear-monkey .pose-inactive { visibility: hidden; }
-.ear-monkey .ear-extension {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.ear-monkey .ear-extension image {
-  transform-box: view-box;
-  transform: scaleY(var(--ear-extension, 1));
-  transform-origin: center var(--ear-origin);
-}
+.ear-monkey canvas { min-height: 0; min-width: 0; }
 
 /* 生氣時只在雙眼顯示火焰素材。 */
 .ear-eye-fire {
@@ -76,7 +60,7 @@
   visibility: hidden;
   pointer-events: none;
 }
-.ear-game[data-angry="true"] .ear-eye-fire { visibility: visible; }
+.ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .ear-eye-fire { visibility: visible; }
 .ear-anger-lines {
   fill: none;
   stroke: #ff975f;
@@ -84,7 +68,7 @@
   stroke-linecap: round;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ear-game[data-angry="true"] .ear-eye-fire {
+  .ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .ear-eye-fire {
     animation: ear-anger 240ms ease-in-out infinite alternate;
   }
 }

@@ -1,7 +1,7 @@
 /* =====================================================================
    休行 開始／結束畫面  xiuxingFrame.js
    ---------------------------------------------------------------------
-   用法（詳見 usage.md）：
+   用法（詳見 xiuxingFrameUsage.md）：
      XiuxingFrame.init({ game: 'candle', onStart: 開始遊戲的函式 });
      過關時呼叫 XiuxingFrame.complete();
 
@@ -277,7 +277,7 @@
 
     // 按鈕預設行為（init 時傳 onExit / onCodex 會覆蓋）
     exitUrl: "", // [E3] 留空＝直接關閉休行視窗，回到原本的工作；想改成跳回某一頁就填網址
-    codexUrl: "../collection/index.html", // [E4] 圖鑑頁的位置（從遊戲的 html 算起）
+    codexUrl: "collection.html", // [E4] 圖鑑頁的位置（從遊戲的 html 算起）
     codexFade: 600, // [E4] 打開／關閉圖鑑的淡入淡出時間（毫秒）
     recordKey: "xiuxing.codex", // 過關紀錄存在瀏覽器裡的名字，要和圖鑑一樣（不用改）
 
@@ -289,16 +289,6 @@
     startWaveEvery: 0, // 開始畫面每隔幾毫秒從動畫位置自動發一圈漣漪；0＝不自動（只有滑鼠/點擊才有）
     startWaveOrigin: [0.27, 0.5], // 自動漣漪的位置（畫面寬、高的比例）
   };
-
-  // 按鈕預設行為（init 時傳 onExit / onCodex 會覆蓋）
-  Object.assign(SETTINGS, {
-    exitUrl: '',
-    codexUrl: 'collection.html',
-    codexFade: 600,
-    recordKey: 'xiuxing.codex',
-    grain: { accent: '#C9B8F0', strength: 1 },
-    startWaveEvery: 0
-  });
 
   /* ── 小圖示（可以換成自己的 svg） ── */
   var ICONS = {
@@ -357,13 +347,308 @@ function phrases(text) {
     return out.map(function (p) { return '<span class="xf-ph">' + esc(p) + '</span>'; }).join('');
   }).join('<br>');
 }
+function createControls() {
+  const storageKey = "practice-audio-volumes";
+  const defaultVolume = 0.5;
+  const volumes = { music: defaultVolume, effects: defaultVolume };
+  const lastAudible = { ...volumes };
+  const volumeControls = new Map();
+  const outputs = new Map();
+  const effects = new Map();
+  const pausedMusic = new Set();
+  let pauseDialog;
+  let settingsDialog;
+  let onPauseClose;
+  let onSettingsClose;
+
+  function readVolumes(saved) {
+    for (const channel of Object.keys(volumes)) {
+      const value = saved?.[channel];
+      if (Number.isFinite(value) && value >= 0 && value <= 1) {
+        volumes[channel] = Math.round(value * 100) / 100;
+        const previous = volumes[channel] || saved.lastAudible?.[channel];
+        if (Number.isFinite(previous) && previous >= 0.01 && previous <= 1) {
+          lastAudible[channel] = previous;
+        }
+      }
+    }
+  }
+
+  // 每個遊戲頁獨立起始，重玩時不覆寫其他分頁正在使用的音量。
+  function resetVolumes(channels = Object.keys(volumes)) {
+    for (const channel of channels) {
+      volumes[channel] = lastAudible[channel] = defaultVolume;
+    }
+    applyVolumes();
+  }
+
+  function applyVolumes() {
+    for (const [channel, { slider, button }] of volumeControls) {
+      const percent = Math.round(volumes[channel] * 100);
+      slider.value = percent;
+      slider.style.setProperty("--pause-volume", percent + "%");
+      button.dataset.level = percent === 0 ? 0 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3;
+      button.setAttribute("aria-pressed", String(percent === 0));
+    }
+    for (const music of document.querySelectorAll("audio[data-pause-music]")) {
+      music.volume = volumes.music;
+    }
+    for (const output of outputs.values()) {
+      output.gain.value = volumes.effects;
+    }
+    for (const [audio, baseVolume] of effects) {
+      audio.volume = baseVolume * volumes.effects;
+    }
+  }
+
+  function showDialog(modal) {
+    const freezeFrame = document.body.hasAttribute("data-dialog-freeze-frame");
+    if (freezeFrame) window.GrainRipple?.setPaused(true);
+    modal.showModal();
+    for (const music of document.querySelectorAll("audio[data-pause-music]")) {
+      if (!music.paused && !music.ended) {
+        pausedMusic.add(music);
+        music.pause();
+      }
+    }
+    window.BreathCursor?.setSurface(modal);
+    if (!freezeFrame) window.GrainRipple?.init({ background: "#000" });
+  }
+
+  function getDialog(name) {
+    const modal = document.getElementById(`${name}-modal`);
+    modal.addEventListener("close", () => {
+      if (!pauseDialog?.open && !settingsDialog?.open) {
+        if (document.body.hasAttribute("data-dialog-freeze-frame")) {
+          window.GrainRipple?.setPaused(false);
+        } else {
+          window.GrainRipple?.destroy();
+        }
+        window.BreathCursor?.setSurface();
+      }
+    });
+    return modal;
+  }
+
+  function resumeMusic() {
+    for (const music of pausedMusic) music.play().catch(() => {});
+    pausedMusic.clear();
+  }
+
+  function setVolume(channel, value) {
+    volumes[channel] = value;
+    if (value > 0) lastAudible[channel] = value;
+    applyVolumes();
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ ...volumes, lastAudible }));
+    } catch {
+      // 儲存失敗時仍保留本頁的音量。
+    }
+  }
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== storageKey || !event.newValue) return;
+    try {
+      readVolumes(JSON.parse(event.newValue));
+    } catch {
+      return;
+    }
+    applyVolumes();
+  });
+
+  function setupVolumeControl(slider) {
+    const channel = slider.name;
+    const original = slider.closest(".pauseModalRow");
+    const icon = original.querySelector("svg");
+    const name = original.querySelector("span").textContent;
+    // 將圖示按鈕移出滑桿的 label，讓兩者可獨立操作與聚焦。
+    const row = document.createElement("div");
+    row.className = original.className;
+    const label = document.createElement("label");
+    label.textContent = name;
+    slider.id ||= channel + "Volume";
+    label.htmlFor = slider.id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "volumeToggle";
+    button.setAttribute("aria-label", name + "靜音");
+
+    // 喇叭原圖的第二段是固定音量線，改由三道動態弧線取代。
+    if (channel === "effects") {
+      const speaker = icon.querySelector("path");
+      speaker.setAttribute("d", speaker.getAttribute("d").split("zm")[0] + "z");
+    }
+    const x = channel === "music" ? 24 : 17;
+    icon.insertAdjacentHTML("beforeend", `
+      <g class="volumeWaves" transform="translate(${x} 12)">
+        <path d="M0 -3 Q2 0 0 3"/>
+        <path d="M3 -5 Q6.5 0 3 5"/>
+        <path d="M6 -7 Q11 0 6 7"/>
+      </g>
+      <path class="volumeSlash" d="M2 1 L23 23"/>`);
+    button.append(icon);
+    row.append(button, label, slider);
+    original.replaceWith(row);
+    volumeControls.set(channel, { slider, button });
+    slider.addEventListener("input", () => setVolume(channel, slider.valueAsNumber / 100));
+    button.addEventListener("click", () => {
+      setVolume(channel, volumes[channel] ? 0 : lastAudible[channel]);
+    });
+  }
+
+  function createSettingsDialog() {
+    const modal = getDialog("settings");
+    modal.querySelectorAll('input[type="range"]').forEach(setupVolumeControl);
+    applyVolumes();
+    modal.querySelector(".pauseModalClose").addEventListener("click", () => modal.close());
+    modal.addEventListener("close", () => {
+      const callback = onSettingsClose;
+      onSettingsClose = undefined;
+      resumeMusic();
+      callback?.();
+    });
+    return modal;
+  }
+
+  function createPauseDialog() {
+    const modal = getDialog("pause");
+    // 視窗預設在放開按鈕時立即關閉，留一小段時間顯示確認色。
+    const pauseActions = modal.querySelector("form");
+    let committingButton;
+    let closeTimer;
+
+    pauseActions.addEventListener("submit", (event) => {
+      if (!event.submitter) return;
+      event.preventDefault();
+      if (committingButton) return;
+      committingButton = event.submitter;
+      committingButton.setAttribute("data-committing", "");
+      closeTimer = setTimeout(() => modal.close(committingButton.value), 130);
+    });
+
+    modal.addEventListener("close", () => {
+      clearTimeout(closeTimer);
+      committingButton?.removeAttribute("data-committing");
+      committingButton = undefined;
+    });
+
+    modal.addEventListener("close", () => {
+      const callback = onPauseClose;
+      onPauseClose = undefined;
+      const restart = modal.returnValue === "restart";
+      if (restart) pausedMusic.clear();
+      else resumeMusic();
+      callback?.(restart);
+    });
+    return modal;
+  }
+
+  function openPause(onClose) {
+    pauseDialog ||= createPauseDialog();
+    if (pauseDialog.open || settingsDialog?.open || onPauseClose || onSettingsClose) return false;
+    onPauseClose = onClose;
+    pauseDialog.returnValue = "";
+    showDialog(pauseDialog);
+    return true;
+  }
+
+  function openSettings(onClose) {
+    settingsDialog ||= createSettingsDialog();
+    if (settingsDialog.open || pauseDialog?.open || onPauseClose || onSettingsClose) return false;
+    onSettingsClose = onClose;
+    showDialog(settingsDialog);
+    return true;
+  }
+
+  let finished = false;
+
+  function emit(event) {
+    document.dispatchEvent(new CustomEvent(`game-layout:${event}`, { detail: window.GameSlider?.snapshot() ?? {} }));
+  }
+
+  function complete() {
+    if (finished) return;
+    finished = true;
+    window.GameSlider?.complete();
+    emit("complete");
+  }
+
+  const controls = {
+    resetVolumes,
+    setProgress: window.GameSlider?.setProgress,
+    complete,
+    registerEffect(audio, baseVolume = audio.volume) {
+      effects.set(audio, baseVolume);
+      audio.volume = baseVolume * volumes.effects;
+    },
+    effectOutput(context) {
+      let output = outputs.get(context);
+      if (!output) {
+        output = context.createGain();
+        output.gain.value = volumes.effects;
+        output.connect(context.destination);
+        outputs.set(context, output);
+      }
+      return output;
+    },
+  };
+
+  document.addEventListener("play", (event) => {
+    if (event.target.matches?.("audio[data-pause-music]")) {
+      event.target.volume = volumes.music;
+    }
+  }, true);
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) resetVolumes();
+  });
+  applyVolumes();
+
+  const pause = document.getElementById("pauseToggle");
+  const settings = document.getElementById("menuToggle");
+
+  function setPaused(paused) {
+    pause.setAttribute("aria-pressed", String(paused));
+    pause.setAttribute("aria-label", paused ? "繼續休行" : "暫停修行");
+  }
+
+  pause?.addEventListener("click", () => {
+    if (openPause((restart) => {
+      setPaused(false);
+      if (restart) {
+        finished = false;
+        window.GameSlider?.reset();
+      }
+      emit(restart ? "reset" : "resume");
+    })) {
+      setPaused(true);
+      emit("pause");
+    }
+  });
+
+  settings?.addEventListener("click", () => {
+    if (openSettings(() => {
+      settings.setAttribute("aria-expanded", "false");
+      emit("resume");
+    })) {
+      settings.setAttribute("aria-expanded", "true");
+      emit("pause");
+    }
+  });
+  return controls;
+}
+
+const controls = createControls();
+// 保留既有公開介面，舊版 complete 僅填滿進度列。
+window.GameLayout = controls;
+
 function setState(s) {
   state = s;
   document.body.classList.remove('xf-state-start', 'xf-state-play', 'xf-state-end');
   document.body.classList.add('xf-state-' + s);
   if (els.header) els.header.querySelectorAll('.xf-icon-btn').forEach(function (b) { b.disabled = (s === 'end'); });
   var gp = document.getElementById('pauseToggle');
-  if (gp && window.GameLayout) gp.disabled = (s !== 'play');
+  if (gp) gp.disabled = (s !== 'play');
 }
 function call(fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { console.error(e); } } }
 
@@ -422,14 +707,17 @@ function build() {
     game.visual.hidden = false;
     els.start.querySelector('.xf-visual').replaceChildren(game.visual);
   }
+  // 自訂啟動流程的遊戲也可沿用共用成功頁；只有提供 end 時才接管結束畫面。
   if (opts.screens) {
-    els.end = opts.screens.end;
-    body.append(els.dim, els.bg, els.start, els.header);
-    els.start.querySelector('.xf-go').addEventListener('click', start);
     els.start.querySelectorAll('.xf-step-dots button').forEach(function (button, index) {
       button.addEventListener('click', function () { showStep(index, true); runSteps(); });
     });
-    return;
+    if (opts.screens.end) {
+      els.end = opts.screens.end;
+      body.append(els.dim, els.bg, els.start, els.header);
+      els.start.querySelector('.xf-go').addEventListener('click', start);
+      return;
+    }
   }
   els.end = h('section', 'xf-end');
   els.end.innerHTML =
@@ -455,12 +743,14 @@ function build() {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && codexOpen) return closeCodex();
-    if (e.key === 'Escape' && state === 'play' && window.GameLayout) {
+    if (e.key === 'Escape' && state === 'play' && document.getElementById('pauseToggle')) {
       if (!document.querySelector('dialog[open]')) {
         e.preventDefault();
         document.getElementById('pauseToggle').click();
       }
+      return;
     }
+    if (e.key === 'Escape' && state === 'play') paused ? resume() : pause();
   });
 }
 
@@ -515,6 +805,7 @@ function start() {
 
 var playTimer, endTitleTimer, endButtonsTimer;
 function enterPlay() {
+  controls.resetVolumes(["effects"]);
   clearTimeout(stepTimer);
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
@@ -525,6 +816,7 @@ function enterPlay() {
   playTimer = setTimeout(function () { if (state === 'play') ripple.stop(); }, 1200);
 }
 function showStart() {
+  controls.resetVolumes();
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
   clearTimeout(endButtonsTimer);
@@ -541,8 +833,8 @@ function complete() {
   if (paused) resume(true);
   setState('end');
   if (opts.screens) els.end.inert = false;
-  else {
-    if (window.GameLayout) GameLayout.complete();
+  if (!opts.screens?.end) {
+    controls.complete();
     record();
     preloadCodex();
   }
@@ -626,9 +918,8 @@ var ripple = {
   wave: function (fx, fy, s) { if (this.ok()) GrainRipple.wave(innerWidth * fx, innerHeight * fy, s); }
 };
 
-/* ---------- 接上共同規範 gameLayout（js/gameLayout.js） ---------- */
-function bridgeGameLayout() {
-  if (!window.GameLayout) return;
+/* ---------- 同步頁首操作與遊戲狀態 ---------- */
+function bindControlEvents() {
   document.addEventListener('game-layout:pause', pause);
   document.addEventListener('game-layout:resume', function () {
     if (opts.screens || state === 'play') resume();
@@ -647,6 +938,9 @@ function afterDialog() {
 }
 /* ---------- 對外 API ---------- */
 window.XiuxingFrame = {
+  setProgress: controls.setProgress,
+  registerEffect: controls.registerEffect,
+  effectOutput: controls.effectOutput,
   init: function (o) {
     opts = o || {};
     var id = opts.game || new URLSearchParams(location.search).get('game') || Object.keys(GAMES)[0];
@@ -660,7 +954,7 @@ window.XiuxingFrame = {
       if (opts.screens) els.end.inert = true;
       showStep(0, true); runSteps();
       ripple.init();
-      bridgeGameLayout();
+      bindControlEvents();
       if (SETTINGS.startWaveEvery) startWaves();
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

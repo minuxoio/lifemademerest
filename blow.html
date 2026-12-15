@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant" class="gameTemplate">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>拈花吹草｜生活逼我修行</title>
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/blow.css" />
+    <script defer src="js/layoutGuide.js"></script>
+  </head>
+  <body class="blowPage" data-dialog-freeze-frame data-hud-no-timer>
+    <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader layoutGrid">
+      <div class="gameLogo">生活逼我修行</div>
+      <div class="gameActions">
+        <button
+          id="pauseToggle"
+          class="pillControl"
+          type="button"
+          aria-label="暫停修行"
+          aria-pressed="false"
+          aria-haspopup="dialog"
+        >
+          <span class="controlTitle" aria-hidden="true">
+            <span class="pauseLabel">暫停</span
+            ><span class="resumeLabel">繼續</span>
+          </span>
+          <span class="controlIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <g class="pauseGlyph">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </g>
+              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+            </svg>
+          </span>
+        </button>
+        <button
+          id="menuToggle"
+          class="settingsTrigger"
+          type="button"
+          aria-label="設定"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+        >
+          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+              transform="translate(0 -1)"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main class="gameMain" aria-label="遊戲進度">
+      <!-- 底部進度列：左側鏡頭與麥克風狀態、中間進度、右側關卡；下方一行是權限等提示。 -->
+      <div class="gameHud">
+        <div class="deviceStatus">
+          <div class="deviceDot" id="camDot">
+            <i></i><span id="camText">鏡頭未開啟</span>
+          </div>
+          <div class="deviceDot" id="micDot">
+            <i></i><span id="micText">麥克風未開啟</span>
+          </div>
+        </div>
+        <span id="seconds" hidden></span>
+        <progress id="progress" value="0" max="1" aria-label="本次進度"></progress>
+        <span id="repetitions" data-goal="1" hidden></span>
+        <span class="hudCaption" id="barText">第一關</span>
+        <p class="hudMessage" id="msg" role="status"></p>
+      </div>
+    </main>
+    <dialog
+      id="pause-modal"
+      class="pauseModal pauseModalPause"
+      aria-labelledby="pause-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="pause-modal-title">暫停</h2>
+      <form method="dialog" class="pauseModalActions">
+        <button class="pauseModalAction" type="submit" value="restart">
+          重新開始
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 20a8 8 0 1 1 8-8m-4-3 4 4 3-4"
+            />
+          </svg>
+        </button>
+        <button
+          class="pauseModalAction pauseModalResume"
+          type="submit"
+          value="resume"
+          autofocus
+        >
+          繼續休行
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z" />
+          </svg>
+        </button>
+      </form>
+    </dialog>
+    <dialog
+      id="settings-modal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settings-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
+            />
+          </svg>
+          <span>音樂</span>
+          <input type="range" name="music" min="0" max="100" step="1" />
+        </label>
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
+            />
+          </svg>
+          <span>音效</span>
+          <input type="range" name="effects" min="0" max="100" step="1" />
+        </label>
+      </div>
+    </dialog>
+    <!-- ===== 共同規範 xiuxingFrame 結束 ===== -->
+
+    <!-- 遊戲畫面：說明頁由 xiuxingFrame 依 js/blow.js 的文字產生 -->
+    <div id="xf-game">
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-label="蓮花與蒲公英"></canvas>
+        <section id="sGame" hidden>
+          <p class="prompt" id="prompt">擺出蓮花手，拿起耳機！</p>
+          <!-- 左側進度欄：吹了幾口（數字亮起）、一行說明 -->
+          <div class="sidePanel" id="sidePanel" hidden>
+            <p class="sideLabel" id="sideLabel">吹了幾口</p>
+            <p class="sideCount" id="sideCount"></p>
+            <p class="sideNote" id="sideNote"></p>
+          </div>
+        </section>
+        <!-- 每關開始前的全螢幕倒數：半透明底上依序出現「吸氣」→ 3 → 2 → 1（一次只出現一個） -->
+        <div class="breathCountdown" id="countdown" aria-live="polite" aria-hidden="true">
+          <p class="breathCountNum" id="countNum"></p>
+        </div>
+        <video id="video" class="hiddenVideo" playsinline muted aria-hidden="true"></video>
+      </div>
+    </div>
+
+    <!-- 載入順序：漣漪 → 游標 → 共用框架 → 遊戲 -->
+    <script src="js/grainRipple.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/blow.js"></script>
+  </body>
+</html>

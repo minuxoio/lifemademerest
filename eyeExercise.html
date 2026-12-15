@@ -6,18 +6,20 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>休行觀星｜眼球運動</title>
+    <title>眉來眼去｜生活逼我休行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <!-- 字體：全組統一宙黑體（本機檔案，在 assets/fonts） -->
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/eyeExercise.css" />
     <!-- 休行 開始／結束畫面（共用） -->
     <!-- 共同規範：遊戲中介面 -->
-    <link rel="stylesheet" href="css/gameLayout.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <script defer src="js/layoutGuide.js"></script>
   </head>
   <body data-dialog-freeze-frame data-hud-no-timer>
-    <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
-    <header class="gameHeader">
+    <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我修行</div>
       <div class="gameActions">
         <button
@@ -142,7 +144,7 @@
         </label>
       </div>
     </dialog>
-    <!-- ===== 共同規範 gameLayout 結束 ===== -->
+    <!-- ===== 共同規範 xiuxingFrame 結束 ===== -->
 
     <canvas
       id="cv"
@@ -167,7 +169,7 @@
     <!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/gameLayout.js"></script>
+    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/engine/gazeTracker.js"></script>
     <script src="js/eyeExercise.js"></script>

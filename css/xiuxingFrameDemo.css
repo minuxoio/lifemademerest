@@ -3,8 +3,6 @@
 #fake canvas { width: 100%; height: 100%; display: block; }
 #pass {
   position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%);
-  font: 16px sans-serif; letter-spacing: .2em; color: #fff; background: none;
-  border: 1px dashed rgba(255,255,255,.5); border-radius: 999px; padding: 12px 28px; cursor: pointer;
 }
 #pick { position: fixed; left: 16px; bottom: 12px; z-index: 8; font: 12px sans-serif; color: #888; }
 #pick a { color: #aaa; margin-right: 8px; }

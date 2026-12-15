@@ -1,4 +1,4 @@
-/* ---------- 遊戲插畫、表情與痘痘 ---------- */
+/* ---------- 遊戲插畫、表情與光暈 ---------- */
 .game-figure {
   display: flex;
   justify-content: center;
@@ -24,162 +24,69 @@
   position: absolute;
   pointer-events: none;
 }
-/* 清除底圖的眼、鼻、嘴，再疊上疲倦表情。白色遮罩沿臉部亮面淡出。 */
-#monkeyDetails[data-expression="tired"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 4.6% 2.8% at 43.1% 48.2%, #fff 60%, transparent 100%),
-    radial-gradient(ellipse 4.6% 2.8% at 65.2% 48.2%, #fff 60%, transparent 100%),
-    radial-gradient(ellipse 2.4% 2.4% at 53.0% 56.6%, #fff 60%, transparent 100%),
-    radial-gradient(ellipse 2.5% 3.2% at 53.6% 69.3%, #fff 60%, transparent 100%);
-}
 
-/* 疲倦表情依新版猴猴的眼睛與嘴巴位置定位。 */
-.game-figure .monkey-expression {
-  display: none;
-  position: absolute;
-  left: 37%;
-  top: 35%;
-  width: 33%;
-  height: 42%;
-}
-
-#monkeyDetails[data-expression="tired"] .monkey-expression {
-  display: block;
-}
-
-#acneLayer {
+#haloLayer {
   position: absolute;
   inset: 0;
 }
 
-/* ---------- 題型、即時提示與痘痘狀態 ---------- */
-.pointPressingPage {
-  --pp-waiting: #858585;
-  --pp-near: #b3a585;
-  --pp-active: #b6ceba;
+/* 進度與兩側數值沿用共用網格，插畫下方保留整列高度。 */
+.pointPressingPage.xf-authored { --practiceHudBottom: 40px; }
+.pointPressingPage .gameMain { bottom: var(--practiceHudBottom); }
+
+.pointPressingPage .practiceStage > .game-heading { grid-column: 1 / -1; }
+.pointPressingPage #hint {
+  --hintSize: min(38px, calc((100vw - var(--safe-left) - var(--safe-right)) / 18));
+  font-size: calc(var(--hintSize) * .8);
+  line-height: calc(var(--hintSize) * 1.24);
+  white-space: nowrap;
+  transition: opacity 100ms ease;
 }
-
-.pp-gesture,
-.pp-placement,
-.pp-dots {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5em;
-}
-
-.pp-dots > span {
-  width: .58em;
-  height: .58em;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  color: var(--pp-waiting);
-}
-
-.pp-gesture .pp-dots > span { color: currentColor; }
-
-#operationDots [data-state="near"] {
-  color: var(--pp-near);
-  background: currentColor;
-}
-
-#operationDots [data-state="active"] {
-  color: var(--pp-active);
-  background: currentColor;
-}
-
-.pp-operation {
-  position: absolute;
-  z-index: 2;
-  top: 53%;
-  right: var(--safe-right);
-  width: clamp(130px, 19vw, 248px);
-  min-height: 5em;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: .55em;
-  color: var(--pp-waiting);
-  font: 400 clamp(14px, 2vw, 18px)/1.5 var(--xf-font);
-  letter-spacing: .2em;
-  text-align: center;
-  text-wrap: balance;
-  pointer-events: none;
-}
-
-.pp-operation[data-tone="near"] { color: var(--pp-near); }
-.pp-operation[data-tone="active"] { color: var(--pp-active); }
-.pp-operation p { margin: 0; }
-
-@media (max-width: 700px) {
-  .pp-operation {
-    top: auto;
-    bottom: calc(var(--practiceHudBottom) + 26px);
-    width: min(100% - 2 * var(--page-side), 248px);
-    min-height: 3em;
-  }
-}
+.pointPressingPage #hint.isFading { opacity: 0; }
 
 .pp-target {
-  --state-color: var(--pp-waiting);
+  pointer-events: auto;
   position: absolute;
-  width: 7%;
+  width: clamp(24px, min(1.875vw, 3.333vh), 36px);
   aspect-ratio: 1;
-  color: var(--state-color);
+  color: #ffdb42;
   transform: translate(-50%, -50%);
   transition: color 180ms ease, transform 300ms ease, opacity 300ms ease;
 }
-
-.pp-target[data-state="near"] { --state-color: var(--pp-near); }
-.pp-target[data-state="active"] { --state-color: var(--pp-active); }
+.pp-target[data-state="near"] { color: #ffe669; }
+.pp-target[data-state="active"] { color: #82ef9e; }
 .pp-target.pp-cleared {
   transform: translate(-50%, -50%) scale(.25);
   opacity: 0;
 }
 
-.pp-acne {
+.pp-target::before,
+.isHolding .pp-target::after {
+  content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(100% * 5.5 / 7);
-  height: auto;
-  transform: translate(-50%, -50%) scale(var(--acne-scale, 1));
-}
-
-.pp-acne[data-type="boss"] {
-  width: 80%;
-}
-
-.pp-ring {
-  position: absolute;
-  z-index: 1;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transform: rotate(-90deg) scale(var(--acne-scale, 1));
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
 }
-
-.pp-ring .track { opacity: .4; }
-.pp-ring .fill {
-  stroke-dasharray: 100;
-  stroke-dashoffset: calc(100 - var(--progress, 0));
+.pp-target::before {
+  background: radial-gradient(circle closest-side,
+    color-mix(in srgb, currentColor 60%, white), currentColor 12%,
+    color-mix(in srgb, currentColor 62%, transparent) 21%,
+    color-mix(in srgb, currentColor 20%, transparent) 49%, transparent 100%);
+  animation: haloBreathe 2s ease-in-out infinite alternate;
 }
-
-.pp-target:has([data-type="boss"]) { width: 10%; }
-.pp-target:has([data-type="volatile"]):not([data-state="active"], .pp-cleared) {
-  animation: pp-acne-shake 160ms ease-in-out infinite alternate;
+.isHolding .pp-target::after {
+  background: radial-gradient(circle closest-side, transparent 45%, currentColor 67%, transparent 95%);
+  animation: holdWave 1.6s ease-out infinite;
 }
-@keyframes pp-acne-shake {
-  from { translate: -2px 0; }
-  to { translate: 2px 0; }
+@keyframes haloBreathe {
+  from { opacity: .85; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1.03); }
+}
+@keyframes holdWave {
+  from { opacity: .24; transform: scale(.65); }
+  to { opacity: 0; transform: scale(1.65); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pp-target { animation: none !important; transition: none; }
+  .pointPressingPage #hint { transition: none; }
+  .pp-target::before { animation: none; }
+  .isHolding .pp-target::after { content: none; }
 }

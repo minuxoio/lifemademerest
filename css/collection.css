@@ -1,3 +1,4 @@
+@import url("layoutGrid.css");
 /* =========================================================
 休行圖鑑 v8 ｜ 現代版
 無襯線＋顆粒光暈（光是用噪點堆出來的，不用模糊）。黑白為主，馬卡龍只在光裡。
@@ -73,15 +74,25 @@
    }
 
    /* ---------- 頂部 ---------- */
+   .collectionHeader {
+     position: fixed;
+     inset: var(--headerTop) 0 auto;
+     z-index: 1;
+     align-items: center;
+     pointer-events: none;
+   }
+   body:has(.modal.on) .collectionHeader { visibility: hidden; }
+   /* 沿用 xiuxingFrame 的 .gameLogo 字型規格。 */
    .brand {
-     position: absolute;
-     left: 84px;
-     top: 62px;
-     font-family: var(--zh);
-     font-weight: 500;
-     font-size: 16px;
-     letter-spacing: 0.24em;
+     font: 400 24px/34px "ZevHeiTC-N Web", "ZevHeiTC-N", system-ui, sans-serif;
+     font-variation-settings: "wght" 400, "wdth" 125;
+     letter-spacing: .135em;
+     grid-column: 1 / 9;
+     white-space: nowrap;
      color: var(--mute);
+   }
+   @media (max-width: 480px) {
+     .brand { font-size: 18px; }
    }
    .tabs {
      position: absolute;
@@ -103,30 +114,12 @@
    .tab:hover {
      color: var(--ink);
    }
-   .start {
-     height: 52px;
-     padding: 0 30px 0 24px;
-     border-radius: 26px;
-     display: flex;
-     align-items: center;
-     gap: 12px;
-     font-weight: 500;
-     font-size: 16px;
-     letter-spacing: 0.16em;
-     color: var(--bg);
-     background: var(--ink);
-     transition:
-       transform 0.4s var(--ease),
-       box-shadow 0.4s;
-   }
    .start i {
-     width: 7px;
-     height: 7px;
      border-radius: 50%;
-     background: var(--bg);
+     background: currentColor;
      animation: breathe 3.5s ease-in-out infinite;
    }
-   .start.nogame {
+   .siteButton.start.nogame {
      opacity: 0.55;
      cursor: not-allowed;
    }
@@ -136,9 +129,9 @@
    }
    /* 關閉：和開始／結束畫面的共用按鈕（xiuxingFrame.css 的 .xf-btn）同一套樣式，尺寸縮小配合角落 */
    .close {
-     position: absolute;
-     right: 84px;
-     top: 44px;
+     grid-column: 9 / -1;
+     pointer-events: auto;
+     justify-self: end;
      min-width: 132px;
      height: 54px;
      padding: 0 30px;
@@ -562,29 +555,6 @@
      position: absolute;
      right: 84px;
      bottom: 52px;
-     display: flex;
-     align-items: center;
-     gap: 16px;
-     font-size: 12px;
-     letter-spacing: 0.16em;
-     color: var(--dim);
-   }
-   .hint .bar {
-     width: 140px;
-     height: 2px;
-     border-radius: 1px;
-     background: var(--hair);
-     position: relative;
-   }
-   .hint .bar i {
-     position: absolute;
-     left: 0;
-     top: 0;
-     height: 2px;
-     border-radius: 1px;
-     width: 30%;
-     background: var(--ink);
-     transition: left 0.2s;
    }
    .view {
      display: none;
@@ -901,7 +871,9 @@
      position: absolute;
      left: 50%;
      top: 916px;
-     transform: translateX(-50%);
+     /* 抵銷舞台縮放，保留按鈕本身的 hover 動畫與頂部定位。 */
+     transform-origin: center top;
+     transform: translateX(-50%) scale(calc(1 / var(--stageScale, 1)));
      display: flex;
      gap: 16px;
    }
@@ -1138,7 +1110,6 @@
      font-weight: var(--b-w);
      letter-spacing: var(--b-ls);
    }
-   .brand,
    .tab,
    .rank,
    .sp .cap b,
@@ -1146,7 +1117,6 @@
    .pad .pc b,
    .ip .lbl b,
    .face .anim b,
-   .start,
    .lvl .num small {
      font-weight: var(--t-w);
      font-variation-settings: "wdth" var(--t-wdth);
@@ -1155,7 +1125,6 @@
    .filters,
    .flt,
    .sp .sub,
-   .hint,
    .lvl .ttl,
    .lvl .xpt,
    .stats,

@@ -1,0 +1,134 @@
+/* Figma 1920 × 1080：左右各 60px，12 欄平均分配扣除 11 個欄距後的寬度。 */
+:root {
+  --siteTitleLineHeight: 1.04;
+  --siteTitleSize: min(clamp(44px, 5.3vw, 102px), 16vw);
+  --headerTop: max(40px, env(safe-area-inset-top));
+  --gridColumns: 12;
+  --gridMargin: 60px;
+  --gridGutter: 20px;
+  --gridTracks: repeat(var(--gridColumns), minmax(0, 1fr));
+  --safe-left: max(var(--gridMargin), env(safe-area-inset-left));
+  --safe-right: max(var(--gridMargin), env(safe-area-inset-right));
+}
+
+.layoutGrid,
+.layoutGuide {
+  display: grid;
+  grid-template-columns: var(--gridTracks);
+  column-gap: var(--gridGutter);
+  padding-inline: var(--safe-left) var(--safe-right);
+  box-sizing: border-box;
+}
+
+.layoutGuide {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  user-select: none;
+}
+.layoutGuide > i {
+  background: rgb(250 93 141 / 12%);
+  box-shadow: inset 1px 0 rgb(250 93 141 / 38%), inset -1px 0 rgb(250 93 141 / 38%);
+}
+
+/* 首頁和圖鑑共用同一個字級基準，避免標題被舞台二次縮放。 */
+.siteTitle {
+  margin: 0;
+  font-family: "ZevHeiTC-N Web", "PingFang TC", system-ui, sans-serif;
+  font-size: var(--siteTitleSize);
+  font-weight: 400;
+  font-variation-settings: "wdth" 120, "IDSP" 90;
+  line-height: var(--siteTitleLineHeight);
+  letter-spacing: .015em;
+}
+
+/* 首頁導覽與圖鑑操作按鈕。寬度由文案與選用的圖示決定。 */
+:is(button, a).siteButton {
+  --buttonInk: rgb(170 170 170 / 80%);
+  --buttonHighlight: #f4f3f0;
+  --buttonIconSize: 7px;
+  --buttonIconGap: 12px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-items: center;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  padding: 8px 22px;
+  border: 1px solid var(--buttonInk);
+  color: var(--buttonInk);
+  background: transparent;
+  font-family: "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 350;
+  line-height: 1.5;
+  font-variation-settings: "wdth" 100;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .3s, border-color .3s;
+}
+.siteButton:is(:hover, :focus-visible, :active, [data-returning]) {
+  color: var(--buttonHighlight);
+  border-color: var(--buttonHighlight);
+}
+.siteButton:focus-visible {
+  outline: 2px solid #eee;
+  outline-offset: 4px;
+}
+.siteButton:has(> i) { gap: var(--buttonIconGap); }
+.siteButton > i {
+  width: var(--buttonIconSize);
+  height: var(--buttonIconSize);
+  flex: none;
+}
+
+/* 僅頁首使用固定外框，透明熱區不改變排版。 */
+.siteButton.headerButton {
+  position: relative;
+  width: 92px;
+  height: 36px;
+  padding: 0;
+  border-radius: 18px;
+}
+.headerButton::before {
+  content: "";
+  position: absolute;
+  inset: 50% -1px auto;
+  transform: translateY(-50%);
+  height: 44px;
+}
+
+/* 圖鑑沿水平方向、首頁沿垂直方向使用同一條軌道。 */
+.scrollIndicator {
+  --thumbSize: 30%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--body, "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif);
+  font-size: 12px;
+  font-weight: var(--b-w, 350);
+  font-variation-settings: "wdth" 100;
+  letter-spacing: var(--b-ls, .1em);
+  color: var(--dim, rgba(244, 243, 240, .36));
+  -webkit-font-smoothing: antialiased;
+}
+.scrollIndicator .bar {
+  position: relative;
+  inline-size: 140px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: var(--hair, rgba(244, 243, 240, .14));
+}
+.scrollIndicator .bar i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: var(--thumbSize);
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ink, #f4f3f0);
+  transition: left .2s;
+}

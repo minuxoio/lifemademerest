@@ -1,0 +1,36 @@
+/* ---------- 預設動畫（還沒放自己的動畫時顯示） ---------- */
+.xf-placeholder {
+  position: relative;
+  width: calc(240 * var(--u));
+  height: calc(240 * var(--u));
+}
+.xf-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.22),
+    rgba(246, 198, 214, 0.1) 40%,
+    transparent 66%
+  );
+  animation: xf-breathe 4s ease-in-out infinite;
+}
+.xf-placeholder span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(16 * var(--u));
+  letter-spacing: 0.2em;
+  color: var(--xf-text-dim);
+}
+@keyframes xf-breathe {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 40px rgba(246, 198, 214, 0.25);
+  }
+}
