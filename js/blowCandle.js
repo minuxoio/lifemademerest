@@ -354,7 +354,8 @@ function loadArt() {
       bad.push(ART_FILES[n]);
       if (--left === 0) finish();
     };
-    im.src = (window.ART_DATA && ART_DATA[n]) || "assets/" + ART_FILES[n];
+    im.src =
+      (window.ART_DATA && ART_DATA[n]) || "img/blowCandle/" + ART_FILES[n];
   });
 }
 
