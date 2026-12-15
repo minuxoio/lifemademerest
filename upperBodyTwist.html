@@ -7,7 +7,6 @@
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/upperBodyTwist.css" />
-    <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/upperBodyTwistFrame.css" />
     <style>
@@ -20,9 +19,9 @@
     </style>
     <script defer src="js/layoutGuide.js"></script>
   </head>
-  <body data-dialog-freeze-frame>
-    <!-- ===== 共同規範 gameLayout：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
-    <header class="gameHeader">
+  <body data-dialog-breath-cursor data-dialog-freeze-frame>
+    <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我修行</div>
       <div class="gameActions">
         <button
@@ -66,7 +65,6 @@
         </button>
       </div>
     </header>
-    <main class="gameMain" aria-label="遊戲進度">
       <!-- 底部進度列：左側為這一段剩下的秒數，右側為累積完成次數。 -->
       <div class="gameHud">
         <span id="seconds" aria-label="剩餘秒數">00:40</span>
@@ -197,7 +195,6 @@
     <!-- 共同規範：漣 ripple 背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/gameSlider.js"></script>
     <script src="js/xiuxingFrame.js"></script>
     <script src="js/upperBodyTwist.js"></script>
     <script>

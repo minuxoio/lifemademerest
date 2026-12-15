@@ -18,9 +18,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
 /* 視線追蹤的鏡頭畫面不顯示（不能用 display:none，否則有些瀏覽器不會更新畫面） */
 #gazeVideo{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 #txt{position:fixed;inset:0;pointer-events:none;font-family:var(--font-display);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.t{position:absolute;left:0;right:0;margin:0;text-align:center;white-space:nowrap;
-  opacity:0;filter:blur(3px);transition:opacity 1.1s ease,filter 1.1s ease;
+  display:grid;grid-template-columns:var(--gridTracks);column-gap:var(--gridGutter);padding-inline:var(--safe-left) var(--safe-right)}
+.t{position:absolute;grid-column:1 / -1;left:0;right:0;margin:0;text-align:center;white-space:nowrap;font-weight:400;
+  opacity:0;filter:blur(3px);transition:opacity 1.1s ease,filter 1.1s ease,letter-spacing 1.6s ease;
   text-shadow:0 0 16px var(--bg),0 0 5px var(--bg)}
 .t.on{opacity:1;filter:none}
 /* 主要大字指示（字型設定寫 60pt；這行提示字放在畫面上方，用開始畫面標題的 40pt 比較剛好，想更大就改這裡） */
@@ -33,7 +33,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
 #sub{top:33%;transform:translateY(-50%)}                 /* 對焦說明：放在上排光點和中間光點之間 */
 #hint{top:20%}                                           /* 找星時的提示：放上方，避開最上面那排星星 */
 #status{top:67%}
-#seekTip{top:auto;bottom:calc(150 * var(--u));font-size:calc(18 * var(--u))} /* 找星時的小提示：放最下面，進度列上方 */
+#seekTip{top:auto;bottom:calc(150 * var(--u));font-size:calc(18 * var(--u))} /* 找星時的小提示：放最下面 */
 #seekTip.on{opacity:.75}
 /* 重新對焦按鈕：左下角，跟頁首的按鈕同樣的膠囊外框 */
 #recalBtn{position:fixed;left:calc(46 * var(--u));bottom:calc(40 * var(--u));z-index:5;

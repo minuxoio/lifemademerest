@@ -18,12 +18,17 @@ const ART = {
   ],
   petals: [], // 花瓣（還沒有圖，先用程式畫的）
   birdSit: "img/upperBodyTwist/birdSit.png",
-  birdFly: ["img/upperBodyTwist/birdFly01.png", "img/upperBodyTwist/birdFly02.png"],
+  birdFly: [
+    "img/upperBodyTwist/birdFly01.png",
+    "img/upperBodyTwist/birdFly02.png",
+  ],
   // 玩家猴子的背影：正背面 → 側轉的過渡畫面（js/makeTurnFrames.py 產生，換圖後重跑一次）
   // yaw 正（玩家往右轉）用 backTurnRight.svg 那一組（臉朝右）；yaw 負（往左轉）用 backTurnLeft.svg 那一組（臉朝左）
   // backTurnLeft.svg、backTurnRight.svg 是 js/makeSideSvgs.py 從 img/upperBodyTwist/backSideSrc.svg 產生的（一張原圖、一張左右翻）
-  turnToLeft: (i) => `img/upperBodyTwist/turn/turnR${String(i).padStart(2, "0")}.svg`,
-  turnToRight: (i) => `img/upperBodyTwist/turn/turnL${String(i).padStart(2, "0")}.svg`,
+  turnToLeft: (i) =>
+    `img/upperBodyTwist/turn/turnR${String(i).padStart(2, "0")}.svg`,
+  turnToRight: (i) =>
+    `img/upperBodyTwist/turn/turnL${String(i).padStart(2, "0")}.svg`,
   turnFrames: 10, // 每一邊的張數（含正背面那張）
   // 結尾：瀑布下的佛猴、池塘裡的睡蓮葉
   buddha: "img/upperBodyTwist/monkeyBuddha.png",
@@ -42,9 +47,9 @@ const N_SLOW = 4; // 前半有幾段（請用偶數，左右才會一樣多）
 const RAPID = {
   n: 8, // 後半有幾根樹枝（左右輪流）
   // 固定節奏：每一串隔一樣的秒數，左右輪流（from = to 就是固定拍子；想要越來越快就把 to 調小）
-  from: 1.9, // 後半第一根到第二根隔幾秒
-  to: 1.9, // 最後兩根隔幾秒
-  lead: 4.5, // 進入後半後，第一根樹枝幾秒後到（前面會先出現提示）
+  from: 2.1, // 後半第一根到第二根隔幾秒
+  to: 2.1, // 最後兩根隔幾秒
+  lead: 2.5, // 進入後半後，第一串至少幾秒後到（隧道版還會再保證它從最遠的地方過來）
 };
 const N = N_SLOW + RAPID.n; // 一趟總共幾段
 const T = 12; // 轉幾度算有轉到（越小越靈敏）
@@ -483,7 +488,8 @@ function loadScene(key, src) {
     c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
     SCENE[key] = c;
   };
-  im.onerror = () => console.warn("[林中小徑] 找不到場景圖：" + src + "，先用程式畫的版本");
+  im.onerror = () =>
+    console.warn("[林中小徑] 找不到場景圖：" + src + "，先用程式畫的版本");
   im.src = src;
 }
 loadScene("waterfall", ART.sceneWaterfall);
@@ -512,8 +518,8 @@ const FW = {
   zHit: 1.15, // 猴子站的深度：樹枝尖端在這裡掃過肩膀
   zVis: 4.3, // 樹從多遠的地方開始從暗處浮現
   gap: 0.9, // 同一邊兩棵樹的間距
-  speed: 1.1, // 走路速度（深度單位／秒）
-  holdSpeed: 0.5, // 停住閃樹枝時，速度剩幾成
+  speed: 1.65, // 走路速度（深度單位／秒）
+  holdSpeed: 0.7, // 停住閃藤蔓時，速度剩幾成
   exitFrom: 14, // 出口一開始在多遠
   exitTo: 2.4, // 走完四段樹枝時出口在多遠（之後走到盡頭再一口氣進去）
   perRound: 2.8, // 前半每一段樹枝大約走多遠（拿來估算出口靠近的速度）
@@ -527,8 +533,16 @@ const TREE_ART = [
 const BRANCH_ROOT = [0.04, 0.34],
   BRANCH_TIP = [0.95, 0.54];
 const TREE_SETS = {
-  "-1": [{ i: 0, flip: false }, { i: 1, flip: false }, { i: 2, flip: true }],
-  "1": [{ i: 2, flip: false }, { i: 0, flip: true }, { i: 1, flip: true }],
+  "-1": [
+    { i: 0, flip: false },
+    { i: 1, flip: false },
+    { i: 2, flip: true },
+  ],
+  1: [
+    { i: 2, flip: false },
+    { i: 0, flip: true },
+    { i: 1, flip: true },
+  ],
 };
 function canvasOf(w, h) {
   const c = document.createElement("canvas");
@@ -589,6 +603,7 @@ const TUN2 = {
   decorAt: 0.35, // 大約幾成的段沒有裝飾
   vp: [992, 670], // 隧道盡頭在 1920×1080 圖上的位置（畫面上對齊 FW.horizon，猴子頭的上方）
   k: 0.45, // 後一段是前一段的幾倍大（要配合 make_tunnel_layers.py 的洞）
+  nextLead: 2.8, // 停完之後幾秒，下一段（另一邊）的藤蔓到肩膀（轉回來、看到提示、再轉過去的時間；鏡頭偵測也會慢一點）
   vineFar: 6, // 藤蔓從多遠的地方開始浮現（原本森林版是 4.3；越大越早看到，但每段等比較久）
   zStar: 4, // 隧道放大的快慢：走 zStar 的距離放大 e 倍（越大越慢、越不暈）
   // 每段的深淺：有的段暗一點、有的亮一點，比較不會像同一張圖一直重複
@@ -598,7 +613,7 @@ const TUN2 = {
   fog: "#5e5e5c",
   fogA: 0.16, // 每往遠一段疊多少霧
   // 盡頭（原圖）跟著遊戲進度慢慢靠近：
-  endId: 12, // 原圖一開始在第幾段（越大一開始越遠）
+  endId: 18, // 原圖一開始在第幾段（越大一開始越遠，隧道前進也越快）
   endNear: 0.55, // 最後一根藤蔓過去時，原圖已經放大到多少（1 = 滿版）
   endOut: 1.5, // 走出去時放大到多少（再大就是走進盡頭的洞裡）
   // 估算每一段大約會走多遠（用來分配「盡頭靠近」的進度）：前半每段、後半每根
@@ -633,19 +648,36 @@ function loadMip(src) {
   return o;
 }
 const TZ = TUN2.on
-  ? { layer: loadMip(TUN2.layer), end: loadMip(TUN2.end), decor: loadMip(TUN2.decor), L: 0, endId: TUN2.endId, arriveFrom: null, lastDone: 0, lastTravel: 0 }
+  ? {
+      layer: loadMip(TUN2.layer),
+      end: loadMip(TUN2.end),
+      decor: loadMip(TUN2.decor),
+      L: 0,
+      endId: TUN2.endId,
+      arriveFrom: null,
+      lastDone: 0,
+      lastTravel: 0,
+    }
   : null;
 const FIMG = {
   sky: TUN2.on ? null : loadImg(FW.sky),
   exit: TUN2.on ? null : loadImg(FW.exit),
   trees: TREE_ART.map((a) => (TUN2.on ? {} : prepSprite(loadImg(a.src), 1100))),
-  branch: TUN2.on ? {} : prepSprite(loadImg(ART.branches[0].src), 700, "rgba(242,240,235,.22)"),
-  vine: TUN2.on ? prepSprite(loadImg(TUN2.vine), 900, "rgba(242,240,235,.25)") : {},
-  vineMid: TUN2.on ? prepSprite(loadImg(TUN2.vineMid), 600, "rgba(242,240,235,.25)") : {},
-  vineBranch: TUN2.on ? prepSprite(loadImg(TUN2.vineBranch), 410, "rgba(242,240,235,.25)") : {},
+  branch: TUN2.on
+    ? {}
+    : prepSprite(loadImg(ART.branches[0].src), 700, "rgba(242,240,235,.22)"),
+  vine: TUN2.on
+    ? prepSprite(loadImg(TUN2.vine), 900, "rgba(242,240,235,.25)")
+    : {},
+  vineMid: TUN2.on
+    ? prepSprite(loadImg(TUN2.vineMid), 600, "rgba(242,240,235,.25)")
+    : {},
+  vineBranch: TUN2.on
+    ? prepSprite(loadImg(TUN2.vineBranch), 410, "rgba(242,240,235,.25)")
+    : {},
 };
 // 走到盡頭要幾秒（越長越慢、越平靜）；白光在最後 1.6 秒蓋上來
-const ARRIVE = TUN2.on ? 5.5 : 2.6;
+const ARRIVE = TUN2.on ? 3.2 : 2.6; // 最後走進盡頭的秒數
 // 預先畫好的小圖：光斑、樹影、從出口灑下來的光
 const SPOT = (() => {
   const c = canvasOf(64, 64),
@@ -699,15 +731,28 @@ const RAYS = (() => {
 
 // 一趟大約要走多遠（前半每段 perRound，後半照樹枝間隔算），拿來估算出口靠近的速度
 const TRIP_DIST = () =>
-  FW.perRound * N_SLOW + (RAPID.lead + ((RAPID.from + RAPID.to) / 2) * (RAPID.n - 1)) * FW.speed;
-const FOREST = { trees: [], spots: [], travel: 0, D: FW.exitFrom, next: { "-1": 0, "1": 0 }, pending: null, ready: false };
+  FW.perRound * N_SLOW +
+  (RAPID.lead + ((RAPID.from + RAPID.to) / 2) * (RAPID.n - 1)) * FW.speed;
+const FOREST = {
+  trees: [],
+  spots: [],
+  travel: 0,
+  D: FW.exitFrom,
+  next: { "-1": 0, 1: 0 },
+  pending: [],
+  ready: false,
+};
 let VP = { x: 0, y: 0 },
   FOC = 1;
-const proj = (X, Y, z) => ({ x: VP.x + (X * FOC) / z, y: VP.y + (Y * FOC) / z });
+const proj = (X, Y, z) => ({
+  x: VP.x + (X * FOC) / z,
+  y: VP.y + (Y * FOC) / z,
+});
 const laneX = () => (FW.lane * W * FW.zHit) / FOC;
 const pathX = () => (FW.pathHalf * W * FW.zHit) / FOC;
 // 比出口遠的地方不長樹；隧道版沒有那個出口，藤蔓從 TUN2.vineFar 那麼遠就出現
-const treeFar = () => (TUN2.on ? TUN2.vineFar : Math.min(FW.zVis, FOREST.D - 0.3));
+const treeFar = () =>
+  TUN2.on ? TUN2.vineFar : Math.min(FW.zVis, FOREST.D - 0.3);
 function forestView() {
   VP = { x: W / 2, y: H * FW.horizon };
   FOC = (H - VP.y) * FW.zHit; // 猴子站的地方剛好是畫面最下緣
@@ -715,15 +760,57 @@ function forestView() {
 function newTree(side, z) {
   const set = TREE_SETS[side],
     pick = set[Math.floor(Math.random() * set.length)];
-  const t = { side, z, X: side * laneX() * (1 + Math.random() * 0.3), art: pick.i, flip: pick.flip, seed: Math.random(), br: null };
-  const p = FOREST.pending;
-  if (p && p.side === side && p.left > 0) {
-    t.br = { seed: Math.random(), hit: false, passed: false, main: p.left === p.total };
+  const t = {
+    side,
+    z,
+    X: side * laneX() * (1 + Math.random() * 0.3),
+    art: pick.i,
+    flip: pick.flip,
+    seed: Math.random(),
+    br: null,
+  };
+  // 這一邊有在等著長藤蔓的一組（目前這一段，或隧道版預先準備的下一段）
+  const p = FOREST.pending.find((g) => g.side === side && g.left > 0);
+  if (p) {
+    t.br = {
+      seed: Math.random(),
+      hit: false,
+      passed: false,
+      main: p.left === p.total,
+    };
+    t.grp = p;
     p.left--;
-    if (t.br.main) G.mainTree = t;
-    G.cluster.push(t);
+    if (t.br.main) {
+      p.main = t;
+      if (p === G.grp) G.mainTree = t;
+    }
+    p.cluster.push(t);
+    if (p.left <= 0) FOREST.pending = FOREST.pending.filter((g) => g !== p);
   }
   return t;
+}
+// 一段的藤蔓：第一串掃過肩膀時開始停住，後面幾串在停住的三秒裡一串串滑過（最多 3 串，太多會擠）
+function makeGroup(side) {
+  const n = Math.min(
+    3,
+    Math.max(2, Math.ceil((HOLD * FW.speed * FW.holdSpeed) / FW.gap)),
+  );
+  const g = { side, total: n, left: n, cluster: [], main: null };
+  FOREST.pending.push(g);
+  if (TUN2.on) {
+    // 隧道版：整組馬上排好。第一串在最遠處，後面幾串的間距算成「停住的 HOLD 秒剛好一串串滑完」，
+    // 最後一串在停滿時掃過肩膀：停住的期間一直看得到藤蔓經過，不會東西過完了還要撐著
+    const gap = (HOLD * FW.speed * FW.holdSpeed) / Math.max(1, n - 1),
+      far = treeFar();
+    for (let i = 0; i < n; i++) FOREST.trees.push(newTree(side, far + i * gap));
+  }
+  return g;
+}
+// 隧道版的連續節奏：一開始停住，另一邊的下一段藤蔓就從遠處過來，
+// 停完轉回來時它也差不多到了，左、右、左、右接在一起，中間不會空等
+function prepNext() {
+  if (!TUN2.on || G.nextGrp || G.round >= N_SLOW) return;
+  G.nextGrp = makeGroup(G.seq[G.round]);
 }
 // 後半：每根樹枝在排好的距離長出一棵帶樹枝的樹（左右輪流，間隔越來越短）
 function spawnRapid(far) {
@@ -732,27 +819,47 @@ function spawnRapid(far) {
     const z = FW.zHit + (b.T - FOREST.travel);
     if (z > far) break; // 後面的都還更遠
     const t = newTree(b.side, Math.max(z, FW.zHit + 0.2));
-    t.br = { seed: Math.random(), hit: false, passed: false, main: true, born: S.time, rapid: b };
+    t.br = {
+      seed: Math.random(),
+      hit: false,
+      passed: false,
+      main: true,
+      born: S.time,
+      rapid: b,
+    };
     b.tree = t;
     // 同一邊剛浮現、會跟它疊在一起的普通樹讓開
     FOREST.trees = FOREST.trees.filter(
-      (o) => o.side !== b.side || o.br || o.z < far - 0.5 || Math.abs(o.z - t.z) > 0.45,
+      (o) =>
+        o.side !== b.side ||
+        o.br ||
+        o.z < far - 0.5 ||
+        Math.abs(o.z - t.z) > 0.45,
     );
     FOREST.trees.push(t);
     if (t.z > far - 0.1) FOREST.next[b.side] = 0;
   }
 }
 function newSpot(z) {
-  return { z, X: (Math.random() * 2 - 1) * pathX() * 1.05, r: 0.06 + Math.random() * 0.12, a: 0.3 + Math.random() * 0.35, ph: Math.random() * 6 };
+  return {
+    z,
+    X: (Math.random() * 2 - 1) * pathX() * 1.05,
+    r: 0.06 + Math.random() * 0.12,
+    a: 0.3 + Math.random() * 0.35,
+    ph: Math.random() * 6,
+  };
 }
 function initForest() {
   forestView();
   FOREST.trees = [];
   for (const side of [-1, 1]) {
-    for (let z = FW.zVis - (side > 0 ? FW.gap / 2 : 0); z > 0.6; z -= FW.gap) FOREST.trees.push(newTree(side, z));
+    for (let z = FW.zVis - (side > 0 ? FW.gap / 2 : 0); z > 0.6; z -= FW.gap)
+      FOREST.trees.push(newTree(side, z));
     FOREST.next[side] = 0;
   }
-  FOREST.spots = Array.from({ length: 40 }, () => newSpot(0.8 + Math.random() * 8));
+  FOREST.spots = Array.from({ length: 40 }, () =>
+    newSpot(0.8 + Math.random() * 8),
+  );
   FOREST.ready = true;
 }
 function updateForest(dt) {
@@ -762,7 +869,8 @@ function updateForest(dt) {
   FOREST.travel += v;
   if (TZ) updateTunnelZoom(v, dt);
   // 出口：跟著走路的距離慢慢靠近；走到盡頭時一口氣走進去
-  if (G.phase === "arrive" || G.phase === "ending") FOREST.D += (0.7 - FOREST.D) * Math.min(1, dt * 1.6);
+  if (G.phase === "arrive" || G.phase === "ending")
+    FOREST.D += (0.7 - FOREST.D) * Math.min(1, dt * 1.6);
   else if (G.phase !== "boot" && G.phase !== "calib") {
     // 進度：每走一步都往前一點，但不會跑在遊戲前面（第 k 段還沒過，就停在第 k 段的位置之前）
     const done = G.results.length,
@@ -779,7 +887,9 @@ function updateForest(dt) {
       branchPassed(t);
     }
   });
-  FOREST.trees = FOREST.trees.filter((t) => t.z > 0.45 && (TUN2.on || t.z < FOREST.D));
+  FOREST.trees = FOREST.trees.filter(
+    (t) => t.z > 0.45 && (TUN2.on || t.z < FOREST.D),
+  );
   const far = treeFar();
   if (G.plan) spawnRapid(far);
   if (G.phase !== "arrive" && G.phase !== "ending")
@@ -792,7 +902,8 @@ function updateForest(dt) {
     }
   FOREST.spots.forEach((s, i) => {
     s.z -= v;
-    if (s.z < 0.75 || s.z > FOREST.D) FOREST.spots[i] = newSpot(Math.min(FOREST.D, 9) - Math.random() * 0.5);
+    if (s.z < 0.75 || s.z > FOREST.D)
+      FOREST.spots[i] = newSpot(Math.min(FOREST.D, 9) - Math.random() * 0.5);
   });
 }
 function drawForest() {
@@ -831,7 +942,12 @@ function drawForest() {
   // 出口（畫在地面上、小徑後面）
   drawExitHole(D);
   // 小徑：從腳下一路通到出口，邊緣的凹凸跟著走路往後退
-  const edge = (side, z) => side * xp * (1 + 0.12 * Math.sin((z + tr) * 2.3 + side) + 0.06 * Math.sin((z + tr) * 5.1));
+  const edge = (side, z) =>
+    side *
+    xp *
+    (1 +
+      0.12 * Math.sin((z + tr) * 2.3 + side) +
+      0.06 * Math.sin((z + tr) * 5.1));
   const pathPoly = (k) => {
     ctx.beginPath();
     const n = 28;
@@ -860,13 +976,13 @@ function drawForest() {
   pathPoly(1);
   ctx.fill();
   // 出口的光灑在小徑上
-  glowDot(VP.x, fy, (W * 0.4 * 6) / Math.max(D, 1.2) * 0.35, C.white, 0.18);
+  glowDot(VP.x, fy, ((W * 0.4 * 6) / Math.max(D, 1.2)) * 0.35, C.white, 0.18);
   // 樹影：每一對樹在路上投下一條橫的影子
   FOREST.trees.forEach((t) => {
     if (t.side > 0) return;
     const y0 = proj(0, 1, t.z + 0.3).y,
       y1 = proj(0, 1, t.z).y,
-      bw = ((xp * 3) * FOC) / t.z; // 影子只落在小徑附近
+      bw = (xp * 3 * FOC) / t.z; // 影子只落在小徑附近
     ctx.globalAlpha = 0.5 * smooth(treeFar(), treeFar() - 0.8, t.z);
     ctx.drawImage(BAND, VP.x - bw / 2, y0, bw, y1 - y0);
   });
@@ -915,19 +1031,33 @@ function updateTunnelZoom(v, dt) {
     // 走出去：從現在的位置慢慢走進盡頭（ARRIVE 秒），白光在最後蓋上來
     if (TZ.arriveFrom == null) TZ.arriveFrom = TZ.L;
     const Lt = Math.log(TUN2.endOut) - TZ.endId * Math.log(TUN2.k);
-    TZ.L = lerp(TZ.arriveFrom, Math.max(Lt, TZ.arriveFrom), smooth(0, ARRIVE, G.endT || 0));
+    TZ.L = lerp(
+      TZ.arriveFrom,
+      Math.max(Lt, TZ.arriveFrom),
+      smooth(0, ARRIVE, G.endT || 0),
+    );
     return;
   }
   if (v <= 0) return;
   const s0 = Math.pow(TUN2.k, TZ.endId),
-    want = Math.exp(lerp(Math.log(s0), Math.log(TUN2.endNear), tunnelProgress())),
-    m = Math.max(0.35, Math.min(2, Math.exp(1.5 * (Math.log(want) - Math.log(endScale())))));
+    want = Math.exp(
+      lerp(Math.log(s0), Math.log(TUN2.endNear), tunnelProgress()),
+    ),
+    m = Math.max(
+      0.35,
+      Math.min(2, Math.exp(1.5 * (Math.log(want) - Math.log(endScale())))),
+    );
   TZ.L += (v / TUN2.zStar) * m;
 }
 function tunnelView() {
   const [vx, vy] = TUN2.vp,
     py = H * FW.horizon;
-  const c = Math.max(W / 2 / vx, W / 2 / (1920 - vx), py / vy, (H - py) / (1080 - vy));
+  const c = Math.max(
+    W / 2 / vx,
+    W / 2 / (1920 - vx),
+    py / vy,
+    (H - py) / (1080 - vy),
+  );
   return { c, ox: W / 2 - vx * c, oy: py - vy * c };
 }
 function drawTunnelSeg(mip, s, view, flip) {
@@ -991,8 +1121,10 @@ function drawTunnelZoom() {
     const r = segHash(id);
     let op = null,
       a = 0;
-    if (r < TUN2.dark) (op = "multiply"), (a = 0.6 + (r / TUN2.dark) * 0.4);
-    else if (r > 1 - TUN2.light) (op = "screen"), (a = 0.3 + ((r - (1 - TUN2.light)) / TUN2.light) * 0.3);
+    if (r < TUN2.dark) ((op = "multiply"), (a = 0.6 + (r / TUN2.dark) * 0.4));
+    else if (r > 1 - TUN2.light)
+      ((op = "screen"),
+        (a = 0.3 + ((r - (1 - TUN2.light)) / TUN2.light) * 0.3));
     if (op) {
       ctx.globalCompositeOperation = op;
       ctx.globalAlpha = a;
@@ -1070,7 +1202,10 @@ function branchGeom(t) {
     Yt = ((sh.y - VP.y) * FW.zHit) / FOC;
   const tip = proj(Xt, Yt, t.z),
     root = proj(t.X, Yt, t.z);
-  return { tip, w: Math.abs(tip.x - root.x) / (BRANCH_TIP[0] - BRANCH_ROOT[0]) };
+  return {
+    tip,
+    w: Math.abs(tip.x - root.x) / (BRANCH_TIP[0] - BRANCH_ROOT[0]),
+  };
 }
 function drawTreeBranch(t, far) {
   const im = FIMG.branch;
@@ -1086,7 +1221,16 @@ function drawTreeBranch(t, far) {
   ctx.save();
   ctx.translate(tip.x, tip.y);
   ctx.scale(t.side < 0 ? 1 : -1, 1);
-  drawSpr(im, fogAt(t.z) * 0.6, a, -pad - w * BRANCH_TIP[0], -pad - hc * BRANCH_TIP[1], full, h, false);
+  drawSpr(
+    im,
+    fogAt(t.z) * 0.6,
+    a,
+    -pad - w * BRANCH_TIP[0],
+    -pad - hc * BRANCH_TIP[1],
+    full,
+    h,
+    false,
+  );
   ctx.restore();
 }
 // 要閃的藤蔓：從上面垂下來，最下面幾片葉子剛好掃過那一側的肩膀。
@@ -1109,7 +1253,8 @@ function drawTreeVine(t, far) {
     ceil = -H * 0.12, // 所有藤蔓都從畫面上緣再上面一點垂下來（在身邊時）
     full = bottom - ceil;
   const padOf = (im) => (im.padK * im.spr.width) / (1 + 2 * im.padK),
-    innerW = (full * (L.spr.width - 2 * padOf(L))) / (L.spr.height - 2 * padOf(L)),
+    innerW =
+      (full * (L.spr.width - 2 * padOf(L))) / (L.spr.height - 2 * padOf(L)),
     xIn = sh.x + t.side * innerW * 0.45,
     xWall = VP.x + t.side * W * VINE_WALL;
   // 由外往內畫（內側那根在最前面）
@@ -1147,7 +1292,16 @@ function drawTreeVine(t, far) {
     ctx.translate(cx, cy);
     if (t.side < 0) ctx.scale(-1, 1); // 圖上粗的一端在右邊；左邊的簾子翻過來
     // 主枝大約在圖高 42% 的地方
-    drawSpr(B, fogAt(t.z) * 0.6, a, -B.spr.width * sc / 2, -(pad + (B.spr.height - pad * 2) * 0.42) * sc, B.spr.width * sc, B.spr.height * sc, false);
+    drawSpr(
+      B,
+      fogAt(t.z) * 0.6,
+      a,
+      (-B.spr.width * sc) / 2,
+      -(pad + (B.spr.height - pad * 2) * 0.42) * sc,
+      B.spr.width * sc,
+      B.spr.height * sc,
+      false,
+    );
     ctx.restore();
   }
 }
@@ -1339,7 +1493,9 @@ function startWorker() {
     }
     const fail = () => {
       clearTimeout(timer);
-      try { w.terminate(); } catch (e) {}
+      try {
+        w.terminate();
+      } catch (e) {}
       resolve(false);
     };
     const timer = setTimeout(fail, 30000);
@@ -1352,7 +1508,8 @@ function startWorker() {
         w.onerror = null;
         w.onmessage = (ev) => {
           workerBusy = false;
-          if (ev.data.type === "result" && !gamePaused) applyPose(ev.data.lm, ev.data.wl);
+          if (ev.data.type === "result" && !gamePaused)
+            applyPose(ev.data.lm, ev.data.wl);
         };
         resolve(true);
       } else if (m.type === "error") {
@@ -1381,7 +1538,13 @@ function detect(now) {
     lastVT = video.currentTime;
     workerBusy = true;
     createImageBitmap(video).then(
-      (bm) => poseWorker ? poseWorker.postMessage({ type: "frame", bitmap: bm, t: performance.now() }, [bm]) : bm.close(),
+      (bm) =>
+        poseWorker
+          ? poseWorker.postMessage(
+              { type: "frame", bitmap: bm, t: performance.now() },
+              [bm],
+            )
+          : bm.close(),
       () => (workerBusy = false),
     );
     return;
@@ -1391,7 +1554,10 @@ function detect(now) {
   lastDetect = now;
   lastVT = video.currentTime;
   const res = landmarker.detectForVideo(video, now);
-  applyPose(res.landmarks && res.landmarks[0], res.worldLandmarks && res.worldLandmarks[0]);
+  applyPose(
+    res.landmarks && res.landmarks[0],
+    res.worldLandmarks && res.worldLandmarks[0],
+  );
 }
 function applyPose(lm, wl) {
   if (
@@ -1458,7 +1624,9 @@ function begin() {
   G.samples = [];
   G.mainTree = null;
   G.cluster = [];
-  FOREST.pending = null;
+  G.grp = null;
+  G.nextGrp = null;
+  FOREST.pending = [];
   FOREST.P = 0;
   FOREST.D = FW.exitFrom;
   if (TZ) {
@@ -1477,7 +1645,7 @@ function begin() {
 function setPhase(p) {
   G.phase = p;
   G.t = 0;
-  if (p === "walk") G.walkFor = 0.4; // 固定的間隔，節奏比較穩
+  if (p === "walk") G.walkFor = 0.2; // 固定的間隔，節奏比較穩
 }
 function finishCalib() {
   const a = G.samples.filter(Boolean);
@@ -1496,16 +1664,21 @@ function startBranch() {
   G.clean = true;
   G.holdT = 0;
   G.calm = 0;
-  // 接下來這一邊的幾棵樹會長出樹枝：第一棵掃過肩膀時開始停住，後面幾棵在停住的三秒裡一棵棵滑過
-  const n = Math.max(2, Math.ceil((HOLD * FW.speed * FW.holdSpeed) / FW.gap));
-  FOREST.pending = { side: G.dir, total: n, left: n };
-  G.cluster = [];
-  G.mainTree = null;
+  // 這一段的藤蔓：上一段停住時已經預先準備好（隧道版），不然現在才開始長
+  const grp =
+    G.nextGrp && G.nextGrp.side === G.dir ? G.nextGrp : makeGroup(G.dir);
+  G.nextGrp = null;
+  G.grp = grp;
+  G.cluster = grp.cluster;
+  G.mainTree = grp.main;
   G.round++;
   renderDots();
   setPhase("warn");
-  // 隧道版：這一段的藤蔓馬上在最遠的地方長出來（不用等下一棵看不到的樹）
-  if (TUN2.on) FOREST.next[G.dir] = FW.gap;
+  // 轉回來比較慢、第一串已經先過去了：直接進入停住（照現在的角度判斷有沒有被刮到）
+  if (G.mainTree && G.mainTree.br.passed) {
+    setPhase("dodge");
+    if (!correct()) hit(G.mainTree);
+  }
 }
 // 後半：把 RAPID.n 根樹枝排好（左右輪流），之後由 spawnRapid 一根根長出來
 function startRapid() {
@@ -1554,6 +1727,7 @@ function branchPassed(t) {
     if (G.phase === "rapid") rapidPassed(t);
     return;
   }
+  if (t.grp !== G.grp) return; // 預先準備的下一段（另一邊）：輪到它時才算
   if (G.phase === "warn" && t === G.mainTree) {
     setPhase("dodge");
     if (!correct()) hit(t);
@@ -1571,7 +1745,7 @@ function hit(t) {
   }
 }
 function finish() {
-  FOREST.pending = null;
+  FOREST.pending = [];
   setPhase("arrive");
   G.endT = 0;
   const n = G.results.filter(Boolean).length;
@@ -1584,16 +1758,7 @@ function finish() {
 
 const PLAY = ["calib", "walk", "warn", "dodge", "clear", "rapid"];
 // 共同規範的底部進度列：這一段樹枝停住了幾秒、穿過了幾段
-function syncLayout() {
-  if (!window.XiuxingFrame || !G.seq) return;
-  XiuxingFrame.setProgress(G.phase === "dodge" ? G.holdT : 0, {
-    duration: HOLD,
-    count: G.results.length,
-    goal: N,
-  });
-}
 function update(dt) {
-  syncLayout();
   const play = PLAY.includes(G.phase);
   G.lost = play && G.phase !== "calib" && !S.tracked;
   $("#track").classList.toggle("on", S.tracked);
@@ -1616,8 +1781,17 @@ function update(dt) {
         break;
       case "dodge":
         if (correct()) G.holdT += dt;
+        // 停到某個時間點，另一邊的下一段開始從遠處過來：算好讓它在停完後 TUN2.nextLead 秒到肩膀
+        if (TUN2.on) {
+          const rest = (HOLD - G.holdT) * FW.speed * FW.holdSpeed,
+            after = TUN2.nextLead * FW.speed;
+          if (rest + after <= treeFar() - FW.zHit) prepNext();
+        }
         // 停住的這段時間，後面幾棵樹的樹枝一棵棵從身邊滑過；全部滑過、也停滿三秒才算完成
-        if ((G.holdT >= HOLD && G.cluster.every((t) => t.br.passed)) || G.t > 10) {
+        if (
+          (G.holdT >= HOLD && G.cluster.every((t) => t.br.passed)) ||
+          G.t > 10
+        ) {
           G.results.push(G.clean);
           renderDots();
           if (G.clean) {
@@ -1629,7 +1803,7 @@ function update(dt) {
         break;
       case "clear":
         G.calm = Math.abs(S.yaw) < T * 0.6 ? G.calm + dt : 0;
-        if ((G.calm > 0.4 && G.t > 0.5) || G.t > 3) setPhase("walk");
+        if ((G.calm > 0.3 && G.t > 0.3) || G.t > 3) setPhase("walk");
         break;
     }
   }
@@ -1639,7 +1813,11 @@ function update(dt) {
       G.phase = "ending";
     }
     // 瀑布畫面在 endT = ARRIVE + 1.4 秒時完全出現，再停留 END_HOLD 秒才進「休行成功」
-    if (G.phase === "ending" && G.endT > ARRIVE + 1.4 + END_HOLD && !G.completed) {
+    if (
+      G.phase === "ending" &&
+      G.endT > ARRIVE + 1.4 + END_HOLD &&
+      !G.completed
+    ) {
       G.completed = true;
       if (window.XiuxingFrame) XiuxingFrame.complete();
       else $("#end").hidden = false;
@@ -1805,7 +1983,7 @@ function updateCue() {
         b = "吸氣，繼續往前走";
         break;
       case "arrive":
-        a = "前面好像有光";
+        a = "前面好像有什麼...";
         b = "";
         break;
       case "ending":
@@ -2191,28 +2369,62 @@ function drawHint() {
   const g = monkeyGeom(),
     d = G.dir;
   const alpha = G.phase === "warn" ? smooth(0.3, 1, G.t) : correct() ? 0.35 : 1;
+  // 繞著猴子的箭頭：胸口高度的一圈橢圓（從背後看，下半圈在猴子背的前面、靠近鏡頭）。
+  // 動作是「那一側的肩膀往後轉」= 那一側往鏡頭這邊轉過來，
+  // 所以箭頭從猴子身後出發，繞過要轉的那一側，轉到背的前面，箭頭停在前面
+  const cx = g.cx,
+    cy = g.headY + g.R * 1.35,
+    rx = g.R * 1.6,
+    ry = rx * 0.3;
+  // 角度 θ：0 = 右、π/2 = 前面（靠近鏡頭，畫面下方）、π = 左、大於 π = 身後
+  const th0 = d < 0 ? Math.PI + 0.8 : -0.8,
+    th1 = d < 0 ? Math.PI / 2 - 0.25 : Math.PI / 2 + 0.25,
+    pt = (th) => ({ x: cx + Math.cos(th) * rx, y: cy + Math.sin(th) * ry });
+  const pulse = alpha * (0.75 + Math.sin(S.time * 5) * 0.25);
   ctx.save();
-  ctx.globalAlpha = alpha * (0.7 + Math.sin(S.time * 5) * 0.3);
-  ctx.strokeStyle = C.white;
-  ctx.lineWidth = 3;
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = C.white;
   ctx.shadowColor = C.white;
   ctx.shadowBlur = 12;
-  const cx = g.headX,
-    cy = g.headY - g.R * 0.2,
-    r = g.R * 1.7;
-  const a0 = -Math.PI / 2 - d * 0.2,
-    a1 = -Math.PI / 2 + (d < 0 ? -1.3 : 1.3);
+  ctx.lineWidth = Math.max(3, g.R * 0.05);
+  const steps = 40;
+  for (let i = 0; i < steps; i++) {
+    const a = lerp(th0, th1, i / steps),
+      b = lerp(th0, th1, (i + 1) / steps),
+      p0 = pt(a),
+      p1 = pt(b);
+    // 繞到背後那一小段淡一點，看起來是繞過去
+    ctx.globalAlpha =
+      pulse *
+      (Math.sin((a + b) / 2) < 0 ? 0.55 : 1) *
+      smooth(0, 0.15, i / steps);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+  }
+  // 箭頭（沿著橢圓的切線方向）
+  const e = pt(th1),
+    e0 = pt(th1 - (th1 - th0) * 0.03),
+    ang = Math.atan2(e.y - e0.y, e.x - e0.x),
+    ah = Math.max(14, g.R * 0.22);
+  ctx.globalAlpha = pulse * 0.8;
+  ctx.fillStyle = C.white;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, Math.min(a0, a1), Math.max(a0, a1));
-  ctx.stroke();
-  const ex = cx + Math.cos(a1) * r,
-    ey = cy + Math.sin(a1) * r;
+  ctx.moveTo(e.x + Math.cos(ang) * ah * 0.6, e.y + Math.sin(ang) * ah * 0.6);
+  ctx.lineTo(e.x + Math.cos(ang + 2.5) * ah, e.y + Math.sin(ang + 2.5) * ah);
+  ctx.lineTo(e.x + Math.cos(ang - 2.5) * ah, e.y + Math.sin(ang - 2.5) * ah);
+  ctx.closePath();
+  ctx.fill();
+  // 一顆光點沿著箭頭跑，看得出往哪個方向繞
+  const u = (S.time * 0.8) % 1,
+    m = pt(lerp(th0, th1, u));
+  ctx.globalAlpha = alpha * Math.sin(Math.PI * u);
+  ctx.shadowBlur = 18;
   ctx.beginPath();
-  ctx.moveTo(ex - d * 2, ey - 12);
-  ctx.lineTo(ex + d * 2, ey);
-  ctx.lineTo(ex + d * 13, ey - 6);
-  ctx.stroke();
+  ctx.arc(m.x, m.y, Math.max(4, g.R * 0.06), 0, TAU);
+  ctx.fill();
   ctx.restore();
   // 停住的進度圈（在被樹枝擦過的那一側肩膀）
   if (G.phase === "dodge") {
@@ -2272,8 +2484,12 @@ function bakeMonkey(im) {
   return im;
 }
 const TURN = {
-  toLeft: Array.from({ length: ART.turnFrames }, (_, i) => bakeMonkey(loadImg(ART.turnToLeft(i)))),
-  toRight: Array.from({ length: ART.turnFrames }, (_, i) => bakeMonkey(loadImg(ART.turnToRight(i)))),
+  toLeft: Array.from({ length: ART.turnFrames }, (_, i) =>
+    bakeMonkey(loadImg(ART.turnToLeft(i))),
+  ),
+  toRight: Array.from({ length: ART.turnFrames }, (_, i) =>
+    bakeMonkey(loadImg(ART.turnToRight(i))),
+  ),
 };
 const framesReady = () => !!(TURN.toLeft[0] && TURN.toLeft[0].sprite);
 // -1 = 完全往左轉（臉朝左），0 = 背面，1 = 完全往右轉（臉朝右）
@@ -2294,7 +2510,13 @@ function drawMonkeySprites(g) {
     const sp = im && im.sprite;
     if (!sp) return false;
     ctx.globalAlpha = a;
-    ctx.drawImage(sp, cx + TURN_BOX.x * k, base + TURN_BOX.y * k, TURN_BOX.w * k, TURN_BOX.h * k);
+    ctx.drawImage(
+      sp,
+      cx + TURN_BOX.x * k,
+      base + TURN_BOX.y * k,
+      TURN_BOX.w * k,
+      TURN_BOX.h * k,
+    );
     return true;
   };
   ctx.save();
@@ -2624,7 +2846,10 @@ function drawRealm(alpha) {
   const poolY = img ? sr.y + sr.h * 0.83 : H * 0.62,
     cliffTop = H * 0.1;
   // 瀑布下那顆石頭（以 waterfall.svg 1920×1080 的座標量的）：頂面中間、底下的地面
-  const P = (x, y) => ({ x: sr.x + (sr.w * x) / 1920, y: sr.y + (sr.h * y) / 1080 });
+  const P = (x, y) => ({
+    x: sr.x + (sr.w * x) / 1920,
+    y: sr.y + (sr.h * y) / 1080,
+  });
   const rockTop = img ? P(868, 828) : null,
     rockBase = img ? P(867, 940) : null;
   glowDot(cx, H * 0.4, Math.max(W, H) * 0.45, C.white, 0.07);
@@ -2650,71 +2875,72 @@ function drawRealm(alpha) {
   const top = cliffTop + H * 0.06,
     bottom = poolY - H * 0.02;
   const front = []; // 最下面一排之後再畫（要泡在水裡）
-  if (!img) rows.forEach((row, ri) =>
-    row.xs.forEach((rx, k) => {
-      const x = cx + rx * W * 0.85,
-        r = row.r * unit,
-        foot = lerp(top, bottom, row.y) + r * 0.3;
-      if (ri === rows.length - 1) {
-        front.push({ x, r, k, ri });
-        return;
-      }
-      drawSprite(
-        SPR.rocks[(ri + k) % SPR.rocks.length],
-        x,
-        foot,
-        r * 1.7,
-        (ri + k) % 2,
-        alpha,
-      );
-      if ((ri + k) % 3 === 0)
-        leafAt(
-          pickFrom(IMG.leaves, rnd(ri * 4 + k, 7)),
-          x + r * 0.5,
-          foot - r * 1.2,
-          r * 0.45,
-          rnd(ri, k) * 3,
-          0.9,
+  if (!img)
+    rows.forEach((row, ri) =>
+      row.xs.forEach((rx, k) => {
+        const x = cx + rx * W * 0.85,
+          r = row.r * unit,
+          foot = lerp(top, bottom, row.y) + r * 0.3;
+        if (ri === rows.length - 1) {
+          front.push({ x, r, k, ri });
+          return;
+        }
+        drawSprite(
+          SPR.rocks[(ri + k) % SPR.rocks.length],
+          x,
+          foot,
+          r * 1.7,
+          (ri + k) % 2,
+          alpha,
         );
-    }),
-  );
+        if ((ri + k) % 3 === 0)
+          leafAt(
+            pickFrom(IMG.leaves, rnd(ri * 4 + k, 7)),
+            x + r * 0.5,
+            foot - r * 1.2,
+            r * 0.45,
+            rnd(ri, k) * 3,
+            0.9,
+          );
+      }),
+    );
   // 瀑布（有場景圖時只留落水的漣漪，水柱用圖裡的）
   const fallTop = cliffTop + H * 0.06,
     fw = Math.min(W * 0.06, 70);
   if (!img) {
-  const wg = ctx.createLinearGradient(0, fallTop, 0, poolY);
-  wg.addColorStop(0, rgba(C.white, 0.7));
-  wg.addColorStop(1, rgba(C.white, 0.35));
-  ctx.beginPath();
-  ctx.moveTo(cx - fw * 0.35, fallTop);
-  ctx.lineTo(cx + fw * 0.35, fallTop);
-  ctx.lineTo(cx + fw * 0.6, poolY + 4);
-  ctx.lineTo(cx - fw * 0.6, poolY + 4);
-  ctx.closePath();
-  ctx.fillStyle = wg;
-  ctx.fill();
-  ctx.lineCap = "round";
-  for (let i = 0; i < 10; i++) {
-    const x = cx - fw * 0.4 + (i / 9) * fw * 0.8,
-      len = poolY - fallTop,
-      off = (S.time * 110 + i * 53) % len;
-    ctx.strokeStyle = rgba(C.white, 0.6);
-    ctx.lineWidth = 1.5;
+    const wg = ctx.createLinearGradient(0, fallTop, 0, poolY);
+    wg.addColorStop(0, rgba(C.white, 0.7));
+    wg.addColorStop(1, rgba(C.white, 0.35));
     ctx.beginPath();
-    ctx.moveTo(x, fallTop + off);
-    ctx.lineTo(x, Math.min(poolY, fallTop + off + 36));
-    ctx.stroke();
-  }
-  // 瀑布的源頭蓋一塊石頭，水從石頭底下流出來
-  drawSprite(
-    SPR.rocks[2],
-    cx,
-    fallTop + unit * 0.05,
-    unit * 0.16,
-    false,
-    alpha,
-  );
-  glowDot(cx, fallTop + unit * 0.05, fw * 1.6, C.white, 0.18);
+    ctx.moveTo(cx - fw * 0.35, fallTop);
+    ctx.lineTo(cx + fw * 0.35, fallTop);
+    ctx.lineTo(cx + fw * 0.6, poolY + 4);
+    ctx.lineTo(cx - fw * 0.6, poolY + 4);
+    ctx.closePath();
+    ctx.fillStyle = wg;
+    ctx.fill();
+    ctx.lineCap = "round";
+    for (let i = 0; i < 10; i++) {
+      const x = cx - fw * 0.4 + (i / 9) * fw * 0.8,
+        len = poolY - fallTop,
+        off = (S.time * 110 + i * 53) % len;
+      ctx.strokeStyle = rgba(C.white, 0.6);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, fallTop + off);
+      ctx.lineTo(x, Math.min(poolY, fallTop + off + 36));
+      ctx.stroke();
+    }
+    // 瀑布的源頭蓋一塊石頭，水從石頭底下流出來
+    drawSprite(
+      SPR.rocks[2],
+      cx,
+      fallTop + unit * 0.05,
+      unit * 0.16,
+      false,
+      alpha,
+    );
+    glowDot(cx, fallTop + unit * 0.05, fw * 1.6, C.white, 0.18);
   }
   // 有場景圖時不畫池塘：只在石頭底下的地面上畫瀑布落水的漣漪（只畫前半圈，像繞著石頭擴散）
   if (img) {
@@ -2723,119 +2949,132 @@ function drawRealm(alpha) {
     for (let i = 0; i < 3; i++) {
       const p = (S.time * 0.35 + i / 3) % 1;
       ctx.beginPath();
-      ctx.ellipse(rockBase.x, rockBase.y - sr.h * 0.006, rw * (0.95 + p * 0.9), rw * (0.12 + p * 0.1), 0, 0.04, Math.PI - 0.04);
+      ctx.ellipse(
+        rockBase.x,
+        rockBase.y - sr.h * 0.006,
+        rw * (0.95 + p * 0.9),
+        rw * (0.12 + p * 0.1),
+        0,
+        0.04,
+        Math.PI - 0.04,
+      );
       ctx.strokeStyle = rgba(C.white, 0.55 * Math.sin(Math.PI * p));
       ctx.stroke();
     }
   }
   if (!img) {
-  // 池塘
-  ctx.beginPath();
-  ctx.ellipse(cx, poolY + H * 0.09, W * 0.4, H * 0.11, 0, 0, TAU);
-  const pg = ctx.createLinearGradient(0, poolY - H * 0.06, 0, poolY + H * 0.16);
-  pg.addColorStop(0, "#303030");
-  pg.addColorStop(1, "#141414");
-  ctx.fillStyle = pg;
-  ctx.fill();
-  glowDot(cx, poolY + H * 0.03, W * 0.2, C.mint, 0.08);
-  // 瀑布落下的水花漣漪
-  for (let i = 0; i < 3; i++) {
-    const p = (S.time * 0.45 + i / 3) % 1;
+    // 池塘
     ctx.beginPath();
-    ctx.ellipse(
-      cx,
-      poolY + 6,
-      fw * (0.7 + p * 3),
-      fw * (0.15 + p * 0.6),
+    ctx.ellipse(cx, poolY + H * 0.09, W * 0.4, H * 0.11, 0, 0, TAU);
+    const pg = ctx.createLinearGradient(
       0,
+      poolY - H * 0.06,
       0,
-      TAU,
+      poolY + H * 0.16,
     );
-    ctx.strokeStyle = rgba(C.white, 0.45 * (1 - p));
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-  }
-  // 水面反光
-  for (let i = 0; i < 12; i++) {
-    const x = cx + (rnd(21, i) - 0.5) * W * 0.6,
-      y = poolY + H * (0.03 + rnd(22, i) * 0.13),
-      w = 20 + rnd(23, i) * 50;
-    ctx.strokeStyle = rgba(C.white, 0.1 + Math.sin(S.time * 1.5 + i) * 0.05);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2, y);
-    ctx.lineTo(x + w / 2, y);
-    ctx.stroke();
-  }
-  // 最下面一排石頭：腳泡在池塘裡，底部有水面的陰影和漣漪
-  front.forEach(({ x, r, k, ri }) => {
-    const foot = poolY + H * 0.03;
-    drawSprite(
-      SPR.rocks[(ri + k) % SPR.rocks.length],
-      x,
-      foot,
-      r * 1.6,
-      (ri + k) % 2,
-      alpha,
-    );
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    const sg = ctx.createRadialGradient(
-      x,
-      foot - r * 0.05,
-      0,
-      x,
-      foot - r * 0.05,
-      r,
-    );
-    sg.addColorStop(0, "rgba(18,18,18,.55)");
-    sg.addColorStop(1, "rgba(18,18,18,0)");
-    ctx.save();
-    ctx.translate(x, foot - r * 0.05);
-    ctx.scale(1, 0.16);
-    ctx.translate(-x, -(foot - r * 0.05));
-    ctx.beginPath();
-    ctx.arc(x, foot - r * 0.05, r, 0, TAU);
-    ctx.fillStyle = sg;
+    pg.addColorStop(0, "#303030");
+    pg.addColorStop(1, "#141414");
+    ctx.fillStyle = pg;
     ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.ellipse(
-      x,
-      foot - r * 0.08,
-      r * 1.05,
-      r * 0.14,
-      0,
-      Math.PI * 1.05,
-      Math.PI * 1.95,
-    );
-    ctx.strokeStyle = rgba(C.white, 0.22);
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.restore();
-  });
-  // 睡蓮葉
-  if (okImg(IMG.lilypad)) {
-    [
-      [-0.27, 0.08, 0.075],
-      [0.24, 0.1, 0.065],
-      [-0.14, 0.13, 0.05],
-      [0.31, 0.04, 0.045],
-      [0.1, 0.14, 0.055],
-    ].forEach(([lx, ly, ls], i) => {
-      const w = W * ls,
-        h = w * 0.55;
-      ctx.save();
-      ctx.translate(
-        cx + lx * W,
-        poolY + H * 0.04 + ly * H + Math.sin(S.time * 0.8 + i) * 2,
+    glowDot(cx, poolY + H * 0.03, W * 0.2, C.mint, 0.08);
+    // 瀑布落下的水花漣漪
+    for (let i = 0; i < 3; i++) {
+      const p = (S.time * 0.45 + i / 3) % 1;
+      ctx.beginPath();
+      ctx.ellipse(
+        cx,
+        poolY + 6,
+        fw * (0.7 + p * 3),
+        fw * (0.15 + p * 0.6),
+        0,
+        0,
+        TAU,
       );
-      ctx.rotate(Math.sin(S.time * 0.3 + i) * 0.05);
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.drawImage(IMG.lilypad, -w / 2, -h / 2, w, h);
+      ctx.strokeStyle = rgba(C.white, 0.45 * (1 - p));
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    // 水面反光
+    for (let i = 0; i < 12; i++) {
+      const x = cx + (rnd(21, i) - 0.5) * W * 0.6,
+        y = poolY + H * (0.03 + rnd(22, i) * 0.13),
+        w = 20 + rnd(23, i) * 50;
+      ctx.strokeStyle = rgba(C.white, 0.1 + Math.sin(S.time * 1.5 + i) * 0.05);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, y);
+      ctx.lineTo(x + w / 2, y);
+      ctx.stroke();
+    }
+    // 最下面一排石頭：腳泡在池塘裡，底部有水面的陰影和漣漪
+    front.forEach(({ x, r, k, ri }) => {
+      const foot = poolY + H * 0.03;
+      drawSprite(
+        SPR.rocks[(ri + k) % SPR.rocks.length],
+        x,
+        foot,
+        r * 1.6,
+        (ri + k) % 2,
+        alpha,
+      );
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const sg = ctx.createRadialGradient(
+        x,
+        foot - r * 0.05,
+        0,
+        x,
+        foot - r * 0.05,
+        r,
+      );
+      sg.addColorStop(0, "rgba(18,18,18,.55)");
+      sg.addColorStop(1, "rgba(18,18,18,0)");
+      ctx.save();
+      ctx.translate(x, foot - r * 0.05);
+      ctx.scale(1, 0.16);
+      ctx.translate(-x, -(foot - r * 0.05));
+      ctx.beginPath();
+      ctx.arc(x, foot - r * 0.05, r, 0, TAU);
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        foot - r * 0.08,
+        r * 1.05,
+        r * 0.14,
+        0,
+        Math.PI * 1.05,
+        Math.PI * 1.95,
+      );
+      ctx.strokeStyle = rgba(C.white, 0.22);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
       ctx.restore();
     });
-  }
+    // 睡蓮葉
+    if (okImg(IMG.lilypad)) {
+      [
+        [-0.27, 0.08, 0.075],
+        [0.24, 0.1, 0.065],
+        [-0.14, 0.13, 0.05],
+        [0.31, 0.04, 0.045],
+        [0.1, 0.14, 0.055],
+      ].forEach(([lx, ly, ls], i) => {
+        const w = W * ls,
+          h = w * 0.55;
+        ctx.save();
+        ctx.translate(
+          cx + lx * W,
+          poolY + H * 0.04 + ly * H + Math.sin(S.time * 0.8 + i) * 2,
+        );
+        ctx.rotate(Math.sin(S.time * 0.3 + i) * 0.05);
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.drawImage(IMG.lilypad, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      });
+    }
   } // 池塘（沒有場景圖時）結束
   // 佛猴：坐在瀑布下的石頭上，有光
   const appear = smooth(ARRIVE - 1.4, ARRIVE + 0.6, G.endT);
@@ -2932,7 +3171,7 @@ function render() {
   if (G.phase === "arrive" || (inEnding && G.endT < ARRIVE + 1.4)) {
     const f =
       G.phase === "arrive"
-        ? smooth(ARRIVE - 1.6, ARRIVE, G.endT)
+        ? smooth(ARRIVE - 1.2, ARRIVE, G.endT)
         : 1 - smooth(ARRIVE, ARRIVE + 1.4, G.endT);
     ctx.fillStyle = rgba(C.white, f * 0.92);
     ctx.fillRect(0, 0, W, H);
@@ -2947,7 +3186,9 @@ function stopAfterEnd() {
     frozen = true;
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
-    try { landmarker && landmarker.close(); } catch (e) {}
+    try {
+      landmarker && landmarker.close();
+    } catch (e) {}
     landmarker = null;
     if (poseWorker) poseWorker.postMessage({ type: "close" });
     poseWorker = null;
@@ -2958,7 +3199,11 @@ function stopAfterEnd() {
 let last = performance.now();
 function loop(now) {
   if (frozen) return;
-  if (gamePaused) { last = now; requestAnimationFrame(loop); return; } // 暫停時畫面停住
+  if (gamePaused) {
+    last = now;
+    requestAnimationFrame(loop);
+    return;
+  } // 暫停時畫面停住
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   S.time += dt;
@@ -2977,5 +3222,9 @@ if (!window.XiuxingFrame) startCamera();
 
 // ---------- 暫停（共用頂部列的暫停鈕／Esc） ----------
 let gamePaused = false;
-function pauseGame() { gamePaused = true; }
-function resumeGame() { gamePaused = false; }
+function pauseGame() {
+  gamePaused = true;
+}
+function resumeGame() {
+  gamePaused = false;
+}

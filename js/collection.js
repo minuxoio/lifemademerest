@@ -20,7 +20,7 @@
      lockName: "未開",
      view: "查看 →",
      locked: "尚未收集",
-     achSub: "達成條件，就能拿到頭銜",
+     achSub: "完成休行，就能拿到成就",
      got: "已獲得",
      notYet: "未獲得",
      artNote: "動作圖（待繪）",
@@ -372,83 +372,38 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        game: "blow.html",
      },
    ];
-   /* 成就（名稱暫定，可以改）。type：cards＝收集張數、sessions＝休行次數、cat＝收齊某分類 */
+   /* 成就：一個遊戲一個成就，完成那個遊戲就拿到（名稱暫定，可以改）
+game＝對應的遊戲 id（和上面 CARDS 的 id 一樣）；name＝成就名稱；desc＝滑過時的說明（留空就顯示「完成「遊戲名」」）
+color＝荷葉顏色，留空就用那張卡的顏色
+★ 結束畫面「成就」那一行在 js/xiuxingFrame.js 的 GAMES › ach，改名稱時兩邊一起改 */
    const ACHIEVEMENTS = [
-     {
-       name: "初入禪門",
-       desc: "收錄第一張卡牌",
-       type: "cards",
-       n: 1,
-       color: "pink",
-     },
-     {
-       name: "小休十回",
-       desc: "累積休行 10 次",
-       type: "sessions",
-       n: 10,
-       color: "butter",
-     },
-     {
-       name: "耳聰目明",
-       desc: "收錄所有「頭部」卡牌",
-       type: "cat",
-       cat: "head",
-       color: "lav",
-     },
-     {
-       name: "一口仙氣",
-       desc: "收錄所有「呼吸」卡牌",
-       type: "cat",
-       cat: "breath",
-       color: "mint",
-     },
-     {
-       name: "身輕如燕",
-       desc: "收錄所有「身體」卡牌",
-       type: "cat",
-       cat: "body",
-       color: "pink",
-     },
-     {
-       name: "十指靈巧",
-       desc: "收錄所有「手部」卡牌",
-       type: "cat",
-       cat: "hand",
-       color: "butter",
-     },
-     {
-       name: "半本圖鑑",
-       desc: "收錄 7 張卡牌",
-       type: "cards",
-       n: 7,
-       color: "lav",
-     },
-     {
-       name: "功德圓滿",
-       desc: "累積休行 100 次",
-       type: "sessions",
-       n: 100,
-       color: "peach",
-     },
-     {
-       name: "圖鑑完成",
-       desc: "收錄全部卡牌",
-       type: "cards",
-       n: 12,
-       color: "sky",
-     },
+     { game: "candle", name: "一吹即滅", desc: "", color: "" },
+     { game: "neck", name: "歪頭接線", desc: "", color: "" },
+     { game: "ear", name: "捏耳醒腦", desc: "", color: "" },
+     { game: "cat", name: "敲門招財", desc: "", color: "" },
+     { game: "face", name: "點穴除蚊", desc: "", color: "" },
+     { game: "muyu", name: "木魚功德", desc: "", color: "" },
+     { game: "lotus", name: "拈花一笑", desc: "", color: "" },
+     { game: "qigong", name: "推掌運氣", desc: "", color: "" },
+     { game: "eye", name: "觀星望斗", desc: "", color: "" },
+     { game: "beads", name: "指間盤珠", desc: "", color: "" },
+     { game: "twist", name: "轉身閃避", desc: "", color: "" },
+     { game: "shrug", name: "聳肩卸力", desc: "", color: "" },
    ];
    /* 成就在池塘裡的位置：[x, y, 葉子大小]，順序對應上面的 ACHIEVEMENTS（畫面 1920×1080） */
    const POND = [
-     [930, 350, 160],
-     [1260, 350, 160],
-     [1590, 350, 160],
-     [1020, 610, 160],
-     [1350, 610, 160],
-     [1680, 610, 160],
-     [930, 870, 160],
-     [1260, 870, 160],
-     [1590, 870, 160],
+     [880, 350, 140],
+     [1130, 350, 140],
+     [1380, 350, 140],
+     [1630, 350, 140],
+     [1005, 610, 140],
+     [1255, 610, 140],
+     [1505, 610, 140],
+     [1755, 610, 140],
+     [880, 870, 140],
+     [1130, 870, 140],
+     [1380, 870, 140],
+     [1630, 870, 140],
    ];
    /* 圖還沒畫好時的佔位圖（睡蓮葉）。換成自己的圖：在卡片的 art 填路徑就好 */
    const PLACEHOLDER = (c) =>
@@ -515,14 +470,12 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        if (!b || r.last > b.last) b = { id, last: r.last };
      return b && b.id;
    };
-   const achDone = (a) =>
-     a.type === "cards"
-       ? [got(), a.n]
-       : a.type === "sessions"
-         ? [sessions(), a.n]
-         : ((l) => [l.filter((c) => has(c.id)).length, l.length])(
-             CARDS.filter((c) => c.cat === a.cat),
-           );
+   /* 成就：完成對應的遊戲就解鎖。回傳 [目前, 目標]，維持原本格式給畫面使用 */
+   const cardOf = (id) => CARDS.find((c) => c.id === id);
+   const achDone = (a) => [has(a.game) ? 1 : 0, 1];
+   const achColor = (a) => COL[a.color] || (cardOf(a.game) || {}).c || COL.mint;
+   const achDesc = (a) =>
+     a.desc || `完成「${(cardOf(a.game) || {}).name || a.game}」`;
 
    /* 靜態文字 */
    function setFont(zh, num) {
@@ -653,8 +606,13 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        const [x, n] = achDone(a);
        return x >= n;
      });
-     $("ttl").innerHTML = ok.length
-       ? `${esc(TEXT.curTitle)}<em>${esc(ok[ok.length - 1].name)}</em>`
+     /* 頭銜＝最近一次完成的遊戲的成就 */
+     const latest = ok.reduce(
+       (b, a) => (!b || (rec[a.game].last || 0) > (rec[b.game].last || 0) ? a : b),
+       null,
+     );
+     $("ttl").innerHTML = latest
+       ? `${esc(TEXT.curTitle)}<em>${esc(latest.name)}</em>`
        : esc(TEXT.noTitle);
      const nx = LEVEL.steps[lv + 1],
        a = LEVEL.steps[lv],
@@ -1001,10 +959,10 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
          ok = x >= t,
          [px, py, sz] = POND[k] || [900 + k * 60, 500, 140];
        if (ok) n++;
-       return `<div class="pad ${ok ? "got" : ""}" data-x="${px}" data-y="${py}" style="left:${px}px;top:${py}px;--s:${sz}px;--c:${COL[a.color]};--k:${k}">
-   <i class="glow" style="${glowVar(COL[a.color])}"></i><div class="ripples"><i></i><i></i></div><div class="pl">${leaf(ok ? PLACEHOLDER(a.color) : PLACEHOLDER_LOCKED, k + 3)}</div>
+       return `<div class="pad ${ok ? "got" : ""}" data-x="${px}" data-y="${py}" style="left:${px}px;top:${py}px;--s:${sz}px;--c:${achColor(a)};--k:${k}">
+   <i class="glow" style="${glowVar(achColor(a))}"></i><div class="ripples"><i></i><i></i></div><div class="pl">${leaf(ok ? PLACEHOLDER(a.color || (cardOf(a.game) || {}).color || "mint") : PLACEHOLDER_LOCKED, k + 3)}</div>
    <div class="pc"><span class="i">${pad(k + 1)}</span><b>${esc(a.name)}</b>
-     <div class="sub"><span class="pg">${ok ? "<i></i>" : ""}<em>${Math.min(x, t)} / ${t}</em>${esc(ok ? TEXT.got : TEXT.notYet)}</span><span class="pd">${esc(a.desc)}</span></div></div></div>`;
+     <div class="sub"><span class="pg">${ok ? "<i></i>" : ""}${esc(ok ? TEXT.got : TEXT.notYet)}</span><span class="pd">${esc(achDesc(a))}</span></div></div></div>`;
      }).join("");
      $("pond")
        .querySelectorAll(".pad")
@@ -1119,12 +1077,14 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
      }
    });
 
-   /* 背景：細顆粒，滑鼠經過與點擊時那一圈顆粒會亮起（和結束畫面同一套） */
+   /* 背景：細顆粒，滑鼠經過與點擊時那一圈顆粒會亮起（和結束畫面同一套）
+      畫布鋪滿整個視窗（不跟 stage 一起縮放留黑邊）；
+      內部仍以「設計稿 px」為單位（視窗寬高 ÷ stage 縮放倍率），顆粒大小、光圈半徑和原本一致。 */
    (function () {
-     const W = 1920,
-       H = 1080,
-       ctx = $("field").getContext("2d"),
+     const cvs = $("field"),
+       ctx = cvs.getContext("2d"),
        reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+     let W, H, k, base, spark, fx, f;
      const mk = () => {
        const c = document.createElement("canvas");
        c.width = W;
@@ -1136,9 +1096,10 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
          g = c.getContext("2d"),
          img = g.createImageData(W, H),
          d = img.data,
+         // 左下、右上兩團較密的顆粒，位置和半徑隨畫面比例調整
          bl = [
-           { x: 60, y: 1060, r: 900 },
-           { x: 1880, y: 40, r: 800 },
+           { x: W * 0.03, y: H * 0.98, r: Math.max(W, H) * 0.47 },
+           { x: W * 0.98, y: H * 0.04, r: Math.max(W, H) * 0.42 },
          ];
        for (let y = 0; y < H; y++)
          for (let x = 0; x < W; x++) {
@@ -1166,29 +1127,42 @@ view：true＝不管有沒有玩過都可以點開看；false＝要玩過（收�
        g.fillRect(0, 0, W, H);
        return c;
      };
-     const base = tint(grain(0.024, 0.11), "rgba(244,243,240,.12)"),
-       spark = grain(0.22, 0.16),
-       fx = mk(),
+     function build() {
+       k = Math.min(innerWidth / 1920, innerHeight / 1080);
+       W = Math.ceil(innerWidth / k);
+       H = Math.ceil(innerHeight / k);
+       cvs.width = W;
+       cvs.height = H;
+       base = tint(grain(0.024, 0.11), "rgba(244,243,240,.12)");
+       spark = grain(0.22, 0.16);
+       fx = mk();
        f = fx.getContext("2d");
+     }
+     build();
+     let rt;
+     addEventListener("resize", () => {
+       clearTimeout(rt);
+       rt = setTimeout(build, 200);
+     });
      let waves = [],
        mouse = null,
        ms = 0,
-       last = 0,
        acc = [201, 184, 240];
      const now = () => performance.now() / 1000,
        A = (a) => `rgba(${acc[0]},${acc[1]},${acc[2]},${a})`;
-     const toS = (e) => {
-       const r = stage.getBoundingClientRect(),
-         k = r.width / 1920;
-       return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
-     };
-     stage.addEventListener("pointermove", (e) => (mouse = toS(e)));
-     stage.addEventListener("pointerleave", () => (mouse = null));
-     stage.addEventListener("pointerdown", (e) => {
-       const p = toS(e);
+     // 視窗座標 → 畫布座標
+     const toF = (e) => ({ x: e.clientX / k, y: e.clientY / k });
+     addEventListener("pointermove", (e) => (mouse = toF(e)));
+     document.addEventListener("pointerleave", () => (mouse = null));
+     addEventListener("pointerdown", (e) => {
+       const p = toF(e);
        wave(p.x, p.y, 1);
      });
-     window.fieldWave = (x, y, s) => wave(x, y, s);
+     // 外部傳進來的是 stage 座標（1920×1080），換算成畫布座標
+     window.fieldWave = (x, y, s) => {
+       const r = stage.getBoundingClientRect();
+       wave(x + r.left / k, y + r.top / k, s);
+     };
      function wave(x, y, s) {
        if (reduce) return;
        waves.push({ x, y, s, t0: now() });

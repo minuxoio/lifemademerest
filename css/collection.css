@@ -45,14 +45,14 @@
      width: 1920px;
      height: 1080px;
      transform-origin: center;
-     background: var(--bg);
      overflow: hidden;
    }
+   /* 背景顆粒畫布鋪滿整個視窗，不隨 stage 縮放，避免上下或左右出現黑邊 */
    .field {
-     position: absolute;
+     position: fixed;
      inset: 0;
-     width: 1920px;
-     height: 1080px;
+     width: 100%;
+     height: 100%;
      pointer-events: none;
    }
    .i {
@@ -129,9 +129,9 @@
    }
    /* 關閉：和開始／結束畫面的共用按鈕（xiuxingFrame.css 的 .xf-btn）同一套樣式，尺寸縮小配合角落 */
    .close {
-     position: absolute;
-     right: 84px;
-     top: 44px;
+     grid-column: 9 / -1;
+     pointer-events: auto;
+     justify-self: end;
      min-width: 132px;
      height: 54px;
      padding: 0 30px;
