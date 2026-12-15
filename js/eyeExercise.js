@@ -6,7 +6,7 @@
    3 拉近：畫面推進到望遠鏡的兩個鏡筒
    4 找星：兩個鏡筒跟著眼睛移動，鏡筒裡看得到夜空，掃到每一顆閃爍的星星
    5 星座：找齊之後鏡筒放大到全螢幕，星星一顆一顆往外連線，
-          連成猴子的臉外框，最後猴子圖淡淡浮現在線的位置 → 休行成功
+          連成猴子的臉（白線），最後猴子圖淡淡浮現在線的位置 → 休行成功
    圖片在 img/eyeExercise/：binoculars.webp（望遠鏡）、monkeyFace.webp（猴子）
    視線追蹤在 js/engine/gazeTracker.js
    ===================================================================== */
@@ -21,9 +21,8 @@
     follow: 7, // 鏡筒跟眼睛的速度（越大越緊，越小越柔）
     dwell: 0, // 星星要在鏡筒裡停留幾秒才算找到（0 = 掃到就算）
     findZone: 0.85, // 星星在鏡筒半徑幾成以內才算看到
-    helpAfter: 7, // 幾秒沒找到新星星，就在鏡筒邊緣提示方向
     meteorEvery: [2.2, 5], // 流星每隔幾秒出現一次（最短, 最長）
-    roundGap: 1.6, // 回合之間停幾秒
+    starCount: 19, // 一共要找幾顆星星（位置隨機）
     nextDelay: 0.25, // 找到一顆後，下一顆隔幾秒出現
     faceWidth: 0.84, // 星座寬度（畫面寬度的幾分之幾）
     faceHeight: 0.76, // 猴子（含頭上的蓮花）高度上限（畫面高度的幾分之幾）
@@ -31,12 +30,164 @@
     calibCollect: 750, // 對焦：每個點記錄的毫秒數
     monkeyAlpha: 0.62, // 最後浮現的猴子圖濃度（淡淡的）
   };
-  const MAC = ["#C9B8F0", "#BDE3B4", "#F7C4AE", "#B6D4F2", "#F2E2A0", "#F2BCD2"];
+  const MAC = [
+    "#C9B8F0",
+    "#BDE3B4",
+    "#F7C4AE",
+    "#B6D4F2",
+    "#F2E2A0",
+    "#F2BCD2",
+  ];
 
   /* 猴子臉外框：在 monkeyFace.webp 裡的座標（圖寬 1726、高 1260），順時針，從頭頂中間開始 */
   const FACE_W = 1726,
     FACE_H = 1260;
-  const OUTLINE = [[857,325],[887,325],[917,325],[946,325],[976,325],[1006,325],[1036,325],[1065,325],[1095,325],[1125,325],[1155,325],[1185,325],[1214,325],[1244,325],[1274,325],[1304,325],[1332,328],[1358,337],[1381,353],[1400,376],[1415,399],[1428,423],[1441,448],[1452,473],[1462,499],[1471,525],[1484,550],[1503,571],[1527,583],[1554,590],[1581,598],[1607,608],[1631,622],[1653,639],[1673,661],[1690,684],[1707,706],[1725,724],[1725,754],[1725,784],[1725,813],[1705,830],[1688,853],[1671,876],[1652,898],[1635,920],[1621,945],[1614,971],[1609,999],[1602,1026],[1591,1051],[1572,1073],[1548,1087],[1521,1093],[1492,1091],[1462,1090],[1436,1099],[1415,1118],[1397,1140],[1379,1162],[1358,1183],[1334,1197],[1307,1204],[1278,1207],[1249,1207],[1219,1207],[1189,1207],[1159,1207],[1129,1207],[1100,1207],[1070,1207],[1040,1207],[1010,1207],[980,1207],[951,1207],[921,1207],[891,1207],[861,1207],[831,1207],[802,1207],[772,1207],[742,1207],[712,1207],[682,1207],[653,1207],[623,1207],[593,1207],[564,1206],[536,1202],[510,1192],[487,1174],[468,1152],[452,1129],[433,1107],[410,1092],[381,1089],[353,1092],[324,1091],[297,1082],[275,1064],[260,1041],[250,1015],[245,987],[240,960],[230,934],[214,911],[195,888],[179,866],[165,842],[155,816],[149,789],[148,759],[151,731],[159,704],[171,679],[187,656],[207,635],[230,619],[255,605],[281,596],[307,589],[335,582],[360,571],[380,551],[393,527],[403,501],[413,475],[423,450],[436,425],[449,401],[464,377],[482,355],[505,338],[531,329],[559,325],[589,325],[619,325],[648,325],[678,325],[708,325],[738,325],[768,325],[797,325],[827,325]];
+  const OUTLINE = [
+    [857, 325],
+    [887, 325],
+    [917, 325],
+    [946, 325],
+    [976, 325],
+    [1006, 325],
+    [1036, 325],
+    [1065, 325],
+    [1095, 325],
+    [1125, 325],
+    [1155, 325],
+    [1185, 325],
+    [1214, 325],
+    [1244, 325],
+    [1274, 325],
+    [1304, 325],
+    [1332, 328],
+    [1358, 337],
+    [1381, 353],
+    [1400, 376],
+    [1415, 399],
+    [1428, 423],
+    [1441, 448],
+    [1452, 473],
+    [1462, 499],
+    [1471, 525],
+    [1484, 550],
+    [1503, 571],
+    [1527, 583],
+    [1554, 590],
+    [1581, 598],
+    [1607, 608],
+    [1631, 622],
+    [1653, 639],
+    [1673, 661],
+    [1690, 684],
+    [1707, 706],
+    [1725, 724],
+    [1725, 754],
+    [1725, 784],
+    [1725, 813],
+    [1705, 830],
+    [1688, 853],
+    [1671, 876],
+    [1652, 898],
+    [1635, 920],
+    [1621, 945],
+    [1614, 971],
+    [1609, 999],
+    [1602, 1026],
+    [1591, 1051],
+    [1572, 1073],
+    [1548, 1087],
+    [1521, 1093],
+    [1492, 1091],
+    [1462, 1090],
+    [1436, 1099],
+    [1415, 1118],
+    [1397, 1140],
+    [1379, 1162],
+    [1358, 1183],
+    [1334, 1197],
+    [1307, 1204],
+    [1278, 1207],
+    [1249, 1207],
+    [1219, 1207],
+    [1189, 1207],
+    [1159, 1207],
+    [1129, 1207],
+    [1100, 1207],
+    [1070, 1207],
+    [1040, 1207],
+    [1010, 1207],
+    [980, 1207],
+    [951, 1207],
+    [921, 1207],
+    [891, 1207],
+    [861, 1207],
+    [831, 1207],
+    [802, 1207],
+    [772, 1207],
+    [742, 1207],
+    [712, 1207],
+    [682, 1207],
+    [653, 1207],
+    [623, 1207],
+    [593, 1207],
+    [564, 1206],
+    [536, 1202],
+    [510, 1192],
+    [487, 1174],
+    [468, 1152],
+    [452, 1129],
+    [433, 1107],
+    [410, 1092],
+    [381, 1089],
+    [353, 1092],
+    [324, 1091],
+    [297, 1082],
+    [275, 1064],
+    [260, 1041],
+    [250, 1015],
+    [245, 987],
+    [240, 960],
+    [230, 934],
+    [214, 911],
+    [195, 888],
+    [179, 866],
+    [165, 842],
+    [155, 816],
+    [149, 789],
+    [148, 759],
+    [151, 731],
+    [159, 704],
+    [171, 679],
+    [187, 656],
+    [207, 635],
+    [230, 619],
+    [255, 605],
+    [281, 596],
+    [307, 589],
+    [335, 582],
+    [360, 571],
+    [380, 551],
+    [393, 527],
+    [403, 501],
+    [413, 475],
+    [423, 450],
+    [436, 425],
+    [449, 401],
+    [464, 377],
+    [482, 355],
+    [505, 338],
+    [531, 329],
+    [559, 325],
+    [589, 325],
+    [619, 325],
+    [648, 325],
+    [678, 325],
+    [708, 325],
+    [738, 325],
+    [768, 325],
+    [797, 325],
+    [827, 325],
+  ];
 
   /* 望遠鏡圖（設計稿 1920×1080，圖片是兩倍解析度）裡兩個鏡筒的位置 */
   const LENS = { cx: 869.555, cy: 568.97, half: 232.185, r: 119.45 };
@@ -100,18 +251,39 @@
     if (el && el.textContent !== text) el.textContent = text;
   }
 
-  /* ---------------- 眼球運動路線 ----------------
-     星星一次只亮一顆，而且都在畫面最邊邊；找到之後，下一顆出現在對面，
-     眼睛要整個轉到另一頭，才有拉伸到的感覺。
+  /* ---------------- 星星位置 ----------------
+     星星一次只亮一顆，位置隨機，不給文字提示，眼睛自由地到處找就好。
      座標是畫面比例（0 = 最左／最上，1 = 最右／最下）。
      最後所有星星會從四面八方飛回去，組成猴子臉星座。                        */
-  const ROUNDS = [
-    { hint: "眼睛往左、往右，看到最遠", pts: [[0.04, 0.5], [0.96, 0.5], [0.04, 0.3], [0.96, 0.7], [0.04, 0.7], [0.96, 0.3]] },
-    { hint: "眼睛往上、往下，看到最遠", pts: [[0.5, 0.07], [0.5, 0.91], [0.3, 0.07], [0.7, 0.91], [0.7, 0.07], [0.3, 0.91]] },
-    { hint: "斜斜地看，從一個角落到對面的角落", pts: [[0.05, 0.09], [0.95, 0.9], [0.95, 0.09], [0.05, 0.9], [0.1, 0.16], [0.9, 0.84]] },
-    { hint: "沿著邊邊，繞一大圈", pts: [-90, -45, 0, 45, 90, 135, 180, 225].map((d) => [0.5 + 0.45 * Math.cos((d * Math.PI) / 180), 0.5 + 0.41 * Math.sin((d * Math.PI) / 180)]) },
-  ];
-  const STAR_TOTAL = ROUNDS.reduce((n, r) => n + r.pts.length, 0);
+  const STAR_TOTAL = CFG.starCount;
+  function randomStarPts() {
+    // 避開頁首（上）、進度列（下）和左右最邊邊
+    const rand = () => [0.06 + Math.random() * 0.88, 0.1 + Math.random() * 0.78];
+    // 和上一顆夠遠：上下差很多，或左右差很多。
+    // 這樣新星星不會剛好落在另一個鏡筒裡（一出現就被找到），眼睛也一定要移動
+    const farFromLast = ([x, y], [lx, ly]) => Math.abs(y - ly) > 0.32 || Math.abs(x - lx) > 0.62;
+    // 和其他星星不要擠在一起，最後才會散佈整個畫面
+    const minGap = (p, pts) => Math.min(...pts.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
+    const pts = [];
+    let last = [0.5, 0.5]; // 鏡筒一開始在畫面中間
+    while (pts.length < STAR_TOTAL) {
+      let best = null,
+        bestGap = -1;
+      for (let tries = 0; tries < 60; tries++) {
+        const p = rand();
+        if (!farFromLast(p, last)) continue;
+        const gap = pts.length ? minGap(p, pts) : 1;
+        if (gap > bestGap) (best = p), (bestGap = gap);
+        if (gap > 0.16) break;
+      }
+      // 萬一一直抽不到（機率很低），就放到上一顆的上下對面
+      if (!best) best = [last[0], last[1] < 0.5 ? 0.84 : 0.14];
+      pts.push(best);
+      last = best;
+    }
+    return pts;
+  }
+  let starPts = randomStarPts();
 
   /* ---------------- 版面 ---------------- */
   let holeR = 200,
@@ -141,18 +313,35 @@
       y1 = Math.max(y1, y);
     }
     // 高度用「圖片最上面（含頭上的蓮花）到下巴」來算，最後浮現的猴子圖才不會超出畫面
-    const s = Math.min((W * CFG.faceWidth) / (x1 - x0), (H * CFG.faceHeight) / y1);
+    const s = Math.min(
+      (W * CFG.faceWidth) / (x1 - x0),
+      (H * CFG.faceHeight) / y1,
+    );
     face = { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H * 0.47 - (y1 / 2) * s }; // 稍微偏上，下巴才不會碰到底部進度列
-    // 每顆星星：pos = 找星時的位置（畫面邊緣）、seat = 最後在猴子臉外框上的位置
+    // 每顆星星：pos = 找星時的位置（隨機）、seat = 最後在猴子臉外框上的位置
     const old = stars;
     const list = [];
-    ROUNDS.forEach((r, ri) => r.pts.forEach(([nx, ny]) => list.push({ round: ri, nx, ny })));
+    starPts.forEach(([nx, ny]) => list.push({ nx, ny }));
     // 外框上平均取座位；依「繞中心的角度」配對，飛回去時路線比較不會交叉
-    const seats = Array.from({ length: list.length }, (_, k) => toScreen(OUTLINE[Math.round((k * OUTLINE.length) / list.length) % OUTLINE.length]));
+    const seats = Array.from({ length: list.length }, (_, k) =>
+      toScreen(
+        OUTLINE[
+          Math.round((k * OUTLINE.length) / list.length) % OUTLINE.length
+        ],
+      ),
+    );
     const fc = [W / 2, H / 2];
     const ang = ([x, y]) => Math.atan2(y - fc[1], x - fc[0]);
-    const seatOrder = seats.map((p, k) => k).sort((a, b) => ang(seats[a]) - ang(seats[b]));
-    const starOrder = list.map((p, k) => k).sort((a, b) => ang([list[a].nx * W, list[a].ny * H]) - ang([list[b].nx * W, list[b].ny * H]));
+    const seatOrder = seats
+      .map((p, k) => k)
+      .sort((a, b) => ang(seats[a]) - ang(seats[b]));
+    const starOrder = list
+      .map((p, k) => k)
+      .sort(
+        (a, b) =>
+          ang([list[a].nx * W, list[a].ny * H]) -
+          ang([list[b].nx * W, list[b].ny * H]),
+      );
     const seatOf = [];
     starOrder.forEach((si, k) => (seatOf[si] = seatOrder[k]));
     stars = list.map((p, i) => {
@@ -161,7 +350,6 @@
         py = p.ny * H;
       return {
         i,
-        round: p.round,
         px,
         py,
         seat: seatOf[i],
@@ -180,7 +368,12 @@
     });
     bySeat = stars.slice().sort((a, b) => a.seat - b.seat);
     if (!dust.length)
-      dust = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), a: 0.08 + Math.random() * 0.25, s: Math.random() < 0.15 ? 1.4 : 0.8 }));
+      dust = Array.from({ length: 160 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        a: 0.08 + Math.random() * 0.25,
+        s: Math.random() < 0.15 ? 1.4 : 0.8,
+      }));
   }
   const toScreen = ([x, y]) => [face.x + x * face.s, face.y + y * face.s];
 
@@ -203,7 +396,14 @@
   /* ---------------- 夜空 ---------------- */
   function skyFill() {
     const base = g.globalAlpha;
-    const gr = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.hypot(W, H) * 0.6);
+    const gr = g.createRadialGradient(
+      W / 2,
+      H * 0.45,
+      0,
+      W / 2,
+      H * 0.45,
+      Math.hypot(W, H) * 0.6,
+    );
     gr.addColorStop(0, "#0d0f17");
     gr.addColorStop(1, "#050609");
     g.fillStyle = gr;
@@ -220,18 +420,39 @@
   let meteors = [],
     nextMeteor = 3;
   function updateMeteors() {
-    if ((mode === "seek" || mode === "reveal" || mode === "end" || mode === "merge") && T > nextMeteor) {
+    if (
+      (mode === "seek" ||
+        mode === "reveal" ||
+        mode === "end" ||
+        mode === "merge") &&
+      T > nextMeteor
+    ) {
       const [a, b] = CFG.meteorEvery;
       nextMeteor = T + a + Math.random() * (b - a);
       const dir = Math.random() < 0.5 ? -1 : 1;
-      const ang = dir > 0 ? 0.35 + Math.random() * 0.35 : Math.PI - 0.35 - Math.random() * 0.35;
+      const ang =
+        dir > 0
+          ? 0.35 + Math.random() * 0.35
+          : Math.PI - 0.35 - Math.random() * 0.35;
       const sp = Math.min(W, H) * (0.9 + Math.random() * 0.5);
       // 讓流星的路線經過鏡筒附近
       const near = mode === "seek" && Math.random() < 0.75;
-      const cx = near ? hole.x + (Math.random() * 2 - 1) * (holeHalf + holeR * 0.6) : Math.random() * W;
-      const cy = near ? hole.y + (Math.random() * 2 - 1) * holeR * 0.7 : Math.random() * H * 0.7;
+      const cx = near
+        ? hole.x + (Math.random() * 2 - 1) * (holeHalf + holeR * 0.6)
+        : Math.random() * W;
+      const cy = near
+        ? hole.y + (Math.random() * 2 - 1) * holeR * 0.7
+        : Math.random() * H * 0.7;
       const life = 0.9 + Math.random() * 0.4;
-      meteors.push({ x: cx - Math.cos(ang) * sp * life * 0.5, y: cy - Math.sin(ang) * sp * life * 0.5, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0, life, len: (90 + Math.random() * 110) * sizeK() });
+      meteors.push({
+        x: cx - Math.cos(ang) * sp * life * 0.5,
+        y: cy - Math.sin(ang) * sp * life * 0.5,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        age: 0,
+        life,
+        len: (90 + Math.random() * 110) * sizeK(),
+      });
     }
     for (const m of meteors) {
       m.age += DT;
@@ -280,7 +501,8 @@
     const since = st.found ? T - st.foundT : 99;
     const flash = st.found ? Math.exp(-since * 2.2) : 0;
     const col = st.found ? st.col : "#EEF1FA";
-    const glowR = (st.found ? 26 : 18) * (1 + flash * 0.8) * (0.9 + 0.1 * tw) * sizeK();
+    const glowR =
+      (st.found ? 26 : 18) * (1 + flash * 0.8) * (0.9 + 0.1 * tw) * sizeK();
     const a = k * (st.found ? 0.8 + 0.2 * tw : 0.5 + 0.5 * tw);
     const gr = g.createRadialGradient(st.x, st.y, 0, st.x, st.y, glowR);
     gr.addColorStop(0, rgba("#FFFFFF", a));
@@ -313,7 +535,15 @@
 
   /* ---------------- 鏡筒 ---------------- */
   // 在兩個圓（鏡筒）裡畫夜空；圓外是望遠鏡內側的深灰
-  function drawHoles(cx, cy, half, r, skyAlpha, surroundAlpha, withStars = true) {
+  function drawHoles(
+    cx,
+    cy,
+    half,
+    r,
+    skyAlpha,
+    surroundAlpha,
+    withStars = true,
+  ) {
     const L = [cx - half, cy],
       R = [cx + half, cy];
     if (surroundAlpha > 0) {
@@ -346,10 +576,25 @@
   }
 
   /* 鏡筒外面：望遠鏡內側的深灰，加上眼罩的立體圈、跟著視線微微反方向漂的柔光點（有景深感） */
-  const bokeh = Array.from({ length: 16 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.04 + Math.random() * 0.09, col: MAC[i % MAC.length], a: 0.035 + Math.random() * 0.05, ph: Math.random() * TAU, depth: 0.03 + Math.random() * 0.06 }));
+  const bokeh = Array.from({ length: 16 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.04 + Math.random() * 0.09,
+    col: MAC[i % MAC.length],
+    a: 0.035 + Math.random() * 0.05,
+    ph: Math.random() * TAU,
+    depth: 0.03 + Math.random() * 0.06,
+  }));
   function drawSurround(cx, cy, L, R, r) {
     const base = g.globalAlpha;
-    const bg = g.createRadialGradient(cx, cy, r, cx, cy, Math.hypot(W, H) * 0.7);
+    const bg = g.createRadialGradient(
+      cx,
+      cy,
+      r,
+      cx,
+      cy,
+      Math.hypot(W, H) * 0.7,
+    );
     bg.addColorStop(0, "#34343b");
     bg.addColorStop(0.55, "#232328");
     bg.addColorStop(1, "#141417");
@@ -358,11 +603,16 @@
     // 柔光點（視差：眼睛往右看，它們往左漂一點點）
     const m = Math.min(W, H);
     for (const b of bokeh) {
-      const x = b.x * W - (cx - W / 2) * b.depth + Math.sin(T * 0.12 + b.ph) * m * 0.02;
-      const y = b.y * H - (cy - H / 2) * b.depth + Math.cos(T * 0.1 + b.ph) * m * 0.02;
+      const x =
+        b.x * W - (cx - W / 2) * b.depth + Math.sin(T * 0.12 + b.ph) * m * 0.02;
+      const y =
+        b.y * H - (cy - H / 2) * b.depth + Math.cos(T * 0.1 + b.ph) * m * 0.02;
       const rr = b.r * m;
       const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-      gr.addColorStop(0, rgba(b.col, b.a * (0.8 + 0.2 * Math.sin(T * 0.5 + b.ph))));
+      gr.addColorStop(
+        0,
+        rgba(b.col, b.a * (0.8 + 0.2 * Math.sin(T * 0.5 + b.ph))),
+      );
       gr.addColorStop(1, rgba(b.col, 0));
       g.fillStyle = gr;
       g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
@@ -404,16 +654,12 @@
   let reveal = null;
   let target = 0, // 現在要找第幾顆
     nextAt = 0; // 下一顆預定出現的時間
-  // 讓第 k 顆星星出現（回合的第一顆會先顯示這回合的提示）
+  // 讓第 k 顆星星出現
   function showStar(k) {
     const st = stars[k];
     if (!st) return;
     st.appearT = T;
     lastFoundT = T;
-    if (k === 0 || stars[k - 1].round !== st.round) {
-      say("hint", ROUNDS[st.round].hint);
-      hintUntil = T + 3.5;
-    }
   }
   const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
   addEventListener("pointermove", (e) => {
@@ -432,7 +678,11 @@
   function startCamera() {
     if (camReady) return camReady;
     const video = $("gazeVideo");
-    camReady = (window.GazeTracker ? GazeTracker.start(video) : Promise.reject(new Error("沒有載入 gazeTracker.js")))
+    camReady = (
+      window.GazeTracker
+        ? GazeTracker.start(video)
+        : Promise.reject(new Error("沒有載入 gazeTracker.js"))
+    )
       .then(() => {
         camReadyDone = true;
         return "eye";
@@ -454,23 +704,14 @@
   }
   let camReadyDone = false;
   let hintUntil = 0;
-  /* 重新對焦：fix = null（沒在對焦）｜{ type:'center' }（快速置中）｜{ type:'full' }（完整重新對焦） */
+  /* 重新對焦：fix = null（沒在對焦）｜{ type:'full' }（按「重新對焦」按鈕，完整重新對焦） */
   let fix = null;
-  async function quickCenter() {
-    if (fix || mode !== "seek" || reveal || gazeMode !== "eye") return;
-    fix = { type: "center", t0: T, phase: "settle", k: 0 };
-    say("sub", "看著中間的光點，重新置中");
-    const ok = await GazeTracker.recenter([W / 2, H / 2], { settle: 500, collect: 900 });
-    fix = null;
-    hole.x = W / 2;
-    hole.y = H / 2;
-    hole.vx = hole.vy = 0;
-    say("hint", ok ? "置中好了" : "沒有對到，再眨三下試試");
-    hintUntil = T + 2;
-  }
   async function fullRecalibrate() {
     if (fix || mode !== "seek" || reveal || gazeMode !== "eye") return;
-    fix = { type: "full", calib: { i: 0, phase: "settle", k: 0, points: calibPoints() } };
+    fix = {
+      type: "full",
+      calib: { i: 0, phase: "settle", k: 0, points: calibPoints() },
+    };
     say("sub", "重新對焦：頭不動，看著亮起來的光點");
     await GazeTracker.calibrate(
       fix.calib.points,
@@ -482,14 +723,6 @@
     say("hint", "對焦好了");
     hintUntil = T + 2;
   }
-  if (window.GazeTracker) GazeTracker.onTripleBlink = quickCenter; // 快速眨眼三下 → 快速置中
-  addEventListener("keydown", (e) => {
-    if (e.repeat) return;
-    if (e.code === "Space") {
-      e.preventDefault();
-      quickCenter(); // 空白鍵 → 快速置中
-    } else if (e.key === "r" || e.key === "R") fullRecalibrate(); // R → 完整重新對焦
-  });
   let statusMsg = "",
     statusUntil = 0;
 
@@ -519,7 +752,8 @@
     }
     // 等鏡頭看到臉再開始對焦（最多等 10 秒）
     const t0 = performance.now();
-    while (!GazeTracker.faceVisible && performance.now() - t0 < 10000) await new Promise((r) => setTimeout(r, 100));
+    while (!GazeTracker.faceVisible && performance.now() - t0 < 10000)
+      await new Promise((r) => setTimeout(r, 100));
     const pts = calibPoints();
     for (let attempt = 0; attempt < 2; attempt++) {
       calib = { i: 0, phase: "settle", k: 0, points: pts };
@@ -549,7 +783,8 @@
 
   /* 現在眼睛（或滑鼠）指的位置 */
   function pointer() {
-    if (gazeMode === "eye" && window.GazeTracker && GazeTracker.gaze.ok) return [GazeTracker.gaze.x, GazeTracker.gaze.y];
+    if (gazeMode === "eye" && window.GazeTracker && GazeTracker.gaze.ok)
+      return [GazeTracker.gaze.x, GazeTracker.gaze.y];
     if (gazeMode === "mouse") return [mouse.x, mouse.y];
     return null;
   }
@@ -664,15 +899,8 @@
   }
 
   function updateSeek() {
-    if (fix) {
-      // 對焦中：鏡筒不動、也不算找星星
-      if (fix.type === "center") {
-        const t = T - fix.t0;
-        fix.phase = t < 0.5 ? "settle" : "collect";
-        fix.k = t < 0.5 ? t / 0.5 : clamp((t - 0.5) / 0.9, 0, 1);
-      }
-      return;
-    }
+    // 對焦中：鏡筒不動、也不算找星星
+    if (fix) return;
     const p = pointer();
     if (p) {
       // 鏡筒跟著眼睛（彈簧，跟得上但不會抖）
@@ -689,16 +917,17 @@
     const zone = holeR * CFG.findZone;
     const cur = stars[target];
     if (cur && !cur.found && cur.appearT !== null && starVis(cur) > 0.3) {
-      const inside = Math.hypot(cur.x - L[0], cur.y - L[1]) < zone || Math.hypot(cur.x - R[0], cur.y - R[1]) < zone;
+      const inside =
+        Math.hypot(cur.x - L[0], cur.y - L[1]) < zone ||
+        Math.hypot(cur.x - R[0], cur.y - R[1]) < zone;
       if (inside) {
         cur.found = true;
         cur.foundT = T;
         lastFoundT = T;
         chime(target);
         target++;
-        // 下一顆：同一回合就很快出現；換回合時停一下
-        const next = stars[target];
-        nextAt = next ? T + (next.round !== cur.round ? CFG.roundGap : CFG.nextDelay) : 0;
+        // 下一顆很快出現
+        nextAt = stars[target] ? T + CFG.nextDelay : 0;
       }
     }
     if (nextAt && T >= nextAt) {
@@ -706,16 +935,25 @@
       showStar(target);
     }
     const n = target;
-    if (window.GameLayout) GameLayout.setProgress(n, { duration: stars.length, count: n, goal: stars.length });
-    if (n === stars.length && !reveal) reveal = { t0: T + 0.9, x: hole.x, y: hole.y };
+    if (window.GameLayout)
+      GameLayout.setProgress(n, {
+        duration: stars.length,
+        count: n,
+        goal: stars.length,
+      });
+    if (n === stars.length && !reveal)
+      reveal = { t0: T + 0.9, x: hole.x, y: hole.y };
   }
   function drawSeek() {
     drawHoles(hole.x, hole.y, holeHalf, holeR, 1, 1);
     if (fix) {
       g.fillStyle = "rgba(8,9,13,.72)";
       g.fillRect(0, 0, W, H);
-      if (fix.type === "center") drawFocusPoint(W / 2, H / 2, fix.phase, fix.k);
-      else drawFocusPoint(...fix.calib.points[fix.calib.i], fix.calib.phase, fix.calib.k);
+      drawFocusPoint(
+          ...fix.calib.points[fix.calib.i],
+          fix.calib.phase,
+          fix.calib.k,
+        );
       return;
     }
     // 星星的光從望遠鏡外面透出來一點點，讓眼睛知道下一顆在哪個方向
@@ -745,31 +983,45 @@
     }
   }
 
-  /* 星座：鏡筒放大到全螢幕 → 連線 → 猴子外框 → 猴子圖浮現 */
-  const RV = { expand: 3.0, lines: 2.2, outline: 2.8, monkey: 3.4, hold: 1.8 }; // expand：鏡筒放大＋星星飛回猴子臉
+  /* 星座：鏡筒放大到全螢幕 → 星星之間連白線 → 猴子圖浮現 */
+  const RV = { expand: 3.0, lines: 2.2, monkey: 3.4, hold: 1.8 }; // expand：鏡筒放大＋星星飛回猴子臉
   function drawReveal() {
     const t = T - reveal.t0;
     const big = Math.hypot(W, H);
     const ek = easeInOut(t / 1.8);
-    // 星星從畫面邊緣，飛回猴子臉外框上的位置
+    // 星星從找到的位置，飛回猴子臉外框上的位置
     const gk = easeInOut((t - 0.7) / (RV.expand - 0.7));
     for (const st of stars) {
       st.x = lerp(st.px, st.sx, gk);
       st.y = lerp(st.py, st.sy, gk);
     }
     // 1 鏡筒放大到全螢幕（兩個圓一起長大，最後整個畫面都是夜空）
-    drawHoles(lerp(reveal.x, W / 2, ek), lerp(reveal.y, H / 2, ek), holeHalf * (1 - ek), lerp(holeR, big, ek), 1, 1 - ek, false);
+    drawHoles(
+      lerp(reveal.x, W / 2, ek),
+      lerp(reveal.y, H / 2, ek),
+      holeHalf * (1 - ek),
+      lerp(holeR, big, ek),
+      1,
+      1 - ek,
+      false,
+    );
     const tl = t - RV.expand;
     if (tl <= 0) {
       for (const st of stars) drawStar(st, 1);
       return;
     }
     // 4 猴子圖一點點淡淡地浮現在線的位置（畫在線的下面）
-    const tm = tl - RV.lines - RV.outline;
+    const tm = tl - RV.lines;
     if (tm > 0) {
       g.save();
       g.globalAlpha = CFG.monkeyAlpha * smooth(tm / RV.monkey);
-      g.drawImage(IMG.monkeyFace, face.x, face.y, FACE_W * face.s, FACE_H * face.s);
+      g.drawImage(
+        IMG.monkeyFace,
+        face.x,
+        face.y,
+        FACE_W * face.s,
+        FACE_H * face.s,
+      );
       g.restore();
     }
     const fadeStars = 1 - 0.5 * smooth(tm / RV.monkey);
@@ -790,23 +1042,6 @@
       g.lineTo(lerp(a.x, b.x, k), lerp(a.y, b.y, k));
     }
     g.stroke();
-    // 3 猴子臉的外框（平滑曲線）從頭頂開始描一圈
-    const to = tl - RV.lines;
-    if (to > 0) {
-      const ok = easeInOut(to / RV.outline);
-      const n = Math.max(2, Math.round(OUTLINE.length * ok));
-      g.lineWidth = 1.8;
-      g.shadowColor = "rgba(242,226,160,.6)";
-      g.shadowBlur = 10;
-      g.strokeStyle = "rgba(246,240,222,.9)";
-      g.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const [x, y] = toScreen(OUTLINE[i % OUTLINE.length]);
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.stroke();
-      g.shadowBlur = 0;
-    }
     g.restore();
     for (const st of stars) drawStar(st, fadeStars);
     if (tm > RV.monkey + RV.hold && mode !== "end") finish();
@@ -843,7 +1078,12 @@
   };
   function begin() {
     setMode("intro");
-    if (window.GameLayout) GameLayout.setProgress(0, { duration: STAR_TOTAL, count: 0, goal: STAR_TOTAL });
+    if (window.GameLayout)
+      GameLayout.setProgress(0, {
+        duration: STAR_TOTAL,
+        count: 0,
+        goal: STAR_TOTAL,
+      });
     startCamera(); // 開場時就先在背景開鏡頭、載入模型
   }
 
@@ -896,17 +1136,29 @@
     g.restore();
 
     // 文字
-    const faceLost = (mode === "seek" || (mode === "calib" && camReadyDone)) && gazeMode === "eye" && window.GazeTracker && !GazeTracker.faceVisible;
-    if (mode === "calib" && !camReadyDone) say("status", "鏡頭準備中…（第一次會比較久）");
+    const faceLost =
+      (mode === "seek" || (mode === "calib" && camReadyDone)) &&
+      gazeMode === "eye" &&
+      window.GazeTracker &&
+      !GazeTracker.faceVisible;
+    if (mode === "calib" && !camReadyDone)
+      say("status", "鏡頭準備中…（第一次會比較久）");
     else if (faceLost) say("status", "看不到臉了，請正對鏡頭");
     else if (T < statusUntil) say("status", statusMsg);
-    show("status", (mode === "calib" && !camReadyDone) || faceLost || T < statusUntil);
-    show("title", (mode === "intro" && modeT > 1.0) || (mode === "calib" && modeT < 0.6));
-    if (mode === "calib") say("sub", "先對焦：頭不動，看著亮起來的光點");
+    show(
+      "status",
+      (mode === "calib" && !camReadyDone) || faceLost || T < statusUntil,
+    );
+    show(
+      "title",
+      (mode === "intro" && modeT > 1.0) || (mode === "calib" && modeT < 0.6),
+    );
+    if (mode === "calib") say("sub", "開始前先對焦：頭不動，眼球跟著光點移動");
     show("sub", (mode === "calib" && !!calib) || (mode === "seek" && !!fix));
-    // 不準時的救援方法：找星時一開始、還有很久沒找到星星時提示
+    // 不準時可以按「重新對焦」按鈕（只有找星、用眼睛控制時才顯示）
     const canFix = mode === "seek" && gazeMode === "eye" && !fix && !reveal;
-    show("fixTip", canFix && (modeT < 12 || T - lastFoundT > CFG.helpAfter));
+    // 找星時，最下面一直顯示一句小提示
+    show("seekTip", mode === "seek" && !fix && !reveal);
     const btn = $("recalBtn");
     if (btn) btn.hidden = !canFix;
     show("hint", mode === "seek" && T < hintUntil);
@@ -916,6 +1168,8 @@
 
   /* ---------------- 互動 ---------------- */
   function restart() {
+    starPts = randomStarPts(); // 每次重玩，星星換新的位置
+    layout();
     stars.forEach((s) => {
       s.found = false;
       s.dwell = 0;
@@ -933,7 +1187,8 @@
   cv.addEventListener("pointerdown", () => {
     ensureAudio();
     if (!started || paused) return;
-    if (mode === "intro" && modeT > 1) modeT = CFG.introTime; // 點一下跳過開場
+    if (mode === "intro" && modeT > 1)
+      modeT = CFG.introTime; // 點一下跳過開場
     else if (mode === "end" && ownEnd && modeT > 2) restart();
   });
   addEventListener("keydown", (e) => {

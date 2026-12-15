@@ -41,8 +41,9 @@ const ART = {
 const N_SLOW = 4; // 前半有幾段（請用偶數，左右才會一樣多）
 const RAPID = {
   n: 8, // 後半有幾根樹枝（左右輪流）
-  from: 2.6, // 後半第一根到第二根隔幾秒
-  to: 1.3, // 最後兩根隔幾秒（中間平均變快）
+  // 固定節奏：每一串隔一樣的秒數，左右輪流（from = to 就是固定拍子；想要越來越快就把 to 調小）
+  from: 1.9, // 後半第一根到第二根隔幾秒
+  to: 1.9, // 最後兩根隔幾秒
   lead: 4.5, // 進入後半後，第一根樹枝幾秒後到（前面會先出現提示）
 };
 const N = N_SLOW + RAPID.n; // 一趟總共幾段
@@ -511,7 +512,7 @@ const FW = {
   zHit: 1.15, // 猴子站的深度：樹枝尖端在這裡掃過肩膀
   zVis: 4.3, // 樹從多遠的地方開始從暗處浮現
   gap: 0.9, // 同一邊兩棵樹的間距
-  speed: 0.72, // 走路速度（深度單位／秒）
+  speed: 1.1, // 走路速度（深度單位／秒）
   holdSpeed: 0.5, // 停住閃樹枝時，速度剩幾成
   exitFrom: 14, // 出口一開始在多遠
   exitTo: 2.4, // 走完四段樹枝時出口在多遠（之後走到盡頭再一口氣進去）
@@ -601,8 +602,8 @@ const TUN2 = {
   endNear: 0.55, // 最後一根藤蔓過去時，原圖已經放大到多少（1 = 滿版）
   endOut: 1.5, // 走出去時放大到多少（再大就是走進盡頭的洞裡）
   // 估算每一段大約會走多遠（用來分配「盡頭靠近」的進度）：前半每段、後半每根
-  wSlow: 6.5,
-  wRapid: 1.5,
+  wSlow: 7.5,
+  wRapid: 2.1,
   sMax: 5, // 一段放大到幾倍就拿掉（洞已經比畫面大）
   sMin: 0.004, // 小於這個就不畫
 };
@@ -1440,17 +1441,10 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- 遊戲流程 ----------
-// 左右隨機，但兩邊一樣多，也不會連續三次同一邊
+// 左右輪流（第一段隨機從左或右開始），閃避才有固定的節奏
 function makeSeq(n) {
-  let s;
-  do {
-    s = Array.from({ length: n }, (_, i) => (i % 2 ? 1 : -1));
-    for (let i = s.length - 1; i > 0; i--) {
-      const j = (Math.random() * (i + 1)) | 0;
-      [s[i], s[j]] = [s[j], s[i]];
-    }
-  } while (s.some((v, i) => i >= 2 && v === s[i - 1] && v === s[i - 2]));
-  return s;
+  const first = Math.random() < 0.5 ? -1 : 1;
+  return Array.from({ length: n }, (_, i) => (i % 2 ? -first : first));
 }
 function begin() {
   $("#intro").hidden = true;
@@ -1483,7 +1477,7 @@ function begin() {
 function setPhase(p) {
   G.phase = p;
   G.t = 0;
-  if (p === "walk") G.walkFor = 0.5 + Math.random() * 0.6;
+  if (p === "walk") G.walkFor = 0.4; // 固定的間隔，節奏比較穩
 }
 function finishCalib() {
   const a = G.samples.filter(Boolean);
@@ -1635,7 +1629,7 @@ function update(dt) {
         break;
       case "clear":
         G.calm = Math.abs(S.yaw) < T * 0.6 ? G.calm + dt : 0;
-        if ((G.calm > 0.4 && G.t > 0.8) || G.t > 3) setPhase("walk");
+        if ((G.calm > 0.4 && G.t > 0.5) || G.t > 3) setPhase("walk");
         break;
     }
   }

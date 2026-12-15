@@ -61,11 +61,8 @@
       transition: transform .6s cubic-bezier(.2,.8,.2,1); }
     .bc-core svg * { vector-effect: non-scaling-stroke; }
     .bc-core .ln { fill: none; stroke: currentColor; stroke-width: 1; }
-    .bc-core .fl { fill: currentColor; }
-    .bc-core .side { opacity: 0; transition: opacity .5s cubic-bezier(.2,.8,.2,1); }
     .bc-core .inner { transform-box: fill-box; transform-origin: center; }
     .bc-core.hover svg { --r: 45deg; --s: 1.2; }
-    .bc-core.hover .side { opacity: 1; }
     .bc-core.down svg { --s: .78; }
   `;
   document.head.appendChild(style);
@@ -75,10 +72,7 @@
   const halo = make('bc bc-halo out');
   const core = make('bc bc-core out', `
     <svg viewBox="0 0 30 30">
-      <circle class="ln" cx="15" cy="15" r="12"/>
       <circle class="ln inner" cx="15" cy="15" r="5"/>
-      <circle class="fl" cx="15" cy="3" r="1.3"/><circle class="fl" cx="15" cy="27" r="1.3"/>
-      <circle class="fl side" cx="3" cy="15" r="1.3"/><circle class="fl side" cx="27" cy="15" r="1.3"/>
     </svg>`);
   const inner = core.querySelector('.inner');
   // body 有 data-dialog-breath-cursor：平常不顯示，等 setSurface(視窗) 才出現
