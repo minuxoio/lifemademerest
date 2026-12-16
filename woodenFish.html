@@ -76,13 +76,12 @@
         <div class="intro-right">
           <h2>我敲棒</h2>
           <p>
-            木魚在畫面中間，小珠子會從上面慢慢掉下來。拿起手邊的筆或筷子，珠子落到木魚頭頂圈圈的時候，對準木魚敲下去。
+            拿起桌上任何棒狀的東西（筆、筷子都可以），<br />
+            跟著音樂節奏敲，木魚有時會跑到左邊、有時會跑到右邊。
           </p>
-          <p>敲得準，木魚就會發光，功德也會一直累積。</p>
           <p>
-            木魚有時會換到左邊或右邊，跟著它敲就好。三關都完成，就算休行成功。
+            敲得準，木魚就會發光，功德也會一直累積。三關都完成，就算休行成功。
           </p>
-          <p class="note">請按「允許」開啟鏡頭</p>
           <button id="startBtn" class="pill">開始休行</button>
           <p id="status"></p>
           <button id="kbBtn" class="link-btn hidden">
@@ -229,7 +228,21 @@
         <label class="vol check"
           ><span>顯示筆尖</span><input id="optShowTip" type="checkbox"
         /></label>
-        <p>敲了沒反應就調高靈敏度；節拍總是差一點，就調延遲補償。</p>
+        <label class="vol check"
+          ><span>追蹤哪一個</span
+          ><select id="optGrip">
+            <option value="auto">自動（倒數時判斷）</option>
+            <option value="finger">食指指尖</option>
+            <option value="pen">筆、筷子的尖端</option>
+          </select></label
+        >
+        <label class="vol check"
+          ><span>只露出筆時也偵測（容易誤觸）</span
+          ><input id="optAlone" type="checkbox"
+        /></label>
+        <p>
+          敲了沒反應就調高靈敏度；節拍總是差一點，就調延遲補償。「追蹤哪一個」預設會在倒數時自己判斷（伸出食指就追指尖、握著筆就追筆尖），判斷錯的話可以手動指定。
+        </p>
         <button id="settingsClose" class="pill tiny inline">關閉</button>
       </div>
     </div>
@@ -245,13 +258,12 @@
         <div class="intro-right">
           <h2>我敲棒</h2>
           <p>
-            木魚在畫面中間，小珠子會從上面慢慢掉下來。拿起手邊的筆或筷子，珠子落到木魚頭頂圈圈的時候，對準木魚敲下去。
+            拿起桌上任何棒狀的東西（筆、筷子都可以），<br />
+            跟著音樂節奏敲，木魚有時會跑到左邊、有時會跑到右邊。
           </p>
-          <p>敲得準，木魚就會發光，功德也會一直累積。</p>
           <p>
-            木魚有時會換到左邊或右邊，跟著它敲就好。三關都完成，就算休行成功。
+            敲得準，木魚就會發光，功德也會一直累積。三關都完成，就算休行成功。
           </p>
-          <p class="note">請按「允許」開啟鏡頭</p>
         </div>
       </div>
     </div>

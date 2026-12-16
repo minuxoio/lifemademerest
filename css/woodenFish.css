@@ -12,10 +12,14 @@
   font-weight: 100 900;
   font-stretch: 50% 200%;
   font-display: swap;
-  src: local("ZevHeiTC-N"), local("ZevHeiTC N"), local("Zev Hei TC N"),
-    local("ZevHeiTC"), url("fonts/ZevHeiTC-N.woff2") format("woff2"),
-    url("fonts/ZevHeiTC-N.otf") format("opentype"),
-    url("fonts/ZevHeiTC-N.ttf") format("truetype");
+  src:
+    local("ZevHeiTC-N"),
+    local("ZevHeiTC N"),
+    local("Zev Hei TC N"),
+    local("ZevHeiTC"),
+    url("../fonts/ZevHeiTC-N.woff2") format("woff2"),
+    url("../fonts/ZevHeiTC-N.otf") format("opentype"),
+    url("../fonts/ZevHeiTC-N.ttf") format("truetype");
 }
 
 /* ============ 顏色（來自你的色票） ============ */
@@ -30,8 +34,9 @@
   --u: calc(
     100vw / 1920
   ); /* 畫板上的 1 單位（不用改）。下面所有「大小」都是畫板上的數字，網頁會依視窗寬度等比縮放 */
-  --title: "ZevHei", "ZevHeiTC-N", "Noto Sans TC", "PingFang TC",
-    "Microsoft JhengHei", sans-serif; /* ← 字體：要換字體就改這一行（第一個是 ZevHeiTC-N） */
+  --title:
+    "ZevHei", "ZevHeiTC-N", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+    sans-serif; /* ← 字體：要換字體就改這一行（第一個是 ZevHeiTC-N） */
   --sub: var(--title);
 
   /* ───── 左上 logo「生活逼我休行」和關卡名「第一關」 ───── */
@@ -65,7 +70,9 @@
 #levelName {
   font-weight: var(--logo-wght);
   font-stretch: calc(var(--logo-wdth) * 1%);
-  font-variation-settings: "wght" var(--logo-wght), "wdth" var(--logo-wdth);
+  font-variation-settings:
+    "wght" var(--logo-wght),
+    "wdth" var(--logo-wdth);
   letter-spacing: var(--logo-ls);
 }
 .intro-right h2,
@@ -79,7 +86,9 @@
 .pill {
   font-weight: var(--title-wght);
   font-stretch: calc(var(--title-wdth) * 1%);
-  font-variation-settings: "wght" var(--title-wght), "wdth" var(--title-wdth);
+  font-variation-settings:
+    "wght" var(--title-wght),
+    "wdth" var(--title-wdth);
   letter-spacing: var(--title-ls);
 }
 #toast,
@@ -87,7 +96,9 @@
 #breathWord {
   font-weight: var(--cue-wght);
   font-stretch: calc(var(--cue-wdth) * 1%);
-  font-variation-settings: "wght" var(--cue-wght), "wdth" var(--cue-wdth);
+  font-variation-settings:
+    "wght" var(--cue-wght),
+    "wdth" var(--cue-wdth);
   letter-spacing: var(--cue-ls);
 }
 
@@ -104,7 +115,9 @@ body {
   font-family: var(--sub);
   font-weight: var(--body-wght);
   font-stretch: calc(var(--body-wdth) * 1%);
-  font-variation-settings: "wght" var(--body-wght), "wdth" var(--body-wdth);
+  font-variation-settings:
+    "wght" var(--body-wght),
+    "wdth" var(--body-wdth);
   letter-spacing: var(--body-ls);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -202,7 +215,9 @@ body::after {
   color: #fff;
   cursor: pointer;
   opacity: 0.92;
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
 .ibtn:hover {
   opacity: 1;
@@ -313,7 +328,9 @@ main {
   padding: 14px 52px;
   font-size: max(16px, calc(28 * var(--u)));
   cursor: pointer;
-  transition: background 0.3s, color 0.3s;
+  transition:
+    background 0.3s,
+    color 0.3s;
 }
 .pill:hover {
   background: #fff;
@@ -362,7 +379,9 @@ main {
   opacity: 0;
   transition: opacity 0.5s;
   white-space: nowrap;
-  text-shadow: 0 0 14px #000, 0 0 4px #000;
+  text-shadow:
+    0 0 14px #000,
+    0 0 4px #000;
 }
 #toast.show {
   opacity: 0.95;
@@ -400,7 +419,8 @@ main {
     #ecc8d6,
     #c3e3df
   );
-  box-shadow: 0 0 12px rgba(207, 198, 230, 0.9),
+  box-shadow:
+    0 0 12px rgba(207, 198, 230, 0.9),
     0 0 22px rgba(198, 216, 234, 0.5);
 }
 #progressText {
@@ -482,7 +502,9 @@ main {
   height: 4px;
   width: 0;
   background: var(--c);
-  box-shadow: 0 0 14px var(--c), 0 0 26px var(--c);
+  box-shadow:
+    0 0 14px var(--c),
+    0 0 26px var(--c);
 }
 #breathBar b {
   position: absolute;
@@ -509,7 +531,9 @@ main {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  transition: opacity 0.5s, visibility 0s 0.5s;
+  transition:
+    opacity 0.5s,
+    visibility 0s 0.5s;
 }
 .overlay.full {
   background: #000;
@@ -708,7 +732,9 @@ main {
     rgba(255, 255, 255, 0.08),
     rgba(255, 255, 255, 0.02)
   );
-  transition: transform 0.18s ease-out, box-shadow 0.35s;
+  transition:
+    transform 0.18s ease-out,
+    box-shadow 0.35s;
   will-change: transform;
 }
 .card-face:hover {
@@ -811,7 +837,11 @@ main {
   cursor: pointer;
   background: transparent;
   color: #fff;
-  transition: background 0.25s, color 0.25s, box-shadow 0.3s, border-color 0.3s,
+  transition:
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.3s,
+    border-color 0.3s,
     transform 0.2s;
   padding: 0 8px;
 }
@@ -833,7 +863,9 @@ main {
 }
 .tile:hover {
   border-color: var(--c);
-  box-shadow: 0 0 22px var(--c), inset 0 0 18px rgba(255, 255, 255, 0.06);
+  box-shadow:
+    0 0 22px var(--c),
+    inset 0 0 18px rgba(255, 255, 255, 0.06);
   transform: translateY(-3px);
 }
 .tile.off {
@@ -880,7 +912,9 @@ main {
   opacity: 0;
   transition: opacity 0.5s;
   pointer-events: none;
-  text-shadow: 0 0 10px #000, 0 0 4px #000;
+  text-shadow:
+    0 0 10px #000,
+    0 0 4px #000;
 }
 #sysmsg.show {
   opacity: 0.95;
@@ -958,18 +992,24 @@ main {
   font-family: var(--title);
   font-weight: var(--cue-wght);
   font-stretch: calc(var(--cue-wdth) * 1%);
-  font-variation-settings: "wght" var(--cue-wght), "wdth" var(--cue-wdth);
+  font-variation-settings:
+    "wght" var(--cue-wght),
+    "wdth" var(--cue-wdth);
   letter-spacing: var(--cue-ls);
   font-size: max(24px, calc(var(--cue-size) * var(--u)));
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
-  text-shadow: 0 0 14px #000, 0 0 4px #000;
+  text-shadow:
+    0 0 14px #000,
+    0 0 4px #000;
   animation: popRise 0.9s ease-out forwards;
 }
 .popupPerfect {
   color: #fff;
-  text-shadow: 0 0 18px rgba(237, 224, 180, 0.9), 0 0 4px #000;
+  text-shadow:
+    0 0 18px rgba(237, 224, 180, 0.9),
+    0 0 4px #000;
 }
 .popupHit {
   color: #fff;
@@ -1020,4 +1060,16 @@ main {
   height: 20px;
   background: none;
   accent-color: #fff;
+}
+
+#optGrip {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.25em 0.8em;
+  font: inherit;
+}
+#optGrip option {
+  color: #111;
 }
