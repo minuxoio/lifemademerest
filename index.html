@@ -8,15 +8,17 @@
     />
     <title>生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
-    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css?v=breathSettings" />
     <link rel="stylesheet" href="css/index.css" />
     <link rel="stylesheet" href="css/about.css" />
     <script defer src="js/grainRipple.js"></script>
     <script defer src="js/breathCursor.js"></script>
-    <script defer src="js/index.js"></script>
+    <script defer src="js/settings.js"></script>
+    <script defer src="js/index.js?v=breathSettings"></script>
     <script defer src="js/ringPulse.js"></script>
     <script defer src="js/about.js"></script>
     <script defer src="js/layoutGuide.js"></script>
+    <link rel="stylesheet" href="css/settings.css" />
   </head>
   <body
     id="top"
@@ -213,47 +215,10 @@
       <p>設計團隊<span>待補</span></p>
       <p>畢業製作<span>待補</span></p>
     </footer>
-    <!-- 設定面板：沿用 xiuxingFrame.css 的共用 .pauseModal 樣式 -->
     <dialog
       id="settingsModal"
       class="pauseModal pauseModalSettings"
       aria-labelledby="settingsModalTitle"
-    >
-      <h2 class="pauseModalTitle" id="settingsModalTitle">設定</h2>
-      <button class="pauseModalClose" type="button" aria-label="關閉設定">
-        ×
-      </button>
-      <div class="pauseModalControls">
-        <div class="pauseModalRow">
-          <button
-            class="volumeToggle"
-            type="button"
-            aria-label="音效靜音"
-            aria-pressed="false"
-          >
-            <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"
-              />
-              <g class="volumeWaves" transform="translate(17 12)">
-                <path d="M0 -3 Q2 0 0 3" />
-                <path d="M3 -5 Q6.5 0 3 5" />
-                <path d="M6 -7 Q11 0 6 7" />
-              </g>
-              <path class="volumeSlash" d="M2 1 L23 23" />
-            </svg>
-          </button>
-          <label for="effectsVolume">音效</label>
-          <input
-            type="range"
-            id="effectsVolume"
-            name="effects"
-            min="0"
-            max="100"
-            step="1"
-          />
-        </div>
-      </div>
-    </dialog>
+    ></dialog>
   </body>
 </html>

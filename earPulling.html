@@ -10,10 +10,11 @@
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/gameSlider.css" />
-    <link rel="stylesheet" href="css/xiuxingFrame.css?v=gameCue" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css?v=breathSettings" />
     <link rel="stylesheet" href="css/targetHalo.css" />
     <link rel="stylesheet" href="css/earPulling.css" />
     <script defer src="js/layoutGuide.js"></script>
+    <link rel="stylesheet" href="css/settings.css" />
   </head>
   <body class="earPullingPage" data-dialog-freeze-frame>
     <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
@@ -72,32 +73,7 @@
       id="settings-modal"
       class="pauseModal pauseModalSettings"
       aria-labelledby="settings-modal-title"
-    >
-      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
-      <button class="pauseModalClose" type="button" aria-label="關閉設定">
-        ×
-      </button>
-      <div class="pauseModalControls">
-        <label class="pauseModalRow">
-          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
-            <path
-              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
-            />
-          </svg>
-          <span>音樂</span>
-          <input type="range" name="music" min="0" max="100" step="1" />
-        </label>
-        <label class="pauseModalRow">
-          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
-            <path
-              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
-            />
-          </svg>
-          <span>音效</span>
-          <input type="range" name="effects" min="0" max="100" step="1" />
-        </label>
-      </div>
-    </dialog>
+    ></dialog>
 
     <!-- 1.1：白色 3 → 2 → 1 與同時填滿的長條進度。 -->
     <section
@@ -194,7 +170,8 @@
 
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/xiuxingFrame.js?v=iconOnly"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/xiuxingFrame.js?v=breathSettings"></script>
     <script src="js/earPulling.js"></script>
   </body>
 </html>
