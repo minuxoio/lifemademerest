@@ -1,28 +1,13 @@
-/* ============ 字體：ZevHeiTC-N ============
-   先在電腦安裝字體（或 Adobe Fonts 啟用）；或把字體檔放進 fonts 資料夾，檔名叫 ZevHeiTC-N.woff2 / .otf / .ttf 其中一個就行。
-   字體規範（畫板 1920 寬為準，網頁會依視窗寬度等比縮放，--u = 畫板上的 1 單位）：
-     標題        粗 400　寬 125　距 135
-     內文        24　粗 350　寬 100　距 100　行距 34
-     左上 logo   24　粗 400　寬 125　距 135
-     遊戲中主要指示  60（粗細、寬度、字距跟標題一樣）
-   「距」是 Illustrator 的字距調整（千分之一個字寬），135 = 0.135em。 */
-@font-face {
-  font-family: "ZevHei";
-  font-style: normal;
-  font-weight: 100 900;
-  font-stretch: 50% 200%;
-  font-display: swap;
-  src:
-    local("ZevHeiTC-N"),
-    local("ZevHeiTC N"),
-    local("Zev Hei TC N"),
-    local("ZevHeiTC"),
-    url("../fonts/ZevHeiTC-N.woff2") format("woff2"),
-    url("../fonts/ZevHeiTC-N.otf") format("opentype"),
-    url("../fonts/ZevHeiTC-N.ttf") format("truetype");
-}
+/* =====================================================================
+   我敲棒（敲木魚）：遊戲專用樣式
+   頁首、暫停／設定視窗、說明頁、結束畫面、進度列都用共用的 xiuxingFrame.css 與 gameSlider.css，
+   這裡只放遊戲畫面（木魚畫布、敲擊回饋、倒數、系統提示）的樣式。
+   字體規範（畫板 1920 寬為準，--u = 畫板上的 1 單位，由 xiuxingFrame.css 定義）：
+     遊戲中主要指示  24　粗 400　寬 125　距 135
+     倒數大數字      260
+   ===================================================================== */
 
-/* ============ 顏色（來自你的色票） ============ */
+/* 馬卡龍色：js/woodenFish.js 會從這裡讀顏色（木魚光暈、顆粒），要換色改這裡就好 */
 :root {
   --lav: #cfc6e6;
   --green: #c5dec9;
@@ -31,69 +16,23 @@
   --cream: #ede0b4;
   --pink: #ecc8d6;
   --mint: #c3e3df;
-  --u: calc(
-    100vw / 1920
-  ); /* 畫板上的 1 單位（不用改）。下面所有「大小」都是畫板上的數字，網頁會依視窗寬度等比縮放 */
-  --title:
-    "ZevHei", "ZevHeiTC-N", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
-    sans-serif; /* ← 字體：要換字體就改這一行（第一個是 ZevHeiTC-N） */
-  --sub: var(--title);
+}
 
-  /* ───── 左上 logo「生活逼我休行」和關卡名「第一關」 ───── */
-  --logo-size: 24; /* 大小 */
-  --logo-wght: 400; /* 粗 */
-  --logo-wdth: 125; /* 寬 */
-  --logo-ls: 0.135em; /* 距（字距）：135 = .135em */
-
-  /* ───── 標題（前導的「吹蠟燭」、彈窗標題、選單、圖鑑名稱、按鈕） ───── */
-  --title-size: 40; /* 大小（只有前導標題和彈窗標題用這個；選單、圖鑑、按鈕的大小在下面各自的規則裡） */
-  --title-wght: 400; /* 粗 */
-  --title-wdth: 125; /* 寬 */
-  --title-ls: 0.135em; /* 距 */
-
-  /* ───── 內文（說明文字、字幕、進度「0 / 15」、彈窗內文） ───── */
-  --body-size: 24; /* 大小 */
-  --body-wght: 350; /* 粗 */
-  --body-wdth: 100; /* 寬 */
-  --body-ls: 0.1em; /* 距 */
-  --body-lh: 34; /* 行距 */
-
-  /* ───── 遊戲中主要指示（「對著蠟燭用力吹」、「深吸一口氣」）和倒數的大數字 ───── */
+.woodenFishPage {
+  /* ───── 遊戲中主要指示（「拿起筆準備敲！」、Perfect／+1）和倒數的大數字 ───── */
   --cue-size: 24; /* 指示文字大小 */
   --cue-wght: 400; /* 粗 */
   --cue-wdth: 125; /* 寬 */
   --cue-ls: 0.135em; /* 距 */
   --count-size: 260; /* 倒數「3 2 1」大數字的大小 */
+  /* 指示文字、系統提示放在底部進度列上方 */
+  --hudBottom: max(clamp(24px, 9dvh, 96px), env(safe-area-inset-bottom));
 }
-/* 下面是把上面的數字套到各個地方（一般不用改） */
-.logo,
-#levelName {
-  font-weight: var(--logo-wght);
-  font-stretch: calc(var(--logo-wdth) * 1%);
-  font-variation-settings:
-    "wght" var(--logo-wght),
-    "wdth" var(--logo-wdth);
-  letter-spacing: var(--logo-ls);
-}
-.intro-right h2,
-.card h3,
-.menu-card > button:not(.pill),
-.vol span,
-.dex-locked b,
-#dexName,
-#dexTitle,
-.tile b,
-.pill {
-  font-weight: var(--title-wght);
-  font-stretch: calc(var(--title-wdth) * 1%);
-  font-variation-settings:
-    "wght" var(--title-wght),
-    "wdth" var(--title-wdth);
-  letter-spacing: var(--title-ls);
-}
-#toast,
-#count,
-#breathWord {
+.woodenFishPage #toast,
+.woodenFishPage #count,
+.woodenFishPage #breathWord,
+.woodenFishPage .popup {
+  font-family: var(--game-font);
   font-weight: var(--cue-wght);
   font-stretch: calc(var(--cue-wdth) * 1%);
   font-variation-settings:
@@ -102,44 +41,31 @@
   letter-spacing: var(--cue-ls);
 }
 
-* {
-  box-sizing: border-box;
-}
-html,
-body {
-  margin: 0;
+/* 說明頁左側的解說動畫：畫布填滿共用的動畫框 */
+.woodenFishPage .xf-visual > .introCanvas {
+  display: block;
+  width: 100%;
   height: 100%;
-  background: #000;
-  color: #fff;
-  overflow: hidden;
-  font-family: var(--sub);
-  font-weight: var(--body-wght);
-  font-stretch: calc(var(--body-wdth) * 1%);
-  font-variation-settings:
-    "wght" var(--body-wght),
-    "wdth" var(--body-wdth);
-  letter-spacing: var(--body-ls);
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-}
-button {
-  font-family: inherit;
-  font-weight: inherit;
-  color: inherit;
 }
 
-/* 整個畫面蓋一層會動的細顆粒 */
-body::after {
+/* ============ 遊戲畫面（整個視窗） ============ */
+.woodenFishPage .fishGame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+/* 整個遊戲畫面蓋一層會動的細顆粒 */
+.woodenFishPage .fishGame::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: -60px;
   pointer-events: none;
-  z-index: 90;
   opacity: 0.13;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 1.2s steps(6) infinite;
+  animation: fishGrain 1.2s steps(6) infinite;
 }
-@keyframes grain {
+@keyframes fishGrain {
   0% {
     transform: translate(0, 0);
   }
@@ -159,223 +85,20 @@ body::after {
     transform: translate(0, 0);
   }
 }
-
-/* ============ 上方列：底是透明的，不擋畫面 ============ */
-#top {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 76px;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 3vw;
-  padding: 0 3.6vw;
-  background: none;
-  pointer-events: none;
-}
-#top button {
-  pointer-events: auto;
-}
-.logo {
-  font-family: var(--title);
-  font-size: max(15px, calc(var(--logo-size) * var(--u)));
-  white-space: nowrap;
-}
-.stage-name {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-#levelName {
-  font-family: var(--title);
-  font-size: max(15px, calc(var(--logo-size) * var(--u)));
-  white-space: nowrap;
-}
-#levelDesc {
-  font-size: max(14px, calc(var(--body-size) * var(--u)));
-  opacity: 0.75;
-  white-space: nowrap;
-}
-.right {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-/* 小圖示：粗細、大小都統一（描邊 3.2、44px） */
-.ibtn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: #fff;
-  cursor: pointer;
-  opacity: 0.92;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-}
-.ibtn:hover {
-  opacity: 1;
-  transform: scale(1.07);
-}
-.ibtn svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ibtn.big {
-  width: 68px;
-  height: 68px;
-}
-.ibtn.hidden {
-  display: none;
-}
-
-main {
-  position: fixed;
-  inset: 0;
-}
-.screen {
-  position: absolute;
-  inset: 0;
-  display: none;
-}
-.screen.active {
-  display: block;
-}
-
-/* ============ 前導 ============ */
-#intro.active,
-.guide-wrap {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 5vw;
-  padding: 76px 8vw 4vh;
-}
-.guide-wrap {
-  width: 100%;
-  height: 100%;
-}
-.intro-left {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-#introCanvas,
-#guideCanvas {
-  width: min(40vw, 52vh);
-  aspect-ratio: 1/1;
-  display: block;
-} /* 比較高，光暈和煙才不會在上緣被切掉 */
-#introCaption,
-#guideCaption {
-  margin: 0;
-  min-height: 3.4em;
-  text-align: center;
-  font-size: max(14px, calc(var(--body-size) * var(--u)));
-  line-height: calc(var(--body-lh) / var(--body-size));
-  transition: opacity 0.4s;
-  max-width: 30em;
-}
-#introCaption.out,
-#guideCaption.out {
-  opacity: 0;
-}
-.intro-right {
-  max-width: 32em;
-  max-height: 100%;
-  overflow-y: auto;
-  scrollbar-width: none;
-  padding: 2vh 0;
-}
-.intro-right::-webkit-scrollbar {
-  display: none;
-}
-.intro-right h2 {
-  font-family: var(--title);
-  font-size: max(22px, calc(var(--title-size) * var(--u)));
-  margin: 0 0 1em;
-}
-.intro-right p {
-  font-size: max(14px, calc(var(--body-size) * var(--u)));
-  line-height: calc(var(--body-lh) / var(--body-size));
-  margin: 0 0 1em;
-} /* 內文：24、行距 34 */
-.intro-right .note {
-  opacity: 0.6;
-}
-#status {
-  font-size: max(13px, calc(20 * var(--u)));
-  opacity: 0.75;
-  min-height: 1.6em;
-  margin: 1em 0 0;
-  line-height: 1.6;
-}
-
-.pill {
-  display: block;
-  margin: 1.6em auto 0;
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 999px;
-  padding: 14px 52px;
-  font-size: max(16px, calc(28 * var(--u)));
-  cursor: pointer;
-  transition:
-    background 0.3s,
-    color 0.3s;
-}
-.pill:hover {
-  background: #fff;
-  color: #000;
-}
-.pill:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.pill.small {
-  display: inline-block;
-  margin: 0;
-  padding: 12px 26px;
-  font-size: max(14px, calc(24 * var(--u)));
-}
-.pill.tiny {
-  position: absolute;
-  top: 22px;
-  right: 3.6vw;
-  margin: 0;
-  padding: 6px 22px;
-  font-size: max(13px, calc(20 * var(--u)));
-  z-index: 5;
-}
-.pill.tiny.inline {
-  position: static;
-  margin-top: 14px;
-}
-
-/* ============ 互動（畫面是整個視窗，上面那列只是浮在上面） ============ */
-#stage {
+.woodenFishPage #stage {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
 }
-#toast {
+.woodenFishPage #toast {
   position: absolute;
   left: 50%;
-  bottom: calc(5vh + 34px);
+  bottom: calc(var(--hudBottom) + 48px);
   transform: translateX(-50%);
-  font-family: var(--title);
   font-size: max(24px, calc(var(--cue-size) * var(--u)));
-  line-height: 1.2; /* 遊戲中主要指示：60 */
+  line-height: 1.2;
   opacity: 0;
   transition: opacity 0.5s;
   white-space: nowrap;
@@ -383,57 +106,28 @@ main {
     0 0 14px #000,
     0 0 4px #000;
 }
-#toast.show {
+.woodenFishPage #toast.show {
   opacity: 0.95;
 }
-#progressWrap {
-  position: absolute;
-  left: 50%;
-  bottom: 5vh;
-  transform: translateX(-50%);
-  width: min(46vw, 560px);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-#progress {
-  flex: 1;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.22);
-  position: relative;
-}
-#progressFill {
-  position: absolute;
-  left: 0;
-  top: -1px;
-  height: 4px;
-  width: 0;
-  transition: width 1s ease;
-  background: linear-gradient(
-    90deg,
-    #cfc6e6,
-    #c5dec9,
-    #f0cdbf,
-    #c6d8ea,
-    #ede0b4,
-    #ecc8d6,
-    #c3e3df
-  );
-  box-shadow:
-    0 0 12px rgba(207, 198, 230, 0.9),
-    0 0 22px rgba(198, 216, 234, 0.5);
-}
-#progressText {
-  font-size: max(14px, calc(var(--body-size) * var(--u)));
-  line-height: calc(var(--body-lh) / var(--body-size));
-  opacity: 0.8;
-  min-width: 3.5em;
-  text-align: right;
-} /* 內文：24、粗 350、寬 100、距 100、行距 34 */
 
-/* ============ 深呼吸倒數：正中間，「3 2 1」＋「深吸一口氣」＋吸氣進度條 ============ */
-#breath {
-  --c: #cfc6e6;
+/* 底部進度列：左側是目前關卡，佔用計時的位置（這一關沒有時間限制） */
+.woodenFishPage .gameHud > .hudLevel {
+  grid-column: 3 / 5;
+  grid-row: 1;
+  justify-self: end;
+  white-space: nowrap;
+}
+.woodenFishPage .gameHud > #seconds {
+  display: none;
+}
+@media (max-width: 760px) {
+  .woodenFishPage .gameHud > .hudLevel {
+    grid-column: 1 / 4;
+  }
+}
+
+/* ============ 倒數：正中間，「3 2 1」＋「拿起筆準備敲！」 ============ */
+.woodenFishPage #breath {
   position: absolute;
   left: 50%;
   top: 46%;
@@ -445,12 +139,12 @@ main {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s;
+  z-index: 3;
 }
-#breath.on {
+.woodenFishPage #breath.on {
   opacity: 1;
 }
-#count {
-  font-family: var(--title);
+.woodenFishPage #count {
   font-size: max(110px, calc(var(--count-size) * var(--u)));
   line-height: 1;
   height: 1em;
@@ -460,10 +154,10 @@ main {
   opacity: 0;
   text-shadow: 0 0 40px rgba(255, 255, 255, 0.25);
 }
-#count.go {
-  animation: countBeat 1s ease-out forwards;
+.woodenFishPage #count.go {
+  animation: fishCountBeat 1s ease-out forwards;
 }
-@keyframes countBeat {
+@keyframes fishCountBeat {
   0% {
     opacity: 0;
     transform: scale(1.3);
@@ -481,502 +175,15 @@ main {
     transform: scale(0.92);
   }
 }
-#breathWord {
-  font-family: var(--title);
+.woodenFishPage #breathWord {
   font-size: max(24px, calc(var(--cue-size) * var(--u)));
   line-height: 1.2;
   white-space: nowrap;
   text-shadow: 0 0 14px #000;
 }
-#breathBar {
-  position: relative;
-  width: max(240px, calc(640 * var(--u)));
-  height: 2px;
-  margin-top: max(6px, calc(14 * var(--u)));
-  background: rgba(255, 255, 255, 0.25);
-}
-#breathBar i {
-  position: absolute;
-  left: 0;
-  top: -1px;
-  height: 4px;
-  width: 0;
-  background: var(--c);
-  box-shadow:
-    0 0 14px var(--c),
-    0 0 26px var(--c);
-}
-#breathBar b {
-  position: absolute;
-  top: -4px;
-  width: 2px;
-  height: 10px;
-  margin-left: -1px;
-  background: rgba(255, 255, 255, 0.55);
-}
 
-/* ============ 彈窗 ============ */
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgba(0, 0, 0, 0.76);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 1;
-  transition: opacity 0.5s;
-}
-.overlay.hidden {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-  transition:
-    opacity 0.5s,
-    visibility 0s 0.5s;
-}
-.overlay.full {
-  background: #000;
-  align-items: stretch;
-  justify-content: stretch;
-}
-.card {
-  width: min(430px, 88vw);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 30px;
-  background: #050505;
-  padding: 36px 30px 30px;
-  text-align: center;
-}
-.card h3 {
-  font-family: var(--title);
-  font-size: max(24px, calc(var(--title-size) * var(--u)));
-  margin: 0.3em 0 0.6em;
-}
-.card p {
-  font-size: max(15px, calc(var(--body-size) * var(--u)));
-  line-height: calc(var(--body-lh) / var(--body-size));
-  margin: 0 0 1.6em;
-  white-space: pre-line;
-}
-.btns {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-
-.dots {
-  display: flex;
-  justify-content: center;
-  gap: 34px;
-  margin-bottom: 10px;
-}
-.dot {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: block;
-  background: radial-gradient(
-    circle at 50% 46%,
-    #fff 0,
-    var(--c) 42%,
-    transparent 72%
-  );
-  animation: breath 4.4s ease-in-out infinite;
-}
-.dot:nth-child(2) {
-  animation-delay: -1.5s;
-}
-.dot:nth-child(3) {
-  animation-delay: -3s;
-}
-@keyframes breath {
-  0%,
-  100% {
-    transform: translateY(0) scale(0.92);
-    opacity: 0.7;
-  }
-  50% {
-    transform: translateY(-9px) scale(1.06);
-    opacity: 1;
-  }
-}
-
-/* 暫停的小彈窗 */
-.mini {
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 28px;
-  background: #050505;
-  padding: 30px 44px 24px;
-}
-.icons {
-  display: flex;
-  gap: 44px;
-  align-items: flex-start;
-}
-.icon-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.icon-item span {
-  font-size: 14px;
-  letter-spacing: 0.2em;
-  opacity: 0.8;
-}
-
-/* 選單 */
-.menu-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  min-width: min(380px, 80vw);
-}
-.menu-card > button:not(.pill) {
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font-family: var(--title);
-  font-size: 26px;
-  padding: 12px 24px;
-  opacity: 0.9;
-}
-.menu-card > button:not(.pill):hover {
-  opacity: 1;
-  text-shadow: 0 0 14px var(--lav);
-}
-.vol {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0 18px;
-  width: 100%;
-}
-.vol span {
-  font-family: var(--title);
-  font-size: 26px;
-}
-.vol input {
-  -webkit-appearance: none;
-  appearance: none;
-  width: min(260px, 70vw);
-  height: 2px;
-  background: rgba(255, 255, 255, 0.4);
-  outline: none;
-  cursor: pointer;
-}
-.vol input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 10px rgba(207, 198, 230, 0.9);
-}
-.vol input::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-}
-
-/* 圖鑑：左邊是一張卡牌（一根會輕輕晃動的蠟燭＋幾個關鍵字），右邊是所有動作。背景會跟著滑鼠飄出細沙，點一下會散開 */
-#dex {
-  overflow: hidden;
-}
-#dexFx {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-.dex-wrap {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
-  gap: 5vw;
-  align-items: center;
-  padding: 84px 7vw 4vh;
-  width: 100%;
-  height: 100%;
-}
-.dex-left {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  perspective: 900px;
-}
-.card-face {
-  --cc: rgba(207, 198, 230, 0.55);
-  width: min(100%, 37vh);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 28px;
-  padding: 16px 16px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  text-align: center;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08),
-    rgba(255, 255, 255, 0.02)
-  );
-  transition:
-    transform 0.18s ease-out,
-    box-shadow 0.35s;
-  will-change: transform;
-}
-.card-face:hover {
-  box-shadow: 0 0 36px var(--cc);
-}
-.dex-big {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  aspect-ratio: 1/1;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-#dexCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-#dexCanvas.hidden {
-  display: none;
-}
-.dex-locked {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.5);
-}
-.dex-locked b {
-  font-family: var(--title);
-  font-size: 64px;
-  line-height: 1;
-}
-.dex-locked span {
-  font-size: 16px;
-  letter-spacing: 0.3em;
-}
-.dex-locked.hidden {
-  display: none;
-}
-.tag {
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  padding: 3px 14px;
-  font-size: 13px;
-  letter-spacing: 0.18em;
-}
-#dexName {
-  font-family: var(--title);
-  font-size: 27px;
-  margin: 2px 0 0;
-}
-#dexTitle {
-  margin: 0;
-  font-family: var(--title);
-  font-size: 18px;
-}
-#dexKeys {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-#dexKeys span {
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  padding: 3px 12px;
-}
-#dexStat {
-  margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  opacity: 0.65;
-}
-#dexGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  max-height: 76vh;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 70%, transparent 100%);
-  mask-image: linear-gradient(#000 70%, transparent 100%);
-}
-.tile {
-  --c: #fff;
-  height: min(15vh, 110px);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  background: transparent;
-  color: #fff;
-  transition:
-    background 0.25s,
-    color 0.25s,
-    box-shadow 0.3s,
-    border-color 0.3s,
-    transform 0.2s;
-  padding: 0 8px;
-}
-.tile div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  line-height: 1.25;
-}
-.tile small {
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  opacity: 0.7;
-}
-.tile b {
-  font-family: var(--title);
-  font-size: 19px;
-}
-.tile:hover {
-  border-color: var(--c);
-  box-shadow:
-    0 0 22px var(--c),
-    inset 0 0 18px rgba(255, 255, 255, 0.06);
-  transform: translateY(-3px);
-}
-.tile.off {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: rgba(255, 255, 255, 0.55);
-}
-.tile.off:hover {
-  border-color: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.18);
-}
-.tile.ghost {
-  opacity: 0.4;
-  cursor: default;
-}
-.tile.sel {
-  background: #fff;
-  color: #000;
-}
-.tile.sel small {
-  opacity: 0.6;
-}
-
-/* 攝影機只用來偵測，不顯示 */
-#cam {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  width: 160px;
-  height: 120px;
-  opacity: 0.01;
-  pointer-events: none;
-}
-#sysmsg {
-  position: fixed;
-  left: 50%;
-  bottom: calc(5vh + 90px);
-  transform: translateX(-50%);
-  z-index: 65;
-  max-width: min(82vw, 640px);
-  text-align: center;
-  font-size: max(14px, calc(20 * var(--u)));
-  line-height: 1.7;
-  opacity: 0;
-  transition: opacity 0.5s;
-  pointer-events: none;
-  text-shadow:
-    0 0 10px #000,
-    0 0 4px #000;
-}
-#sysmsg.show {
-  opacity: 0.95;
-}
-.link-btn {
-  display: block;
-  margin: 0.6em auto 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
-  padding: 2px 0;
-  font-size: 15px;
-  letter-spacing: 0.1em;
-  cursor: pointer;
-  opacity: 0.85;
-}
-.link-btn:hover {
-  opacity: 1;
-}
-.link-btn.hidden {
-  display: none;
-}
-#dbgbox {
-  position: fixed;
-  left: 10px;
-  bottom: 8px;
-  z-index: 95;
-  font: 11px monospace;
-  opacity: 0.45;
-  white-space: pre;
-  pointer-events: none;
-}
-
-@media (max-width: 900px) {
-  #intro.active,
-  .guide-wrap,
-  .dex-wrap {
-    grid-template-columns: 1fr;
-    overflow: auto;
-    align-content: start;
-  }
-  #introCanvas,
-  #guideCanvas {
-    width: min(64vw, 40vh);
-  }
-  .stage-name {
-    flex-direction: column;
-    gap: 0;
-  }
-  .logo {
-    font-size: 18px;
-  }
-}
-
-/* ============ 敲木魚新增的部分（其餘全部跟吹蠟燭一樣） ============ */
-.intro-left {
-  position: relative;
-}
-#breathBar {
-  display: none;
-}
-#popupLayer {
+/* ============ 敲擊回饋（Perfect、+1、差一點！、miss） ============ */
+.woodenFishPage #popupLayer {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -986,17 +193,10 @@ main {
 #intro .intro-left {
   position: relative;
 }
-.popup {
+.woodenFishPage .popup {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-family: var(--title);
-  font-weight: var(--cue-wght);
-  font-stretch: calc(var(--cue-wdth) * 1%);
-  font-variation-settings:
-    "wght" var(--cue-wght),
-    "wdth" var(--cue-wdth);
-  letter-spacing: var(--cue-ls);
-  font-size: max(24px, calc(var(--cue-size) * var(--u)));
+    font-size: max(24px, calc(var(--cue-size) * var(--u)));
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
@@ -1005,19 +205,19 @@ main {
     0 0 4px #000;
   animation: popRise 0.9s ease-out forwards;
 }
-.popupPerfect {
+.woodenFishPage .popupPerfect {
   color: #fff;
   text-shadow:
     0 0 18px rgba(237, 224, 180, 0.9),
     0 0 4px #000;
 }
-.popupHit {
+.woodenFishPage .popupHit {
   color: #fff;
 }
-.popupNear {
+.woodenFishPage .popupNear {
   opacity: 0.7;
 }
-.popupMiss {
+.woodenFishPage .popupMiss {
   opacity: 0.45;
 }
 @keyframes popRise {
@@ -1034,42 +234,54 @@ main {
     transform: translate(-50%, -190%) scale(1);
   }
 }
-#settings .menu-card > p {
-  margin: 0;
-  font-size: max(14px, calc(var(--body-size) * var(--u)));
-  opacity: 0.6;
+
+/* 攝影機只用來偵測，不顯示 */
+.woodenFishPage #cam {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 160px;
+  height: 120px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+/* 系統提示（權限、模型載入）：指示文字上方 */
+.woodenFishPage #sysmsg {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--hudBottom) + 110px);
+  transform: translateX(-50%);
+  max-width: min(82vw, 640px);
   text-align: center;
-  line-height: 1.5;
+  font-size: max(14px, calc(20 * var(--u)));
+  line-height: 1.7;
+  letter-spacing: var(--xf-body-track);
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+  text-shadow:
+    0 0 10px #000,
+    0 0 4px #000;
 }
-.vol output {
-  font-size: 15px;
-  opacity: 0.7;
+.woodenFishPage #sysmsg.show {
+  opacity: 0.95;
 }
-.vol.check {
-  flex-direction: row;
-  gap: 12px;
-  padding-bottom: 10px;
-}
-.vol.check span {
-  font-size: 22px;
-}
-.vol.check input {
-  -webkit-appearance: auto;
-  appearance: auto;
-  width: 20px;
-  height: 20px;
-  background: none;
-  accent-color: #fff;
+.woodenFishPage #dbgbox {
+  position: fixed;
+  left: 10px;
+  bottom: 8px;
+  font: 11px monospace;
+  opacity: 0.45;
+  white-space: pre;
+  pointer-events: none;
 }
 
-#optGrip {
-  background: transparent;
-  color: inherit;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  padding: 0.25em 0.8em;
-  font: inherit;
-}
-#optGrip option {
-  color: #111;
+@media (prefers-reduced-motion: reduce) {
+  .woodenFishPage .fishGame::after,
+  .woodenFishPage #count.go {
+    animation: none;
+  }
+  .woodenFishPage #count.go {
+    opacity: 0.95;
+  }
 }

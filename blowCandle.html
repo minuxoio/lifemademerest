@@ -1,257 +1,156 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="gameTemplate">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>生活逼我休行</title>
-    <!-- 若你有 Adobe Fonts 的「網頁專案(Web Project)」，把下一行取消註解並換成你的網址，百千鳥就能在任何電腦顯示：
-<link rel="stylesheet" href="https://use.typekit.net/你的KIT代碼.css">
--->
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>不費吹燭之力｜生活逼我修行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
+    <link rel="stylesheet" href="css/zevheitc_n.css" />
+    <link rel="stylesheet" href="css/gameSlider.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css" />
     <link rel="stylesheet" href="css/blowCandle.css" />
+    <script defer src="js/layoutGuide.js"></script>
   </head>
-  <body>
-    <!-- 上面這一列的底是透明的，不會擋到下面的畫面 -->
-    <header id="top">
-      <div class="logo">生活逼我休行</div>
-      <div class="stage-name">
-        <span id="levelDesc"
-          >忙起來常常忘了好好呼吸。這關帶你慢慢吐氣，把心靜下來。</span
-        >
-      </div>
-      <div class="right">
+  <body class="blowCandlePage" data-dialog-freeze-frame data-hud-no-timer>
+    <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
+    <header class="gameHeader layoutGrid">
+      <div class="gameLogo">生活逼我修行</div>
+      <div class="gameActions">
         <button
-          id="pauseBtn"
-          class="ibtn hidden"
-          title="暫停"
-          aria-label="暫停"
+          id="pauseToggle"
+          class="pillControl"
+          type="button"
+          aria-label="暫停修行"
+          aria-pressed="false"
+          aria-haspopup="dialog"
         >
-          <svg viewBox="0 0 48 48">
-            <circle
-              cx="24"
-              cy="24"
-              r="20.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.2"
-            />
-            <rect
-              x="16.2"
-              y="14.5"
-              width="5.6"
-              height="19"
-              rx="2.2"
-              fill="currentColor"
-            />
-            <rect
-              x="26.2"
-              y="14.5"
-              width="5.6"
-              height="19"
-              rx="2.2"
-              fill="currentColor"
-            />
-          </svg>
+          <span class="controlTitle" aria-hidden="true">
+            <span class="pauseLabel">暫停</span
+            ><span class="resumeLabel">繼續</span>
+          </span>
+          <span class="controlIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <g class="pauseGlyph">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </g>
+              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+            </svg>
+          </span>
         </button>
-        <button id="menuBtn" class="ibtn" title="選單" aria-label="選單">
-          <svg viewBox="0 0 48 48">
+        <button
+          id="menuToggle"
+          class="settingsTrigger"
+          type="button"
+          aria-label="設定"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+        >
+          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
             <path
-              d="M11 15.5h26M11 24h26M11 32.5h26"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.6"
-              stroke-linecap="round"
+              fill-rule="evenodd"
+              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+              transform="translate(0 -1)"
             />
           </svg>
         </button>
       </div>
     </header>
-
-    <main>
-      <!-- 第一個畫面：前導 -->
-      <section id="intro" class="screen active">
-        <div class="intro-left">
-          <canvas id="introCanvas"></canvas>
-          <p id="introCaption"></p>
-        </div>
-        <div class="intro-right">
-          <h2>不費吹燭之力</h2>
-
-          <p>
-            蠟燭會一根一根亮起。看到蠟燭亮起來之後，嘴巴呈現 O 型並對著它吹氣。
-          </p>
-          <p>火光就會慢慢變淡，蠟燭就會被吹熄滅！</p>
-          <p>三關都完成，就算休行成功。</p>
-          <button id="startBtn" class="pill">開始休行</button>
-          <p id="status"></p>
-          <button id="kbBtn" class="link-btn hidden">
-            不開鏡頭，用空白鍵玩
-          </button>
-        </div>
-      </section>
-
-      <!-- 第二個畫面：互動 -->
-      <section id="game" class="screen">
-        <canvas id="stage"></canvas>
-        <div id="toast"></div>
-        <div id="progressWrap">
-          <div id="progress"><i id="progressFill"></i></div>
-          <span id="progressText">0 / 10</span>
-        </div>
-      </section>
+    <main class="gameMain" aria-label="遊戲進度">
+      <!-- 底部進度列：左側目前關卡、中間吹熄進度、右側吹熄根數 -->
+      <div class="gameHud">
+        <span class="hudLevel" id="levelName">第一關</span>
+        <span id="seconds" hidden></span>
+        <progress id="progress" value="0" max="1" aria-label="吹熄進度"></progress>
+        <span id="repetitions" data-goal="1" aria-label="已吹熄的蠟燭"></span>
+      </div>
     </main>
-
-    <!-- 暫停：重新玩、繼續 -->
-    <div id="pausebox" class="overlay hidden">
-      <div class="mini">
-        <div class="icons">
-          <div class="icon-item">
-            <button
-              id="restartBtn"
-              class="ibtn big"
-              title="回首頁"
-              aria-label="回首頁"
-            >
-              <svg viewBox="0 0 48 48">
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="20.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.2"
-                />
-                <path
-                  d="M31.4 19.2A9.6 9.6 0 1 0 33.6 25.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.2"
-                  stroke-linecap="round"
-                />
-                <path
-                  d="M34.6 12.6v8.8h-8.8z"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-            <span>回首頁</span>
-          </div>
-          <div class="icon-item">
-            <button
-              id="resumeBtn"
-              class="ibtn big"
-              title="繼續"
-              aria-label="繼續"
-            >
-              <svg viewBox="0 0 48 48">
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="20.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.2"
-                />
-                <path
-                  d="M19.4 15.6L33 24 19.4 32.4z"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  stroke-width="2.6"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-            <span>繼續</span>
-          </div>
-        </div>
+    <dialog
+      id="pause-modal"
+      class="pauseModal pauseModalPause"
+      aria-labelledby="pause-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="pause-modal-title">暫停</h2>
+      <form method="dialog" class="pauseModalActions">
+        <button class="pauseModalAction" type="submit" value="restart">
+          重新開始
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 20a8 8 0 1 1 8-8m-4-3 4 4 3-4"
+            />
+          </svg>
+        </button>
+        <button
+          class="pauseModalAction pauseModalResume"
+          type="submit"
+          value="resume"
+          autofocus
+        >
+          繼續休行
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z" />
+          </svg>
+        </button>
+      </form>
+    </dialog>
+    <dialog
+      id="settings-modal"
+      class="pauseModal pauseModalSettings"
+      aria-labelledby="settings-modal-title"
+    >
+      <h2 class="pauseModalTitle" id="settings-modal-title">設定</h2>
+      <button class="pauseModalClose" type="button" aria-label="關閉設定">
+        ×
+      </button>
+      <div class="pauseModalControls">
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M8 2v12.2a4 4 0 1 0 2 3.5V5l9 3v10.2a4 4 0 1 0 2 3.5V6.5z"
+            />
+          </svg>
+          <span>音樂</span>
+          <input type="range" name="music" min="0" max="100" step="1" />
+        </label>
+        <label class="pauseModalRow">
+          <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm14 1a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1z"
+            />
+          </svg>
+          <span>音效</span>
+          <input type="range" name="effects" min="0" max="100" step="1" />
+        </label>
       </div>
+    </dialog>
+    <!-- ===== 共同規範 xiuxingFrame 結束 ===== -->
+
+    <!-- 遊戲畫面：說明頁和休行成功頁由 xiuxingFrame 依 js/blowCandle.js 的文字產生 -->
+    <div id="xf-game">
+      <section id="game" class="candleGame">
+        <canvas id="stage" aria-label="蠟燭"></canvas>
+        <div id="toast" role="status"></div>
+      </section>
+      <div id="sysmsg" role="status"></div>
+      <video id="cam" autoplay playsinline muted aria-hidden="true"></video>
+      <div id="dbgbox"></div>
     </div>
 
-    <!-- 休行成功 -->
-    <div id="modal" class="overlay hidden">
-      <div class="card">
-        <div class="dots">
-          <i class="dot" style="--c: #ecc8d6"></i
-          ><i class="dot" style="--c: #ede0b4"></i
-          ><i class="dot" style="--c: #c3e3df"></i>
-        </div>
-        <h3>休行成功</h3>
-        <p id="modalText"></p>
-        <div class="btns">
-          <button id="endBtn" class="pill small">結束休行</button>
-          <button id="dexBtn" class="pill small">確認圖鑑</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 選單：聲音大小、說明／導覽、圖鑑 -->
-    <div id="menu" class="overlay hidden">
-      <div class="menu-card">
-        <label class="vol"
-          ><span>聲音大小</span
-          ><input id="vol" type="range" min="0" max="100" value="70"
-        /></label>
-        <button data-act="guide">說明／導覽</button>
-        <button data-act="dex">圖鑑</button>
-        <button id="menuClose" class="pill tiny inline">關閉</button>
-      </div>
-    </div>
-
-    <!-- 說明／導覽 -->
-    <div id="guide" class="overlay full hidden">
-      <button id="guideClose" class="pill tiny">關閉</button>
-      <div class="guide-wrap">
-        <div class="intro-left">
-          <canvas id="guideCanvas"></canvas>
-          <p id="guideCaption"></p>
-        </div>
-        <div class="intro-right">
-          <h2>不費吹燭之力</h2>
-          <p class="lead">
-            忙起來常常忘了好好呼吸。這關帶你慢慢吐氣，把心靜下來。
-          </p>
-          <p>
-            蠟燭會一根一根亮起。看到蠟燭亮起來之後，嘴巴呈現 O 型並對著它吹氣。
-          </p>
-          <p>火光就會慢慢變淡，蠟燭就會被吹熄滅！</p>
-          <p>三關都完成，就算休行成功。</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 圖鑑 -->
-    <div id="dex" class="overlay full hidden">
-      <canvas id="dexFx"></canvas>
-      <button id="dexClose" class="pill tiny">關閉</button>
-      <div class="dex-wrap">
-        <div class="dex-left">
-          <div id="dexCard" class="card-face">
-            <span id="dexPart" class="tag"></span>
-            <div id="dexBig" class="dex-big">
-              <canvas id="dexCanvas"></canvas>
-              <div id="dexLocked" class="dex-locked hidden">
-                <b>？</b><span>未解鎖</span>
-              </div>
-            </div>
-            <h3 id="dexName"></h3>
-            <p id="dexTitle"></p>
-            <div id="dexKeys"></div>
-            <p id="dexStat"></p>
-          </div>
-        </div>
-        <div id="dexGrid"></div>
-      </div>
-    </div>
-
-    <div id="sysmsg"></div>
-    <video id="cam" autoplay playsinline muted></video>
-    <div id="dbgbox"></div>
-
+    <!-- 載入順序：漣漪 → 游標 → 進度列 → 共用框架 → 遊戲 -->
+    <script src="js/grainRipple.js"></script>
+    <script src="js/breathCursor.js"></script>
+    <script src="js/gameSlider.js"></script>
+    <script src="js/xiuxingFrame.js"></script>
     <script src="js/blowCandle-art-data.js"></script>
     <script src="js/blowCandle.js"></script>
-    <script src="js/breathCursor.js"></script>
-    <script src="js/grainRipple.js"></script>
   </body>
 </html>
