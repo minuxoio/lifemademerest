@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>不費吹燭之力｜生活逼我修行</title>
+    <title>不費吹燭之力｜生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/gameSlider.css" />
@@ -17,13 +17,13 @@
   <body class="blowCandlePage" data-dialog-freeze-frame data-hud-no-timer>
     <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
     <header class="gameHeader layoutGrid">
-      <div class="gameLogo">生活逼我修行</div>
+      <div class="gameLogo">生活逼我休行</div>
       <div class="gameActions">
         <button
           id="pauseToggle"
           class="pillControl"
           type="button"
-          aria-label="暫停修行"
+          aria-label="暫停休行"
           aria-pressed="false"
           aria-haspopup="dialog"
         >
@@ -65,7 +65,12 @@
       <div class="gameHud">
         <span class="hudLevel" id="levelName">第一關</span>
         <span id="seconds" hidden></span>
-        <progress id="progress" value="0" max="1" aria-label="吹熄進度"></progress>
+        <progress
+          id="progress"
+          value="0"
+          max="1"
+          aria-label="吹熄進度"
+        ></progress>
         <span id="repetitions" data-goal="1" aria-label="已吹熄的蠟燭"></span>
       </div>
     </main>

@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="zh-Hant" class="gameTemplate">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>摸耳狀元｜生活逼我休行</title>
-  <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>摸耳狀元｜生活逼我休行</title>
+    <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/gameSlider.css" />
     <link rel="stylesheet" href="css/xiuxingFrame.css" />
@@ -12,16 +15,16 @@
     <script defer src="js/layoutGuide.js"></script>
   </head>
   <body class="earPullingPage" data-dialog-freeze-frame>
-  <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
-  <header class="gameHeader layoutGrid">
-      <div class="gameLogo">生活逼我修行</div>
+    <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
+    <header class="gameHeader layoutGrid">
+      <div class="gameLogo">生活逼我休行</div>
       <div class="gameActions">
         <button
           id="pauseToggle"
           disabled
           class="pillControl"
           type="button"
-          aria-label="暫停修行"
+          aria-label="暫停休行"
           aria-pressed="false"
           aria-haspopup="dialog"
         >
@@ -61,7 +64,12 @@
     <main class="gameMain" aria-label="遊戲進度">
       <div class="gameHud">
         <span id="seconds">00:40</span>
-        <progress id="progress" max="40" value="0" aria-label="挑戰時間進度"></progress>
+        <progress
+          id="progress"
+          max="40"
+          value="0"
+          aria-label="挑戰時間進度"
+        ></progress>
       </div>
     </main>
 
@@ -132,16 +140,34 @@
     </dialog>
 
     <!-- 1.1：白色 3 → 2 → 1 與同時填滿的長條進度。 -->
-    <section id="countdown" class="practiceCountdown" aria-label="修行倒數" hidden>
+    <section
+      id="countdown"
+      class="practiceCountdown"
+      aria-label="修行倒數"
+      hidden
+    >
       <div class="practiceCountdownInner gameHud">
-        <strong class="practiceCountdownNumber" id="count" role="status">3</strong>
-        <progress class="practiceCountdownProgress" id="count-progress" max="3" value="0" aria-label="倒數進度"></progress>
+        <strong class="practiceCountdownNumber" id="count" role="status"
+          >3</strong
+        >
+        <progress
+          class="practiceCountdownProgress"
+          id="count-progress"
+          max="3"
+          value="0"
+          aria-label="倒數進度"
+        ></progress>
       </div>
     </section>
 
     <!-- 1.2：主指示置中，插畫使用透明尺寸框，計時與關卡進度置於底部。 -->
     <div id="xf-game">
-      <section id="game" class="ear-game practiceStage" aria-labelledby="instruction" hidden>
+      <section
+        id="game"
+        class="ear-game practiceStage"
+        aria-labelledby="instruction"
+        hidden
+      >
         <div class="game-heading">
           <h2 class="practiceHeading" id="instruction">雙手放到耳邊</h2>
           <p class="practiceHint" id="hint"></p>
@@ -152,17 +178,47 @@
         <div class="ear-game-art">
           <div class="ear-monkey" role="img" aria-label="猴猴">
             <canvas width="1116" height="1014" aria-hidden="true"></canvas>
-            <svg class="ear-eye-fire" viewBox="0 0 1116.35 1014" aria-hidden="true">
-              <image href="./img/earPulling/fire.svg" x="463" y="233" width="54" height="84"/>
-              <image href="./img/earPulling/fire.svg" x="617" y="233" width="54" height="84"/>
-              <path class="ear-anger-lines" d="M326 228l-37-22m22 65l-46-6m555-37l37-22m-23 65l46-6"/>
+            <svg
+              class="ear-eye-fire"
+              viewBox="0 0 1116.35 1014"
+              aria-hidden="true"
+            >
+              <image
+                href="./img/earPulling/fire.svg"
+                x="463"
+                y="233"
+                width="54"
+                height="84"
+              />
+              <image
+                href="./img/earPulling/fire.svg"
+                x="617"
+                y="233"
+                width="54"
+                height="84"
+              />
+              <path
+                class="ear-anger-lines"
+                d="M326 228l-37-22m22 65l-46-6m555-37l37-22m-23 65l46-6"
+              />
             </svg>
           </div>
         </div>
       </section>
     </div>
-    <audio id="ear-pull-sound" preload="auto" src="./assets/audio/earPulling_bubble.mp3"></audio>
-    <video id="camera" class="ear-camera" autoplay muted playsinline aria-hidden="true"></video>
+    <audio
+      id="ear-pull-sound"
+      preload="auto"
+      src="./assets/audio/earPulling_bubble.mp3"
+    ></audio>
+    <video
+      id="camera"
+      class="ear-camera"
+      autoplay
+      muted
+      playsinline
+      aria-hidden="true"
+    ></video>
 
     <section class="xf-end" id="result">
       <h2 class="xf-end-title" id="resultTitle"></h2>
