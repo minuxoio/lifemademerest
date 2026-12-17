@@ -43,8 +43,4 @@
   --xf-body-lead: calc(34 * var(--u));
   padding-block: max(90px, calc(150 * var(--u))) calc(100 * var(--u));
 }
-.shoulderSeesawPage .xf-start .xf-btn {
-  font-size: clamp(13px, calc(18 * var(--u)), 18px);
-  padding: calc(9 * var(--u)) calc(24 * var(--u));
-}
 .shoulderSeesawPage .xf-cam { min-height: 1.5em; }

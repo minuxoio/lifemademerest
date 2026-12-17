@@ -195,13 +195,13 @@ const CARDS = [
       "用食指和拇指捏住對應的耳垂",
       "維持 5 秒就是完成一次休行",
     ],
-    art: "",
-    artScale: 2,
-    artOpen: "img/collection/earOpen.svg",
-    artOpenScale: 1.5,
+    art: "img/earPulling/asset-9-final-glow.svg",
+    artScale: 0.9,
+    artOpen: "",
+    artOpenScale: 1,
     anim: "",
     animScale: 1,
-    game: "",
+    game: "earPulling.html",
   },
   {
     id: "cat",
@@ -267,13 +267,13 @@ const CARDS = [
       "用食指點住蚊子停的地方",
       "按住 5 秒，點穴除害！",
     ],
-    art: "",
-    artScale: 2,
+    art: "img/pointPressing/monkey.png",
+    artScale: 0.94,
     artOpen: "",
     artOpenScale: 1,
     anim: "",
     animScale: 1,
-    game: "",
+    game: "pointPressing.html",
   },
   {
     id: "shrug",
@@ -288,8 +288,8 @@ const CARDS = [
     gain: "",
     purpose: "",
     steps: ["肩膀左右輪流抬起"],
-    art: "",
-    artScale: 2,
+    art: "img/shoulderSeesaw/character-motion-01-glow-arms-back.svg",
+    artScale: 0.9,
     artOpen: "",
     artOpenScale: 1,
     anim: "",
@@ -572,7 +572,7 @@ closeButton.addEventListener("click", async () => {
   closeButton.setAttribute("data-returning", "");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const press = closeButton.animate(
-      [{ scale: 1 }, { scale: 0.94 }, { scale: 1 }],
+      [{ opacity: 1 }, { opacity: 0.8 }, { opacity: 1 }],
       { duration: 220, easing: "ease-in-out" },
     );
     await press.finished.catch(() => {});
@@ -1006,6 +1006,7 @@ function openCard(id) {
   $("f-glow").setAttribute("style", glowVar(c.c, 0.9));
   $("b-glow").setAttribute("style", glowVar(c.c, 0.6));
   /* artOpen 可以填陣列，例如 ["img/collection/a.svg", "img/collection/b.svg"]，會左右並排 */
+  $("f-art").dataset.id = c.id;
   $("f-art").innerHTML = Array.isArray(c.artOpen)
     ? `<div style="display:flex;width:100%;height:100%">${c.artOpen
         .map(

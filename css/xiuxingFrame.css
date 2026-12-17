@@ -1,5 +1,6 @@
 @import url("animationPlaceholder.css");
 @import url("layoutGrid.css");
+@import url("xiuxingFrameButtons.css");
 @import url("zevheitc_n.css");
 
 .gameTemplate {
@@ -44,7 +45,7 @@
   grid-column: 9 / -1;
   justify-self: end;
   display: flex;
-  gap: clamp(10px, 2vw, 38px);
+  gap: var(--buttonGap);
   align-items: center;
 }
 html.gameTemplate body:not([data-dialog-freeze-frame]) .gameHeader { z-index: 6; }
@@ -53,43 +54,11 @@ html.gameTemplate body.xf-state-start #pauseToggle {
   display: none;
 }
 
-/* 頁首預設灰色圓框，滑鼠移入時才亮起。 */
-:is(.gameTemplate, .gameChrome) .gameActions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 45px;
-  height: 45px;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: transparent;
-  color: rgb(170 170 170 / 80%);
-  font: 400 16px/24px var(--game-font);
-  letter-spacing: normal;
-  transition: background-color 0.16s, color 0.16s;
-}
-:is(.gameTemplate, .gameChrome) .gameActions svg {
-  display: block;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
-}
 :is(.gameTemplate, .gameChrome) .controlIcon {
   display: grid;
   place-items: center;
   flex: none;
 }
-@media (hover: hover) {
-  :is(.gameTemplate, .gameChrome) .gameActions button:hover {
-    color: #fff;
-  }
-}
-
 :is(.gameTemplate, .gameChrome) .pillControl .resumeGlyph,
 :is(.gameTemplate, .gameChrome)
   .pillControl:is(:active, [aria-pressed="true"])
@@ -138,14 +107,6 @@ html.gameTemplate body.xf-state-start #pauseToggle {
   translate: none;
 }
 
-.pauseModalSettings {
-  padding: 26px clamp(16px, 5vw, 40px) 24px;
-  border: 1px solid rgb(255 255 255 / 25%);
-  border-radius: 40px;
-  background: rgba(250, 248, 248, 20%);
-  background-clip: padding-box;
-}
-
 .pauseModal::backdrop {
   background: rgb(45 45 45 / 90%);
 }
@@ -175,157 +136,17 @@ html.gameTemplate body.xf-state-start #pauseToggle {
   margin-bottom: 0;
 }
 
-.pauseModalControls {
-  display: grid;
-  width: min(100%, 260px);
-  margin-inline: auto;
-}
-
-.pauseModalRow {
-  display: grid;
-  grid-template-columns: 22px auto minmax(0, 1fr);
-  gap: clamp(10px, 3vw, 24px);
-  align-items: center;
-  min-height: 71px;
-  font-size: clamp(18px, 5vw, 24px);
-  white-space: nowrap;
-}
-
-.pauseModalIcon {
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
-  flex: none;
-}
-
-.pauseModalRow .volumeToggle {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* 聲波延伸到原本的欄距內，不改變圖示與滑桿的定位。 */
-.volumeToggle .pauseModalIcon {
-  overflow: visible;
-}
-.volumeWaves path,
-.volumeSlash {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-.volumeSlash {
-  stroke-width: 2.3;
-}
-.volumeToggle[data-level="0"] .volumeSlash,
-.volumeToggle:not([data-level="0"]) .volumeWaves path:first-child,
-.volumeToggle:is([data-level="2"], [data-level="3"]) .volumeWaves path:nth-child(2),
-.volumeToggle[data-level="3"] .volumeWaves path:last-child {
-  opacity: 1;
-}
-
-.pauseModal input[type="range"] {
-  appearance: none;
-  width: 100%;
-  height: 36px;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-
-.pauseModal input[type="range"]::-webkit-slider-runnable-track {
-  height: 10px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    #898784 var(--pause-volume),
-    #141416 var(--pause-volume)
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
-}
-
-.pauseModal input[type="range"]::-moz-range-track {
-  height: 10px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    #898784 var(--pause-volume),
-    #141416 var(--pause-volume)
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
-}
-
-.pauseModal input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: #5c5955;
-  box-shadow: 0 2px 5px #0004;
-}
-
-.pauseModal input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: #5c5955;
-  box-shadow: 0 2px 5px #0004;
-}
-
 .pauseModalActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(8px, 3vw, 22px);
+  gap: var(--buttonGap);
   margin: 24px 0 0;
-}
-
-.pauseModal input[type="range"]:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-.pauseModal .pauseModalClose {
-  position: absolute;
-  top: 16px;
-  right: 17px;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-size: 24px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.pauseModal .pauseModalClose:is(:hover, :focus-visible) {
-  background: #ffffff24;
 }
 
 /* 保留共用視窗的字級與字寬。 */
 :is(.gameTemplate, .gameChrome) .pauseModalTitle {
   font: 400 32px/44px var(--game-font);
-}
-:is(.gameTemplate, .gameChrome) .pauseModalRow {
-  font: 350 16px/24px var(--game-font);
 }
 :is(.gameTemplate, .gameChrome) :is(.gameLogo, .pauseModalTitle) {
   font-variation-settings:
@@ -519,29 +340,10 @@ body.xf-state-end .xf-intro {
 .xf-tools {
   margin-left: auto;
   display: flex;
-  gap: calc(18 * var(--u));
+  gap: var(--buttonGap);
 }
-.xf-icon-btn {
-  width: calc(52 * var(--u));
-  height: calc(52 * var(--u));
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--xf-text);
-  cursor: pointer;
-  border-radius: 50%;
-  transition:
-    filter 0.25s ease,
-    opacity 0.3s ease;
-}
-.xf-icon-btn svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-.xf-icon-btn:hover {
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
+.xf-root .xf-icon-btn {
+  transition: var(--buttonTransition), opacity .3s ease;
 }
 /* 開始／結束畫面時暫停鈕淡一點（遊戲中才有作用） */
 body.xf-state-start .xf-pause {
@@ -709,39 +511,6 @@ body.xf-state-end .xf-start {
   text-wrap: pretty;
 }
 
-/* ---------- 共用按鈕（開始休行／結束休行／查看圖鑑） ---------- */
-.xf-root :is(.xf-btn, .pauseModalAction) {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  height: auto;
-  padding: 8px 22px;
-  border: 1px solid rgb(170 170 170 / 80%);
-  border-radius: 999px;
-  background: transparent;
-  color: rgb(170 170 170 / 80%);
-  font: 350 16px/1.5 "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
-  font-variation-settings: "wdth" 100;
-  letter-spacing: 0.1em;
-  transition: color 0.3s, border-color 0.3s;
-  text-decoration: none;
-  cursor: pointer;
-}
-.xf-root :is(.xf-btn, .pauseModalAction):is(:hover, :focus-visible) {
-  border-color: #f4f3f0;
-  color: #f4f3f0;
-}
-.xf-root :is(.xf-btn, .pauseModalAction):focus-visible {
-  outline: 2px solid #eee;
-  outline-offset: 4px;
-}
-.xf-root .pauseModal .pauseModalAction {
-  display: inline-flex;
-  justify-content: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
 /* 呼吸游標色盤中的薄荷綠 */
 #pause-modal .pauseModalResume {
   background-color: rgb(189 230 211);
@@ -837,7 +606,9 @@ body.xf-state-end .xf-end {
 .xf-end-btns {
   margin-top: calc(80 * var(--u));
   display: flex;
-  gap: calc(80 * var(--u));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--buttonGap);
 }
 .xf-end-btns .xf-btn {
   opacity: 0;
@@ -871,8 +642,7 @@ body.xf-end-show-btns .xf-end-btns .xf-btn {
   transition:
     opacity 0.4s ease,
     transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 0.3s,
-    border-color 0.3s;
+    var(--buttonTransition);
 }
 body.xf-end-show-btns .xf-end-btns .xf-btn.xf-codex {
   transition-delay: 0.08s, 0.08s, 0s, 0s;

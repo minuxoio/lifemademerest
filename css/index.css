@@ -56,38 +56,21 @@ main { overflow: clip; }
   z-index: 1;
   display: flex;
   justify-content: flex-end;
-  gap: clamp(8px, 1.2vw, 18px);
+  gap: var(--buttonGap);
   position: absolute;
   grid-column: 9 / -1;
   inset-inline-end: 0;
 }
 
 .homeNav .gameActions {
-  --soundButtonSize: 36px;
   pointer-events: auto;
-  gap: inherit;
 }
-.homeNav .gameActions button {
-  width: var(--soundButtonSize);
-  height: var(--soundButtonSize);
-}
-@media (max-width: 600px) {
-  .homeNav {
-    transform-origin: top right;
-    transform: scale(.75);
-  }
-}
-@media (max-width: 550px) {
+@media (max-width: 760px) {
   .homeNav {
     grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 430px) {
-  .homeHeader {
-    --gridMargin: clamp(4px, (100vw - 312px) / 2, 60px);
-    --safe-left: max(var(--gridMargin), env(safe-area-inset-left));
-    --safe-right: max(var(--gridMargin), env(safe-area-inset-right));
+    top: calc(var(--headerTop) + 56px);
+    flex-wrap: wrap;
+    width: 100%;
   }
 }
 
