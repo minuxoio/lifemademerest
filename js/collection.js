@@ -152,7 +152,7 @@ const CARDS = [
     artScale: 2,
     artOpen: "",
     artOpenScale: 1,
-    anim: "",
+    anim: "img/collection/eyeAnim.svg",
     animScale: 1,
     game: "eyeExercise.html",
   },
@@ -241,8 +241,8 @@ const CARDS = [
     art: "img/collection/monkeyBack.svg",
     artScale: 1,
     artOpen: [
-      "img/collection/backTurnRight.svg",
       "img/collection/backTurnLeft.svg",
+      "img/collection/backTurnRight.svg",
     ],
     artOpenScale: 1,
     anim: "",
