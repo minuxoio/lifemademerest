@@ -37,7 +37,6 @@ main { overflow: clip; }
   background: linear-gradient(#000 8%, #000c 45%, transparent);
 }
 .homeHeader a { pointer-events: auto; }
-.homeHeader .headerButton { --buttonHighlight: var(--mint); }
 
 .homeTitleBlock {
   text-decoration: none;
@@ -190,17 +189,6 @@ main { overflow: clip; }
 .indexPage #soundToggle[aria-pressed="true"] .soundOnGlyph {
   display: inline;
 }
-/* 共用樣式會讓 aria-pressed="true" 的按鈕一直展開成膠囊；
-   音效預設開啟，這裡讓它平常維持圓形，只在 hover／焦點時展開 */
-.indexPage #soundToggle[aria-pressed="true"]:not(:hover, :focus-visible, :active) {
-  width: var(--soundButtonSize);
-  gap: 0;
-}
-.indexPage #soundToggle[aria-pressed="true"]:not(:hover, :focus-visible, :active) .controlTitle {
-  max-width: 0;
-  opacity: 0;
-}
-
 /* ---------- 圓窗 ---------- */
 .indexPage #windowFrame {
   left: 323px;

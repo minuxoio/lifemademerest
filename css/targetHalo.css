@@ -1,0 +1,38 @@
+.targetHalo {
+  position: absolute;
+  width: clamp(24px, min(1.875vw, 3.333vh), 36px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  transition: color 180ms ease, transform 300ms ease, opacity 300ms ease;
+}
+.targetHalo[data-state="active"] { color: #82ef9e; }
+
+.targetHalo::before,
+.isHolding .targetHalo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.targetHalo::before {
+  background: radial-gradient(circle closest-side,
+    color-mix(in srgb, currentColor 60%, white), currentColor 12%,
+    color-mix(in srgb, currentColor 62%, transparent) 21%,
+    color-mix(in srgb, currentColor 20%, transparent) 49%, transparent 100%);
+  animation: haloBreathe 2s ease-in-out infinite alternate;
+}
+.isHolding .targetHalo::after {
+  background: radial-gradient(circle closest-side, transparent 45%, currentColor 67%, transparent 95%);
+  animation: holdWave 1.6s ease-out infinite;
+}
+@keyframes haloBreathe {
+  from { opacity: .85; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1.03); }
+}
+@keyframes holdWave {
+  from { opacity: .24; transform: scale(.65); }
+  to { opacity: 0; transform: scale(1.65); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .targetHalo::before { animation: none; }
+  .isHolding .targetHalo::after { content: none; }
+}

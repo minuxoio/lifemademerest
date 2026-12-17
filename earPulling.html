@@ -10,7 +10,8 @@
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/gameSlider.css" />
-    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css?v=gameCue" />
+    <link rel="stylesheet" href="css/targetHalo.css" />
     <link rel="stylesheet" href="css/earPulling.css" />
     <script defer src="js/layoutGuide.js"></script>
   </head>
@@ -18,48 +19,7 @@
     <!-- Figma 固定頁首：Logo 左上，暫停與設定右上。倒數時隱藏頁首。 -->
     <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我休行</div>
-      <div class="gameActions">
-        <button
-          id="pauseToggle"
-          disabled
-          class="pillControl"
-          type="button"
-          aria-label="暫停休行"
-          aria-pressed="false"
-          aria-haspopup="dialog"
-        >
-          <span class="controlTitle" aria-hidden="true">
-            <span class="pauseLabel">暫停</span
-            ><span class="resumeLabel">繼續</span>
-          </span>
-          <span class="controlIcon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <g class="pauseGlyph">
-                <rect x="6" y="4" width="4" height="16" rx="1" />
-                <rect x="14" y="4" width="4" height="16" rx="1" />
-              </g>
-              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
-            </svg>
-          </span>
-        </button>
-        <button
-          id="menuToggle"
-          class="settingsTrigger"
-          type="button"
-          aria-label="設定"
-          aria-expanded="false"
-          aria-haspopup="dialog"
-        >
-          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill-rule="evenodd"
-              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
-              transform="translate(0 -1)"
-            />
-          </svg>
-        </button>
-      </div>
+      <div class="gameActions" data-pause-disabled></div>
     </header>
     <main class="gameMain" aria-label="遊戲進度">
       <div class="gameHud">
@@ -168,39 +128,43 @@
         aria-labelledby="instruction"
         hidden
       >
-        <div class="game-heading">
-          <h2 class="practiceHeading" id="instruction">雙手放到耳邊</h2>
-          <p class="practiceHint" id="hint"></p>
+        <div class="game-heading earPrompt" aria-live="polite">
+          <h2 class="practiceHeading" id="instruction">偷拉耳朵</h2>
+          <p class="practiceHint" id="hint">雙手同時摸耳垂，再放開</p>
         </div>
         <div class="ear-score" role="status" aria-label="成功拉耳次數">
           <strong id="round">0</strong><small>/20</small>
         </div>
         <div class="ear-game-art">
           <div class="ear-monkey" role="img" aria-label="猴猴">
-            <canvas width="1116" height="1014" aria-hidden="true"></canvas>
-            <svg
-              class="ear-eye-fire"
-              viewBox="0 0 1116.35 1014"
-              aria-hidden="true"
-            >
-              <image
-                href="./img/earPulling/fire.svg"
-                x="463"
-                y="233"
-                width="54"
-                height="84"
-              />
-              <image
-                href="./img/earPulling/fire.svg"
-                x="617"
-                y="233"
-                width="54"
-                height="84"
-              />
-              <path
-                class="ear-anger-lines"
-                d="M326 228l-37-22m22 65l-46-6m555-37l37-22m-23 65l46-6"
-              />
+            <svg class="earArtwork" viewBox="0 0 1116 1014" aria-hidden="true"></svg>
+            <div class="earTargets isHolding" aria-hidden="true">
+              <span class="targetHalo" data-state="active"></span>
+              <span class="targetHalo" data-state="active"></span>
+            </div>
+            <svg class="earFeedback" viewBox="0 0 1116 1014" aria-hidden="true">
+              <defs>
+                <radialGradient id="earLight">
+                  <stop stop-color="currentColor" />
+                  <stop offset="0.42" stop-color="currentColor" stop-opacity=".58" />
+                  <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <g id="earLights" fill="url(#earLight)">
+                <circle cx="310" cy="412" r="79" />
+                <circle cx="798" cy="412" r="79" />
+              </g>
+              <image class="earWarning" href="./img/earPulling/asset-22-glow.svg"
+                x="815" y="70" width="124" height="127" />
+              <!-- 以正面猴子的中心對齊額頭符號，右側蒸氣水平翻轉。 -->
+              <g class="earAnger">
+                <image href="./img/earPulling/asset-20-glow.svg"
+                  x="156" y="112" width="118" height="101.5" />
+                <image href="./img/earPulling/asset-20-glow.svg"
+                  transform="translate(936 112) scale(-1 1)" width="118" height="101.5" />
+                <image href="./img/earPulling/asset-21-glow.svg"
+                  x="664" y="200" width="80" height="80" />
+              </g>
             </svg>
           </div>
         </div>
@@ -230,7 +194,7 @@
 
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/xiuxingFrame.js?v=iconOnly"></script>
     <script src="js/earPulling.js"></script>
   </body>
 </html>

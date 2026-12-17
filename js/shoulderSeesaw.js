@@ -9,19 +9,24 @@
     pose: { stable: 1.3, jitter: .035, raise: .075, release: .032, smoothing: .085, tilt: .14 },
     shake: { detach: .085, advanceAfter: 5, reaction: .55 },
     motion: {
-      pivotY: 675, scale: .67, tilt: 10, bounce: 32,
-      // 相對身體底部中心的停靠點，由內向外排列。
-      anchors: [[110, -193], [153, -171], [194, -146]],
+      pivotY: 810, scale: 1.26, crop: 38, tilt: 10, bounce: 32,
+      // SVG 原圖座標：距中線的水平距離，以及 01、02、03 各姿勢的肩線高度。
+      anchors: [
+        { x: 92, y: [378, 376, 368] },
+        { x: 114, y: [395, 387, 373] },
+        { x: 125, y: [409, 395, 378] },
+      ],
     },
     vision: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
     model: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-    monkey: "img/shoulderSeesaw/shoulderSeesawMonkey.png",
     // 圖版內各姿態的取樣範圍，以原稿 1920 × 1080 表示。
     objects: {
       leaf: { hits: 1, fall: 2.2, size: 87, src: "img/shoulderSeesaw/葉子.svg",
+        contact: [.97, .88, .91, .91],
         frames: [[110, 60, 400, 634], [655, 308, 390, 624], [1230, 230, 302, 244], [1430, 529, 308, 230]] },
-      petal: { hits: 1, fall: 2.65, size: 62, src: "img/shoulderSeesaw/petal.svg" },
+      petal: { hits: 1, fall: 2.65, size: 62, contact: [.92], src: "img/shoulderSeesaw/petal.svg" },
       bird: { hits: 2, fall: 1.55, size: 120, src: "img/shoulderSeesaw/鳥.svg",
+        contact: [.66, .72, .72],
         frames: [[60, 270, 412, 630], [480, 149, 680, 645], [1170, 264, 690, 523]] },
     },
     tones: { light: [587, 880], bird: [784, 1047, 1319] },
@@ -42,7 +47,7 @@
   const lift = [0, 0], armed = [false, false];
 
   function loadArt() {
-    return Promise.all(Object.entries({ monkey: { src: config.monkey }, ...config.objects }).map(async ([key, spec]) => {
+    return Promise.all(Object.entries(config.objects).map(async ([key, spec]) => {
       const image = new Image();
       if (spec.frames) { image.width = 1920; image.height = 1080; }
       image.src = spec.src;
@@ -82,8 +87,9 @@
     });
   }
 
-  function hint(text) {
+  function hint(text, detail) {
     if ($("hint").textContent !== text) $("hint").textContent = text;
+    if ($("roundHeading").textContent !== detail) $("roundHeading").textContent = detail;
   }
 
   function resetTracking() {
@@ -180,7 +186,7 @@
       [types[i], types[j]] = [types[j], types[i]];
     }
     phase = "playing";
-    $("roundHeading").textContent = spec.name;
+    hint("放鬆雙肩", "等物件落在肩上，再抬起同側肩膀");
     hud.hidden = false;
     $("countdown").hidden = true;
     progress();
@@ -264,37 +270,65 @@
     if (generated === spec.total && cleared === spec.total && !items.length) {
       phase = "between";
       elapsed = 0;
-      hint(spec.message);
+      hint("放鬆雙肩", spec.message);
       return;
     }
     const busy = sides.map(i => occupants(i).some(o => o.state !== "falling"));
-    hint(again > 0 && busy.some(Boolean) ? "抖不掉！再試試看" : busy[0] && busy[1] ? "兩邊肩膀都被佔領啦！" :
-      busy[0] ? "抬起左肩，抖掉負擔！" : busy[1] ? "抬起右肩，抖掉負擔！" : "無事一身輕！");
+    if (again > 0 && busy.some(Boolean)) {
+      hint("再抬一次", "先放下肩膀，再快速往上抬");
+    } else if (busy[0] || busy[1]) {
+      const title = busy[0] && busy[1] ? "抬起雙肩" : busy[0] ? "抬起左肩" : "抬起右肩";
+      const hasBird = items.some(o => o.type === "bird" && (o.state === "landed" || o.state === "reacting"));
+      hint(title, hasBird ? "小鳥要抖兩次，每次抬肩後先放鬆" : "保持身體直立，快速聳肩再放鬆");
+    } else {
+      hint("放鬆雙肩", "等物件落在肩上，再抬起同側肩膀");
+    }
   }
 
   const pose = { angle: 0, spin: 0, y: 0, speed: 0 };
-  const characters = new Map();
+  const characterTop = motion.pivotY + motion.crop - 494.54 * motion.scale;
+  const character = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  let armFrame = 0;
 
-  function mountCharacter(canvas) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 " + canvas.width + " " + canvas.height);
+  async function mountCharacter(canvas) {
+    const svg = document.createElementNS(character.namespaceURI, "svg");
+    svg.setAttribute("viewBox", `0 0 ${canvas.width} ${canvas.height}`);
+    svg.setAttribute("preserveAspectRatio", "xMidYMax meet");
     svg.setAttribute("aria-hidden", "true");
-    const center = canvas.width / 2;
-    function picture(src, x, y, w, h) {
-      const img = document.createElementNS(svg.namespaceURI, "image");
-      for (const [key, value] of Object.entries({ href: src, x, y, width: w, height: h })) {
-        img.setAttribute(key, value);
-      }
-      svg.append(img);
-      return img;
-    }
-    // 原圖 1000 × 1024，雙腳底部中央約為 (496, 958)，不含透明邊界。
-    const k = motion.scale;
-    const img = picture(config.monkey, center - 496 * k, motion.pivotY - 958 * k, 1000 * k, 1024 * k);
-    img.classList.add("shrugMonkey");
-    img.style.setProperty("--pivotY", motion.pivotY + "px");
+    character.classList.add("shrugMonkey");
+    character.style.setProperty("--pivotY", motion.pivotY + "px");
+    svg.append(character);
     canvas.before(svg);
-    characters.set(canvas, img);
+
+    // 三張 SVG 等寬、底緣略有差異，以同一個上緣與中線定位。
+    const width = 449.69 * motion.scale;
+    const height = 494.54 * motion.scale;
+    await Promise.all(["01", "02", "03"].map(async (number, index) => {
+      const image = document.createElementNS(svg.namespaceURI, "image");
+      image.setAttribute("x", (canvas.width - width) / 2);
+      image.setAttribute("y", characterTop);
+      image.setAttribute("width", width);
+      image.setAttribute("height", height);
+      image.setAttribute("preserveAspectRatio", "xMidYMin meet");
+      image.setAttribute("href", `img/shoulderSeesaw/character-motion-${number}-glow-arms-back.svg`);
+      image.style.visibility = index === 0 ? "visible" : "hidden";
+      character.append(image);
+      await image.decode();
+    }));
+  }
+
+  function updateArmFrame() {
+    // 使用既有平滑抬肩量；升降門檻分開，每次最多跨一格，不影響計分。
+    const amount = tracked ? Math.max(...lift) : 0;
+    let next = armFrame;
+    if (armFrame === 0 && amount >= .38) next = 1;
+    else if (armFrame === 1 && amount >= .8) next = 2;
+    else if (armFrame === 2 && amount <= .64) next = 1;
+    else if (armFrame === 1 && amount <= .22) next = 0;
+    if (next === armFrame) return;
+    character.children[armFrame].style.visibility = "hidden";
+    character.children[next].style.visibility = "visible";
+    armFrame = next;
   }
 
   function animatePose(dt) {
@@ -312,8 +346,9 @@
   }
 
   function perch(o) {
-    const [offset, y] = motion.anchors[o.slot];
-    const x = sign(o.side) * offset;
+    const anchor = motion.anchors[o.slot];
+    const x = sign(o.side) * anchor.x * motion.scale;
+    const y = characterTop + anchor.y[armFrame] * motion.scale - motion.pivotY;
     const angle = pose.angle * Math.PI / 180;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     return [x * cos - y * sin, motion.pivotY + pose.y + x * sin + y * cos];
@@ -349,14 +384,19 @@
     } else if (petal) angle = Math.sin(time * 2 + o.seed) * .1;
     const index = bird ? (flap ? 1 + Math.floor(time * 10) % 2 : 0) : o.variant;
     const sprite = assets[o.type][index];
-    const scale = .68 * spec.size / Math.max(sprite.width, sprite.height);
+    const scale = .76 * spec.size / Math.max(sprite.width, sprite.height);
     const w = sprite.width * scale, h = sprite.height * scale;
     g.save();
     g.translate(x, y); g.rotate(angle);
-    if (bird) g.scale(o.state === "leaving" ? -dir : dir, 1);
+    if (bird) {
+      g.scale(o.state === "leaving" ? -dir : dir, 1);
+      // 外側肩線較陡，讓尾羽朝外，避開底部進度條。
+      if (!flap) g.rotate(-.22 * (o.slot + 1));
+    }
     g.globalAlpha = opacity;
     g.shadowColor = petal ? "#efbed077" : "#e2efe855"; g.shadowBlur = 12;
-    g.drawImage(sprite, -w / 2, -h, w, h);
+    // 用各格的實際接觸高度定位，避免鳥尾與圖檔留白把物件墊高。
+    g.drawImage(sprite, -w / 2, -h * spec.contact[index], w, h);
     g.restore();
   }
 
@@ -364,9 +404,9 @@
     const g = canvas.getContext("2d");
     g.setTransform(1, 0, 0, 1, canvas.width / 2, 0);
     g.clearRect(-canvas.width / 2, 0, canvas.width, canvas.height);
-    const img = characters.get(canvas);
-    img.style.setProperty("--tilt", pose.angle + "deg");
-    img.style.setProperty("--jump", pose.y + "px");
+    updateArmFrame();
+    character.style.setProperty("--tilt", pose.angle + "deg");
+    character.style.setProperty("--jump", pose.y + "px");
     objects.forEach(o => drawObject(g, o));
     g.save();
     g.font = '400 30px "ZevHeiTC-N Web", sans-serif';
@@ -393,13 +433,12 @@
     progress();
     phase = "intro";
     paused = false;
-    hint("請將上半身對準鏡頭。");
+    hint("面向鏡頭", "讓頭部和兩側肩膀都入鏡");
     items = []; labels = [];
     elapsed = time = again = pendingDrops = 0;
     videoTime = -1;
     resetTracking();
     hud.hidden = $("countdown").hidden = true;
-    $("roundHeading").textContent = "";
     $("gameIntroStatus").textContent = "請按「允許」開啟鏡頭";
     $("start").disabled = $("menuToggle").disabled = false;
     XiuxingFrame.showStart();
@@ -474,16 +513,16 @@
       phase = "calibrate";
     }
     if (!tracker) {
-      hint(stream ? "正在準備肩膀偵測…" : "請按「允許」開啟鏡頭");
+      hint(stream ? "面向鏡頭" : "開啟鏡頭", stream ? "讓頭部和兩側肩膀都入鏡" : "請在瀏覽器中按「允許」");
       return;
     }
     if (!tracked && phase !== "between") {
-      hint("請將上半身對準鏡頭。");
+      hint("面向鏡頭", "讓頭部和兩側肩膀都入鏡");
       return;
     }
     if (phase === "calibrate") {
       if (!baseline) {
-        hint("放鬆肩膀，準備休行。");
+        hint("放鬆雙肩", "坐直並保持不動，讓鏡頭確認肩膀位置");
         return;
       }
       beginLevel(0);
@@ -559,8 +598,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     $("start").disabled = true;
     try {
-      await loadArt();
-      mountCharacter(scene);
+      await Promise.all([loadArt(), mountCharacter(scene)]);
       $("start").disabled = false;
       frameId = requestAnimationFrame(frame);
     } catch {

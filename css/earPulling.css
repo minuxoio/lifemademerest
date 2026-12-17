@@ -1,5 +1,4 @@
 /* ---------- 遊戲專屬文字與插畫 ---------- */
-.earPullingPage .practiceHeading,
 .earPullingPage .practiceCountdownNumber {
   color: #fff;
 }
@@ -20,14 +19,28 @@
   font-size: 15px;
 }
 
+/* 讓插畫置中於提示下緣與進度條上緣之間。 */
+.earPullingPage .ear-game {
+  padding-top: 15vh;
+  padding-bottom: calc(var(--practiceHudBottom) + 17px);
+}
+
+#xf-game #game .earPrompt {
+  position: relative;
+  inset: auto;
+  grid-column: 1 / -1;
+  padding-inline: 0;
+}
+
 .ear-game-art {
+  grid-row: 2;
   display: grid;
   justify-items: center;
   min-height: 0;
   overflow: hidden;
 }
 
-.ear-monkey canvas {
+.ear-monkey .earArtwork {
   display: block;
   width: 100%;
   height: 100%;
@@ -45,14 +58,14 @@
 
 .ear-monkey {
   position: relative;
+  container-type: size;
   display: grid;
   width: 100%;
   min-height: 0;
 }
-.ear-monkey canvas { min-height: 0; min-width: 0; }
+.ear-monkey .earArtwork { min-height: 0; min-width: 0; }
 
-/* 生氣時只在雙眼顯示火焰素材。 */
-.ear-eye-fire {
+.earFeedback {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -60,25 +73,48 @@
   visibility: hidden;
   pointer-events: none;
 }
-.ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .ear-eye-fire { visibility: visible; }
-.ear-anger-lines {
-  fill: none;
-  stroke: #ff975f;
-  stroke-width: 8;
-  stroke-linecap: round;
+.earFeedback { color: #fff1d0; }
+.ear-monkey[data-cue="pull"] #earLights {
+  visibility: visible;
+  opacity: .38;
+}
+/* 與 SVG 的等比例置中範圍一致，光點本身沿用點穴的螢幕尺寸。 */
+.earTargets {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, calc(100cqh * 1116 / 1014));
+  aspect-ratio: 1116 / 1014;
+  pointer-events: none;
+}
+.earTargets .targetHalo { top: var(--earLightY); }
+.earTargets .targetHalo:first-child { left: calc(310 / 1116 * 100%); }
+.earTargets .targetHalo:last-child { left: calc(798 / 1116 * 100%); }
+.ear-monkey:not([data-ready]) .targetHalo { color: transparent; }
+.ear-monkey:not([data-ready]) .earTargets,
+.ear-monkey[data-ready] #earLights {
+  visibility: hidden;
+}
+.ear-monkey[data-cue="warning"] .earWarning {
+  visibility: visible;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .ear-eye-fire {
+  .ear-monkey[data-cue="pull"] #earLights {
+    animation: earBreath 3.2s ease-in-out infinite;
+  }
+}
+@keyframes earBreath {
+  0%, 100% { opacity: .18; }
+  50% { opacity: .5; }
+}
+
+.ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .earAnger { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .ear-game[data-angry="true"] .ear-monkey[data-pose="1"] .earAnger {
     animation: ear-anger 240ms ease-in-out infinite alternate;
   }
 }
 @keyframes ear-anger {
   from { opacity: .65; }
   to { opacity: 1; }
-}
-
-@media (max-width: 520px) {
-  .earPullingPage .practiceStage {
-    padding-top: calc(124 * var(--u) + 48px);
-  }
 }
