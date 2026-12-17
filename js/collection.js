@@ -320,7 +320,7 @@ const CARDS = [
     artOpenScale: 2,
     anim: "",
     animScale: 1,
-    game: "",
+    game: "woodenFish.html",
   },
   {
     id: "candle",
@@ -341,7 +341,7 @@ const CARDS = [
     artOpenScale: 2,
     anim: "img/collection/candleAnim.svg",
     animScale: 1,
-    game: "",
+    game: "blowCandle.html",
   },
   {
     id: "lotus",

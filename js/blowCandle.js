@@ -985,8 +985,8 @@ class Stage {
 }
 const stage = new Stage($("stage"));
 
-/* ============ 前導動畫（三幕）：1 蠟燭出現、火光搖曳 → 2 猴子嘟嘴吹氣（臉不動，只有「氣」從嘴巴吹出來）→ 3 圈圈轉完、火光熄滅。前導畫面和「說明／導覽」都用這個 ============ */
-const CAPS = ["當蠟燭在螢幕中出現時", "嘴巴呈現 O 型並吹氣", "蠟燭就會熄滅"];
+/* ============ 前導動畫（三幕）：1 蠟燭出現、火光搖曳 → 2 猴子嘟嘴吹氣（臉不動，只有「氣」從嘴巴吹出來）→ 3 圈圈轉完、火光熄滅。共用說明頁左側的動畫框用這個 ============ */
+// 三幕的字幕在共用說明頁下方顯示，文字在 js/xiuxingFrame.js 的 GAMES.candle.steps
 const SCENE_SEC = [3, 3.6, 4.6]; // 三幕各幾秒（想讓哪一幕久一點就改這裡）
 /* 猴子（第二幕）：臉固定不動，只有「氣」從嘴巴吹出來。兩張圖疊在一起，座標都是你「猴臉吹氣-glow.svg」的畫板單位 */
 const MONKEY = { face: "mk", breath: "mp", x: 292.5, y: 27, w: 553, h: 468.5 }; // 兩張圖在畫板上的位置和大小（臉在下、氣在上）
@@ -995,10 +995,9 @@ const MONKEY_SIZE = 0.62; // 猴子佔畫面「寬度」的多少（0.8 = 80%）
 const BREATH_GROW = 2.0; // 氣從嘴巴吹到完整大小要幾秒
 const BREATH_FROM = 0.04; // 氣一開始有多小（1 = 完整大小）
 class IntroAnim {
-  constructor(canvas, capEl) {
+  constructor(canvas) {
     this.st = new Stage(canvas);
     this.st.clear = true;
-    this.cap = capEl;
     this.ic = mk({ x: 0.5, y: 0.38, w: 0.12, pal: 3 }, 1);
     this.reset();
   }
@@ -1007,12 +1006,9 @@ class IntroAnim {
     this.t0 = performance.now() / 1000;
   }
   caption(i) {
-    const el = this.cap;
-    el.classList.add("out");
-    setTimeout(() => {
-      el.textContent = CAPS[i];
-      el.classList.remove("out");
-    }, 300);
+    // 動畫換幕時，同步切換共用說明頁下方的逐步指令 [S6]
+    // （共用框架在 DOMContentLoaded 才建立說明頁，gameEl 有值才表示建好了）
+    if (XiuxingFrame.gameEl && XiuxingFrame.state === "start") XiuxingFrame.setStep(i);
   }
   face(now, a, lt) {
     // 猴子固定不動；氣從嘴巴慢慢吹出來
@@ -1113,37 +1109,26 @@ class IntroAnim {
     }
   }
 }
-const intro = new IntroAnim($("introCanvas"), $("introCaption"));
-const guide = new IntroAnim($("guideCanvas"), $("guideCaption"));
+// 說明頁左側的解說動畫畫布：放進共用說明頁的動畫框 [S5]（見最下面的 XiuxingFrame.init）
+const introCanvas = document.createElement("canvas");
+introCanvas.className = "introCanvas";
+introCanvas.setAttribute("aria-label", "蠟燭亮起、猴子嘟嘴吹氣、蠟燭熄滅的示範動畫");
+const intro = new IntroAnim(introCanvas);
 
-/* ============ 聲音（木魚「咚」、輕輕的鈴），音量由選單調整 ============ */
+/* ============ 聲音（輕輕的鈴、熄滅的「薩——」），音量由共用設定視窗的「音效」調整 ============ */
 let actx = null,
-  master = null,
-  vol = 0.7;
-try {
-  const v = parseFloat(localStorage.getItem("xiuxing-vol"));
-  if (!isNaN(v)) vol = clamp(v, 0, 1);
-} catch (e) {}
+  master = null;
 function ensureAudio() {
   if (!actx) {
     try {
       actx = new (window.AudioContext || window.webkitAudioContext)();
-      master = actx.createGain();
-      master.gain.value = vol;
-      master.connect(actx.destination);
+      master = XiuxingFrame.effectOutput(actx); // 共用的音效輸出，跟著設定視窗的音量
     } catch (e) {}
   }
   if (actx && actx.state === "suspended") actx.resume();
 }
-function setVol(v) {
-  vol = clamp(v, 0, 1);
-  if (master) master.gain.value = vol;
-  try {
-    localStorage.setItem("xiuxing-vol", String(vol));
-  } catch (e) {}
-}
 function knock(v = 0.3, f = 560) {
-  if (!actx || vol <= 0) return;
+  if (!actx || !master) return;
   const t = actx.currentTime,
     out = master;
   const o = actx.createOscillator(),
@@ -1173,7 +1158,7 @@ function knock(v = 0.3, f = 560) {
 }
 function hiss(v = 0.07) {
   // 熄滅的聲音：很小聲、很輕的「薩——」，像煙慢慢散掉
-  if (!actx || vol <= 0) return;
+  if (!actx || !master) return;
   const t = actx.currentTime,
     d = 1.6,
     n = Math.floor(actx.sampleRate * d),
@@ -1198,7 +1183,7 @@ function hiss(v = 0.07) {
   src.stop(t + d);
 }
 function bell(f = 660, v = 0.1) {
-  if (!actx || vol <= 0) return;
+  if (!actx || !master) return;
   const t = actx.currentTime;
   for (const [m, a, d] of [
     [1, 1, 1.6],
@@ -1546,22 +1531,6 @@ let breathN = 0,
   armed = false,
   calmT = 0;
 
-const DEX_KEY = "xiuxing-dex-v2";
-function dexLoad() {
-  try {
-    const o = JSON.parse(localStorage.getItem(DEX_KEY));
-    if (o && o.counts && o.counts.length === 1) return o;
-  } catch (e) {}
-  return { counts: [0] };
-}
-let dex = dexLoad();
-function dexBump(d) {
-  dex.counts[d]++;
-  try {
-    localStorage.setItem(DEX_KEY, JSON.stringify(dex));
-  } catch (e) {}
-}
-
 let sysT = 0;
 function sys(t, ms) {
   // 畫面下方的提示（不管在哪個畫面都看得到）
@@ -1575,16 +1544,9 @@ function sys(t, ms) {
   el.classList.add("show");
   if (ms) sysT = setTimeout(() => el.classList.remove("show"), ms);
 }
-function setHeader(n, d) {
-  let a = $("levelName");
-  const b = $("levelDesc");
-  if (!a && b) {
-    a = document.createElement("span");
-    a.id = "levelName";
-    b.parentNode.insertBefore(a, b);
-  } // 標題列旁邊沒有關卡名稱的位置，就自己補一個
-  if (a) a.textContent = n;
-  if (b) b.textContent = ""; // 只留「第一關」這樣的小標題，後面不放說明文字
+// 底部進度列左側的關卡名稱（「第一關」）
+function setHeader(n) {
+  $("levelName").textContent = n;
 }
 function toast(t) {
   if (t === toastTxt) return;
@@ -1599,9 +1561,9 @@ function toast(t) {
   el.textContent = t;
   el.classList.add("show");
 } // 每次換字都重新淡入，倒數才有一拍一拍的感覺
+// 底部共用進度列：吹熄幾根／全部幾根
 function setProgress() {
-  $("progressFill").style.width = (total / TOTAL) * 100 + "%";
-  $("progressText").textContent = total + " / " + TOTAL;
+  XiuxingFrame.setProgress(total, { duration: TOTAL, count: total, goal: TOTAL });
 }
 
 let ph = 0,
@@ -1648,7 +1610,7 @@ function startPhase(i, j, now) {
   armed = false;
   calmT = 0;
   breathN = 0;
-  setHeader(L.name, "");
+  setHeader(L.name);
   toast("");
 }
 function startLevel(i, now) {
@@ -1656,9 +1618,6 @@ function startLevel(i, now) {
 }
 function startGame() {
   scr = "game";
-  $("intro").classList.remove("active");
-  $("game").classList.add("active");
-  $("pauseBtn").classList.remove("hidden");
   total = 0;
   setProgress();
   gs = 0;
@@ -1666,29 +1625,10 @@ function startGame() {
   gt = 0;
   startLevel(0, gt);
 }
-function backToIntro() {
-  scr = "intro";
-  state = "idle";
-  stopCam();
-  kbMode = false;
-  $("game").classList.remove("active");
-  $("intro").classList.add("active");
-  $("pauseBtn").classList.add("hidden");
-  $("startBtn").textContent = "開始休行";
-  $("startBtn").disabled = false;
-  $("status").textContent = "";
-  $("kbBtn").classList.add("hidden");
-  sys("", 0);
-  setHeader("前導", "先看一下怎麼玩");
-  toast("");
-  intro.reset();
-}
-
 function snuff(k, now) {
   k.st = "out";
   k.outT = now;
   total++;
-  dexBump(0);
   stage.emit(k, 120, true);
   hiss();
   setProgress();
@@ -1826,371 +1766,30 @@ function update(now, dt) {
   } else if (state === "between") {
     if (now > until) startLevel(level + 1, now);
   } else if (state === "done") {
-    if (now > doneAt) {
-      state = "modal";
-      showModal();
-    }
+    if (now > doneAt) finishGame();
   }
 }
 
-/* ============ 彈窗：暫停、選單、導覽、圖鑑 ============ */
-const show = (id) => $(id).classList.remove("hidden"),
-  hide = (id) => $(id).classList.add("hidden");
-const anyOverlay = () => !!document.querySelector(".overlay:not(.hidden)");
-function showModal() {
-  $("modalText").textContent =
-    `蠟燭都吹熄了，你的心也有靜下來了嗎？\n\n內力 +1`;
-  dex.runs = (dex.runs | 0) + 1;
-  try {
-    localStorage.setItem(DEX_KEY, JSON.stringify(dex));
-  } catch (e) {}
+/* ============ 接上共用的開始／結束畫面（xiuxingFrame.js） ============
+   說明頁、暫停／設定視窗、休行成功、查看圖鑑都由共用框架處理；這裡只負責遊戲本身 */
+let paused = false;
+// 全部完成：交給共用的結束畫面（休行成功、結束休行／查看圖鑑），並記錄到圖鑑；遊戲結束，順便關掉鏡頭和麥克風
+function finishGame() {
+  state = "end";
+  hideCount();
+  toast("");
+  sys("", 0);
   bell(523, 0.12);
-  show("modal");
-}
-/* ============ 圖鑑 ============
-   每一個「動作」是一張卡：練的部位、名稱、名號、幾個關鍵字。玩過才會解鎖，沒玩過的是灰色的「未解鎖」。
-   現在只有「吹蠟燭」是真的，其他是先放著的位置（名稱可以自己改）。 */
-const DEXDEMO = /dexdemo/.test(location.search); // 網址後面加 ?dexdemo，可以看「已經完成」的圖鑑長什麼樣子
-const DEX_ITEMS = [
-  {
-    part: "嘴巴・呼吸",
-    name: "不費吹燭之力",
-    color: "#C6D8EA",
-    pal: 3,
-    keys: ["O 型嘴", "慢慢吐氣", "內力 +1"],
-  },
-  { part: "手掌・手臂", name: "氣功", color: "#CFC6E6", pal: 0 },
-  { part: "手指・節奏", name: "敲打", color: "#F0CDBF", pal: 2 },
-  { part: "頸部・肩膀", name: "轉頭", color: "#C5DEC9", pal: 1 },
-  { part: "眼睛", name: "凝視", color: "#EDE0B4", pal: 4 },
-  { part: "雙腳", name: "踏步", color: "#ECC8D6", pal: 5 },
-];
-const DEX_TITLES = [
-  [1, "火光初見"],
-  [4, "輕輕一口氣"],
-  [10, "氣定神閒"],
-  [20, "無風自滅"],
-  [40, "吹燈宗師"],
-]; // [吹熄幾根以上, 名號]
-let dexSel = 0,
-  dexAnimOn = false;
-const dexStage = new Stage($("dexCanvas")),
-  dexCandle = mk({ x: 0.5, y: 0.3, w: 0.13, pal: 3 }, 1); // 卡牌上那根蠟燭：一直亮著，火光輕輕晃動
-dexCandle.st = "lit";
-dexCandle.litT = -99;
-dexCandle.noRing = true;
-dexCandle.wind = 0.1;
-function dexStats() {
-  if (DEXDEMO) return { total: 12, runs: 1 };
-  return { total: dex.counts.reduce((a, b) => a + b, 0), runs: dex.runs | 0 };
-}
-function dexUnlocked(i) {
-  return i === 0 && dexStats().total >= 1;
-}
-function selectDex(i) {
-  dexSel = i;
-  const it = DEX_ITEMS[i],
-    on = dexUnlocked(i);
-  $("dexGrid")
-    .querySelectorAll(".tile.sel")
-    .forEach((x) => x.classList.remove("sel"));
-  const tile = $("dexGrid").children[i];
-  if (tile) tile.classList.add("sel");
-  $("dexLocked").classList.toggle("hidden", on);
-  $("dexCanvas").classList.toggle("hidden", !on);
-  dexAnimOn = on;
-  if (on) dexCandle.pal = it.pal;
-  const st = dexStats(),
-    tag = $("dexPart"),
-    title = $("dexTitle"),
-    keys = $("dexKeys");
-  tag.textContent = it ? it.part : "？？？";
-  tag.style.color = on ? it.color : "rgba(255,255,255,.5)";
-  $("dexCard").style.setProperty(
-    "--cc",
-    on ? it.color + "88" : "rgba(255,255,255,.2)",
-  );
-  if (!on) {
-    // 還沒玩過：灰色的未解鎖
-    $("dexName").textContent = "？？？";
-    title.textContent = "未解鎖";
-    title.style.color = "rgba(255,255,255,.5)";
-    keys.innerHTML = "";
-    $("dexStat").textContent = i === 0 ? "吹熄第一根蠟燭就會解鎖" : "";
-    return;
-  }
-  let cur = null;
-  for (const t of DEX_TITLES) {
-    if (st.total >= t[0]) cur = t;
-  }
-  $("dexName").textContent = it.name;
-  title.textContent = "名號　" + (cur ? cur[1] : "—");
-  title.style.color = it.color;
-  keys.innerHTML = it.keys.map((s) => "<span>" + s + "</span>").join("");
-  $("dexStat").textContent = "吹熄 " + st.total + " 根　・　內力 +" + st.runs;
-}
-function buildDex() {
-  // 右邊：所有動作。解鎖的是白框，沒玩過的是灰色「未解鎖」，最下面一排會漸漸淡掉
-  const grid = $("dexGrid");
-  grid.innerHTML = "";
-  for (let i = 0; i < 12; i++) {
-    const it = DEX_ITEMS[i],
-      t = document.createElement("button");
-    t.type = "button";
-    const on = !!it && dexUnlocked(i);
-    t.className = "tile" + (on ? "" : " off") + (i >= 9 ? " ghost" : "");
-    t.style.setProperty("--c", it ? it.color : "#ffffff");
-    t.innerHTML = on
-      ? "<div><small>" + it.part + "</small><b>" + it.name + "</b></div>"
-      : it
-        ? "<div><small>" + it.part + "</small><b>未解鎖</b></div>"
-        : "<div><small>？？？</small><b>未解鎖</b></div>";
-    if (it) t.onclick = () => selectDex(i);
-    grid.append(t);
-  }
-  selectDex(0);
-  fxResize();
-}
-function openDex() {
-  buildDex();
-  show("dex");
-  fxResize();
-}
-
-/* ---- 圖鑑的背景：滑鼠滑過會飄出細沙和一團柔光，點一下會散開一圈漣漪和細沙（顏色都是色票） ---- */
-const FX = { cv: $("dexFx"), parts: [], mx: -1, my: -1, lx: -1, ly: -1 };
-const palRand = () => PAIRS[(Math.random() * PAIRS.length) | 0][0];
-function fxResize() {
-  const c = FX.cv,
-    w = c.clientWidth,
-    h = c.clientHeight;
-  if (w && h && (c.width !== w || c.height !== h)) {
-    c.width = w;
-    c.height = h;
-  }
-}
-function fxGrain(x, y, vx, vy, col, max) {
-  FX.parts.push({
-    x,
-    y,
-    vx,
-    vy,
-    life: 0,
-    max: max || 1.1 + Math.random() * 1.8,
-    s: 0.8 + Math.random() * 1.3,
-    c: col || palRand(),
-  });
-}
-function fxPos(e) {
-  const r = FX.cv.getBoundingClientRect();
-  return [e.clientX - r.left, e.clientY - r.top];
-}
-$("dex").addEventListener("pointermove", (e) => {
-  const [x, y] = fxPos(e);
-  const d = FX.lx < 0 ? 0 : Math.hypot(x - FX.lx, y - FX.ly);
-  FX.mx = x;
-  FX.my = y;
-  const n = Math.min(18, 4 + ((d / 3) | 0));
-  for (let i = 0; i < n; i++)
-    fxGrain(
-      x + (Math.random() - 0.5) * 22,
-      y + (Math.random() - 0.5) * 22,
-      (Math.random() - 0.5) * 34,
-      -8 - Math.random() * 30,
-    );
-  FX.lx = x;
-  FX.ly = y;
-  const card = $("dexCard"),
-    r = card.getBoundingClientRect(); // 卡牌會跟著滑鼠輕輕傾斜
-  if (
-    e.clientX > r.left &&
-    e.clientX < r.right &&
-    e.clientY > r.top &&
-    e.clientY < r.bottom
-  ) {
-    const px = (e.clientX - r.left) / r.width - 0.5,
-      py = (e.clientY - r.top) / r.height - 0.5;
-    card.style.transform = `rotateY(${px * 10}deg) rotateX(${-py * 8}deg)`;
-  } else card.style.transform = "";
-});
-$("dex").addEventListener("pointerleave", () => {
-  FX.mx = FX.my = FX.lx = FX.ly = -1;
-  $("dexCard").style.transform = "";
-});
-$("dex").addEventListener("pointerdown", (e) => {
-  // 點一下：像在枯山水的沙面上落下一滴水。三圈很細的沙紋，非常慢、很安靜地一圈圈往外盪開，慢慢淡去
-  const [x, y] = fxPos(e),
-    col = palRand();
-  for (let w = 0; w < 3; w++) {
-    for (let k = 0; k < 3; k++) {
-      // 每一圈是三道靠得很近的沙紋（像耙過的沙），沙粒一顆一顆，不是一條線
-      const R = 64 + w * 34 + (k - 1) * 4.5,
-        n = Math.round((R * 6.283) / 3.8);
-      for (let i = 0; i < n; i++)
-        FX.parts.push({
-          ring: true,
-          cx: x,
-          cy: y,
-          x,
-          y,
-          a: (i / n) * 6.283 + (Math.random() - 0.5) * 0.02,
-          R,
-          off: (Math.random() - 0.5) * 2,
-          life: 0,
-          max: 3.4 + w * 0.5,
-          delay: w * 0.55,
-          s: 0.8 + Math.random() * 0.8,
-          c: col,
-        });
-    }
-  }
-});
-function fxFrame(now, dt) {
-  fxResize();
-  const c = FX.cv,
-    g = c.getContext("2d");
-  g.clearRect(0, 0, c.width, c.height);
-  g.globalCompositeOperation = "lighter";
-  if (FX.mx >= 0) {
-    // 跟著滑鼠的柔光，顏色慢慢在色票之間換
-    const col = hex(PAIRS[((now * 0.5) | 0) % PAIRS.length][0]),
-      R = 130,
-      gr = g.createRadialGradient(FX.mx, FX.my, 0, FX.mx, FX.my, R);
-    gr.addColorStop(0, rgba(col, 0.2));
-    gr.addColorStop(1, rgba(col, 0));
-    g.fillStyle = gr;
-    g.fillRect(FX.mx - R, FX.my - R, R * 2, R * 2);
-  }
-  for (let i = FX.parts.length - 1; i >= 0; i--) {
-    // 細沙：滑鼠經過的軌跡、還有點一下的漣漪
-    const p = FX.parts[i];
-    if (p.delay > 0) {
-      p.delay -= dt;
-      continue;
-    }
-    p.life += dt;
-    if (p.life > p.max) {
-      FX.parts.splice(i, 1);
-      continue;
-    }
-    if (p.ring) {
-      const u = p.life / p.max,
-        r = p.R * (1 - Math.pow(1 - u, 3)) + p.off;
-      p.x = p.cx + Math.cos(p.a) * r;
-      p.y = p.cy + Math.sin(p.a) * r; // 越盪越慢，像水紋停下來
-      g.fillStyle = rgba(
-        hex(p.c),
-        0.7 * Math.pow(1 - u, 1.5) * Math.min(1, u * 12),
-      );
-      g.fillRect(p.x, p.y, p.s, p.s);
-      continue;
-    } else {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= 0.985;
-      p.vy *= 0.985;
-      p.vy -= 6 * dt;
-    }
-    g.fillStyle = rgba(hex(p.c), (1 - p.life / p.max) * 0.95);
-    g.fillRect(p.x, p.y, p.s, p.s);
-  }
-  g.globalCompositeOperation = "source-over";
-  if (FX.parts.length > 2200) FX.parts.splice(0, FX.parts.length - 2200);
-}
-function dexFrame(now, dt) {
-  if (dexAnimOn) dexStage.draw(now, [dexCandle]);
-  fxFrame(now, dt);
-}
-function openGuide() {
-  guide.reset();
-  show("guide");
-}
-
-$("menuBtn").onclick = () => show("menu");
-$("menuClose").onclick = () => hide("menu");
-$("pauseBtn").onclick = () => show("pausebox");
-$("resumeBtn").onclick = () => hide("pausebox");
-$("restartBtn").onclick = () => {
-  hide("pausebox");
-  backToIntro();
-}; // 跳回第一頁（說明＋開始休行）
-$("guideClose").onclick = () => hide("guide");
-$("dexClose").onclick = () => hide("dex");
-$("dexBtn").onclick = openDex;
-$("endBtn").onclick = () => {
-  // 結束修行：關掉這個網頁
-  hide("modal");
+  XiuxingFrame.complete({ did: "慢慢吐氣，吹熄了 " + total + " 根蠟燭" });
   stopCam();
-  try {
-    window.close();
-  } catch (e) {} // 瀏覽器只允許「程式自己開的視窗」被程式關掉；一般自己開的分頁會被擋住
-  setTimeout(() => showEnd(), 250); // 如果分頁沒有被關掉，就換成一個安靜的結束畫面
-};
-function showEnd() {
-  if ($("endScreen")) return;
-  const d = document.createElement("div");
-  d.id = "endScreen";
-  d.style.cssText =
-    "position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;opacity:0;transition:opacity 1.6s ease";
-  d.innerHTML =
-    '<div style="font-family:var(--title);font-size:clamp(28px,4vw,46px);letter-spacing:.3em">休行結束</div>' +
-    '<div style="font-size:15px;letter-spacing:.16em;opacity:.6">可以把這個分頁關掉了</div>' +
-    '<button id="endAgain" style="margin-top:26px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.35);color:#fff;font-family:inherit;font-weight:inherit;font-size:14px;letter-spacing:.2em;padding:2px 0;opacity:.55;cursor:pointer">再休行一次</button>';
-  document.body.appendChild(d);
-  requestAnimationFrame(() => {
-    d.style.opacity = "1";
-  });
-  $("endAgain").onclick = () => {
-    d.remove();
-    backToIntro();
-  };
 }
-$("menu").addEventListener("click", (e) => {
-  const act = e.target.dataset && e.target.dataset.act;
-  if (act === "guide") {
-    hide("menu");
-    openGuide();
-  } else if (act === "dex") {
-    hide("menu");
-    openDex();
-  } else if (e.target.id === "menu") hide("menu");
-});
-$("pausebox").addEventListener("click", (e) => {
-  if (e.target.id === "pausebox") hide("pausebox");
-});
-const volEl = $("vol");
-volEl.value = Math.round(vol * 100);
-volEl.oninput = () => {
-  ensureAudio();
-  setVol(volEl.value / 100);
-  knock(0.25, 560);
-}; // 拉的時候，會咚一聲讓你聽大小
-addEventListener("keydown", (e) => {
-  if (e.code === "Space" && scr === "game" && !anyOverlay()) {
-    kb = true;
-    e.preventDefault();
-  }
-  if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey) {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else goFullscreen();
-  } // 按 F 也可以進出全螢幕
-  if (e.code === "Escape") {
-    hide("menu");
-    hide("guide");
-    hide("dex");
-    hide("pausebox");
-  }
-});
-addEventListener("keyup", (e) => {
-  if (e.code === "Space") kb = false;
-});
-
-function showStartError(msg) {
-  $("status").textContent = msg;
-  sys(msg, 0);
-  $("startBtn").textContent = "再試一次";
-  $("startBtn").disabled = false;
-  $("kbBtn").classList.remove("hidden");
+// 暫停（共用的暫停鈕、Esc、打開設定視窗時）：遊戲時間停住，不推進蠟燭
+function pauseGame() {
+  paused = true;
+  kb = false;
+}
+function resumeGame() {
+  paused = false;
 }
 async function needPerm() {
   // 鏡頭、麥克風是不是都已經允許過了？（已經允許過就不用再叫使用者允許）
@@ -2204,38 +1803,27 @@ async function needPerm() {
     return true;
   } // 瀏覽器查不到權限狀態（例如 Safari）：當作還沒允許
 }
-function goFullscreen() {
-  // 全螢幕：瀏覽器規定一定要在「按下按鈕」的那一下才能開，所以放在按鈕的處理裡。按 Esc 可以離開
-  try {
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen)
-      el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-  } catch (e) {}
-}
-$("startBtn").onclick = async () => {
-  goFullscreen();
-  const btn = $("startBtn");
-  btn.disabled = true;
-  if (await needPerm()) {
-    $("status").textContent = "請按「允許」開啟鏡頭和麥克風";
-    sys("請按「允許」開啟鏡頭和麥克風", 0);
-  }
+// 按「開始休行」：共用框架已經淡入遊戲畫面，這裡開鏡頭和麥克風，兩個權限都問完才開始遊戲
+async function onStart() {
+  ensureAudio();
+  if (await needPerm()) sys("請按「允許」開啟鏡頭和麥克風", 0);
   let micOk = false;
   try {
-    ensureAudio();
     if (!camOn) await openCamera();
-    micOk = await openMic(); // 鏡頭開了之後，接著要麥克風；兩個權限一起問完才開始遊戲
+    micOk = await openMic();
   } catch (e) {
+    // 鏡頭開不起來：改用空白鍵玩，遊戲照常進行
     console.error(e);
-    showStartError(
-      e && e.name === "NoMediaDevices" ? e.message : camErrorText(e),
+    kbMode = true;
+    startGame();
+    sys(
+      (e && e.name === "NoMediaDevices" ? e.message : camErrorText(e)) +
+        "　先按住空白鍵玩，就等於在吹氣。",
+      0,
     );
     return;
   }
   sys("", 0);
-  $("status").textContent = "";
-  $("kbBtn").classList.add("hidden");
-  btn.disabled = false;
   startGame();
   if (!micOk)
     sys(
@@ -2260,17 +1848,25 @@ $("startBtn").onclick = async () => {
       );
     });
   }
-};
-$("kbBtn").onclick = () => {
-  goFullscreen();
-  ensureAudio();
-  kbMode = true;
-  $("kbBtn").classList.add("hidden");
-  $("status").textContent = "";
-  sys("", 0);
-  startGame();
-  sys("沒有開鏡頭：按住空白鍵，就等於在吹氣。", 5000);
-};
+}
+// 按住空白鍵＝吹氣（暫停、對話框打開、按鈕上的空白鍵都不算）
+addEventListener("keydown", (e) => {
+  if (
+    e.code === "Space" &&
+    scr === "game" &&
+    !paused &&
+    !document.querySelector("dialog[open]") &&
+    !e.target.closest("button, input")
+  ) {
+    kb = true;
+    e.preventDefault();
+  }
+});
+addEventListener("keyup", (e) => {
+  if (e.code === "Space") kb = false;
+});
+// 離開頁面時關掉鏡頭和麥克風
+addEventListener("pagehide", stopCam);
 
 /* ============ 主迴圈 ============ */
 let last = performance.now() / 1000,
@@ -2280,21 +1876,15 @@ function loop() {
     dt = Math.min(0.05, now - last);
   last = now;
   try {
-    const open = anyOverlay();
-    const dexOpen = !$("dex").classList.contains("hidden");
-    if (scr === "intro") {
-      if (!$("guide").classList.contains("hidden")) guide.frame(now, dt);
-      else if (dexOpen) dexFrame(now, dt);
-      else intro.frame(now, dt);
-    } else if (!open) {
-      // 有任何彈窗（暫停、選單、導覽、圖鑑）的時候，遊戲會停住
+    if (XiuxingFrame.state === "start") intro.frame(now, dt);
+    else if (scr === "game" && state !== "end" && !paused) {
+      // 暫停（暫停／設定視窗打開）的時候，遊戲會停住
       gt += dt;
       micTick(dt);
       sense();
       update(gt, dt);
       stage.draw(gt, cs);
-    } else if (!$("guide").classList.contains("hidden")) guide.frame(now, dt);
-    else if (dexOpen) dexFrame(now, dt);
+    }
     if (DEBUG)
       $("dbgbox").textContent =
         `鏡頭：${camOn ? "已開" : "未開"} ${cam.videoWidth}x${cam.videoHeight}  臉部模型：${lm ? "已載入" : "未載入"}\n` +
@@ -2318,6 +1908,18 @@ function loop() {
 /* ===== 蠟燭大小：數字越大，蠟燭越大（1 = 你畫板上的比例；三個關卡一起放大縮小） ===== */
 const CANDLE_SCALE = 1;
 
+// 說明頁的文字用共用 GAMES.candle（js/xiuxingFrame.js），只把左側動畫換成這一關的畫布
+XiuxingFrame.init({
+  game: "candle", // 圖鑑 id，不能改
+  intro: {
+    ...XiuxingFrame.GAMES.candle,
+    visual: introCanvas, // [S5]
+    stepTimes: SCENE_SEC.map((sec) => sec * 1000), // 逐步指令跟著動畫三幕的長度換
+  },
+  onStart,
+  onPause: pauseGame,
+  onResume: resumeGame,
+});
 setProgress();
 loadArt();
 loop();

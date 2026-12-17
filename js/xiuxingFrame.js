@@ -83,7 +83,7 @@
       ],
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "蠟燭都吹熄了，你的心也有靜下來了嗎？",
-      ach: "一吹即滅", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      ach: "揚眉吐氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "嘴巴・呼吸",
       did: "慢慢吐氣，吹熄了每一根蠟燭",
       visual: "",
@@ -196,7 +196,7 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "功德圓滿！你的手指有沒有輕鬆一點？",
-      ach: "木魚功德", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      ach: "帶薪摸魚", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "手指・手腕",
       did: "跟著節奏隔空敲木魚",
       visual: "",
