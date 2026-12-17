@@ -12,54 +12,14 @@
     <link rel="stylesheet" href="css/zevheitc_n.css" />
     <link rel="stylesheet" href="css/eyeExercise.css" />
     <!-- 休行 開始／結束畫面（共用） -->
-    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css?v=roundControls" />
     <script defer src="js/layoutGuide.js"></script>
   </head>
   <body data-dialog-freeze-frame>
     <!-- ===== 共同規範 xiuxingFrame：頁首（Logo、暫停、設定）、底部進度列、暫停／設定視窗 ===== -->
     <header class="gameHeader layoutGrid">
       <div class="gameLogo">生活逼我休行</div>
-      <div class="gameActions">
-        <button
-          id="pauseToggle"
-          class="pillControl"
-          type="button"
-          aria-label="暫停休行"
-          aria-pressed="false"
-          aria-haspopup="dialog"
-        >
-          <span class="controlTitle" aria-hidden="true">
-            <span class="pauseLabel">暫停</span
-            ><span class="resumeLabel">繼續</span>
-          </span>
-          <span class="controlIcon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <g class="pauseGlyph">
-                <rect x="6" y="4" width="4" height="16" rx="1" />
-                <rect x="14" y="4" width="4" height="16" rx="1" />
-              </g>
-              <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
-            </svg>
-          </span>
-        </button>
-        <button
-          id="menuToggle"
-          class="settingsTrigger"
-          type="button"
-          aria-label="設定"
-          aria-expanded="false"
-          aria-haspopup="dialog"
-        >
-          <span class="settingsTriggerLabel" aria-hidden="true">設定</span
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill-rule="evenodd"
-              d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
-              transform="translate(0 -1)"
-            />
-          </svg>
-        </button>
-      </div>
+      <div class="gameActions"></div>
     </header>
 
     <!-- 共用 JS 負責暫停與設定視窗的開關與音量。 -->
@@ -152,7 +112,7 @@
     <!-- 共同規範：漣漪背景、暫停／設定視窗、呼吸游標、遊戲中介面 -->
     <script src="js/grainRipple.js"></script>
     <script src="js/breathCursor.js"></script>
-    <script src="js/xiuxingFrame.js"></script>
+    <script src="js/xiuxingFrame.js?v=iconOnly"></script>
     <script src="js/engine/gazeTracker.js"></script>
     <script src="js/eyeExercise.js"></script>
     <script src="js/eyeExerciseInit.js"></script>

@@ -1091,7 +1091,6 @@
   const pauseEl = $("pause"),
     btnPause = $("btn-pause");
   btnPause.setAttribute("aria-label", T.pauseLabel || "暫停");
-  btnPause.title = T.pauseLabel || "暫停";
   btnPause.addEventListener("click", () => {
     if (!running || paused) return;
     paused = true;

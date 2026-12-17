@@ -151,19 +151,6 @@
        border-color 0.3s ease,
        background 0.3s ease;
    }
-   .close:hover,
-   .close:focus-visible {
-     outline: none;
-     transform: scale(1.06);
-     border-color: #fff;
-     background: rgba(24, 24, 24, 0.85);
-     box-shadow:
-       0 0 10px rgba(255, 255, 255, 0.3),
-       0 0 28px rgba(255, 255, 255, 0.12);
-   }
-   .close:active {
-     transform: scale(1.02);
-   }
    @keyframes breathe {
      0%,
      100% {

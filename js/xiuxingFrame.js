@@ -42,7 +42,7 @@
     endDidLabel: "做了", // [E5]
     pauseTitle: "休息一下", // [P1]
     resumeBtn: "繼續休行", // [P2]
-    settingsLabel: "設定", // [S3] 滑鼠停留時的提示文字
+    settingsLabel: "設定", // [S3] 無障礙標籤
     pauseLabel: "暫停", // [S4]
     closedTitle: "辛苦了", // [C1] 視窗關不掉時的提示大字
     closedText: "可以關閉這個分頁，回去工作了", // [C2]
@@ -648,6 +648,50 @@ function createControls() {
   });
   applyVolumes();
 
+  // 預覽頁與各遊戲共用同一份按鈕，先建立再綁定事件。
+  const actions = document.querySelector(".gameTemplate .gameHeader .gameActions");
+  if (actions) {
+    actions.innerHTML = `
+    <button
+      id="pauseToggle"
+      class="pillControl"
+      type="button"
+      aria-label="暫停休行"
+      aria-pressed="false"
+      aria-haspopup="dialog"
+    >
+      <span class="controlIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <g class="pauseGlyph">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </g>
+          <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+        </svg>
+      </span>
+    </button>
+    <button
+      id="menuToggle"
+      class="settingsTrigger"
+      type="button"
+      aria-label="設定"
+      aria-expanded="false"
+      aria-haspopup="dialog"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill-rule="evenodd"
+          d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+          transform="translate(0 -1)"
+        />
+      </svg>
+    </button>
+    `;
+    if (actions.hasAttribute("data-pause-disabled")) {
+      actions.querySelector("#pauseToggle").disabled = true;
+    }
+  }
+
   const pause = document.getElementById("pauseToggle");
   const settings = document.getElementById("menuToggle");
 
@@ -728,8 +772,8 @@ function build() {
     '<h1 class="xf-logo">' + (TEXT.logoImg ? '<img src="' + esc(TEXT.logoImg) + '" alt="' + esc(TEXT.logo) + '">' : esc(TEXT.logo)) + '</h1>' +
     '<p class="xf-intro">' + phrases(game.intro || '') + '</p>' +
     '<div class="xf-tools">' +
-      '<button class="xf-icon-btn xf-settings" title="' + esc(TEXT.settingsLabel) + '" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
-      '<button class="xf-icon-btn xf-pause" title="' + esc(TEXT.pauseLabel) + '" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
+      '<button class="xf-icon-btn xf-settings" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
+      '<button class="xf-icon-btn xf-pause" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
     '</div>';
   els.start = h('section', 'xf-start');
   els.start.innerHTML =
