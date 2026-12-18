@@ -642,7 +642,6 @@
   let mode = "intro", // intro 說明頁 / game 遊戲中
     phase = "", // mudra 手勢預備 / earphone 量環境音（不顯示文字） / trial 試吹 / count 倒數 / play 關卡中 / clear 關卡完成 / done 全部完成
     phaseStart = 0,
-    introStart = now(),
     level = 0,
     skipMudra = false; // 測試用：跳過手勢偵測
   // 手上的花：flowerNow 目前的花、flowerPrev 正在淡出的花、flowerSwitchAt 換花的時間
@@ -1021,18 +1020,51 @@
     drawIntro(t, dt);
   }
 
-  // 說明頁：蓮花手捏著一枝蓮花，吹氣時花一開一合
-  const INTRO_LOOP = 9; // 一輪秒數：吹氣打開 4 秒、停 2 秒、合起來 3 秒
+  // 說明頁：三階段動畫，跟著下方的步驟文字切換（xiuxingFrame 的 onStep 通知目前第幾步）
+  // 1 手擺出蓮花手：只有手，拇指和食指捏合處有一圈薄荷色光暈在呼吸
+  // 2 一口一口吹氣：花莖和花苞出現，氣流一陣一陣吹向花苞，花苞跟著輕輕晃
+  // 3 花會慢慢綻放：繼續一口一口吹，花瓣慢慢打開，開滿後撒亮片
+  const INTRO_STEP_TIMES = [3200, 3800, 5000]; // 每一步停留毫秒數（傳給 xiuxingFrame 的 stepTimes）
+  const INTRO_PINCH = [396, 412]; // 主圖座標：拇指和食指捏住花莖的地方
+  const INTRO_PUFF = { on: 0.7, off: 0.55 }; // 示範吹氣的節奏：吹 0.7 秒、停 0.55 秒
+  let introStep = 0,
+    introStepAt = now();
+  function setIntroStep(index) {
+    introStep = index;
+    introStepAt = now();
+  }
   function drawIntro(t, dt) {
-    const u = (t - introStart) % INTRO_LOOP;
-    const opening = u < 4;
-    const introBloom = opening ? ease(u / 4) : u < 6 ? 1 : 1 - ease((u - 6) / 3);
+    const since = t - introStepAt;
+    const puffT = since % (INTRO_PUFF.on + INTRO_PUFF.off);
+    const puffing = introStep > 0 && puffT < INTRO_PUFF.on;
+    // 花莖和花頭：第一步淡出、第二步起淡入
+    const flowerAlpha = introStep === 0 ? 1 - ease(since / 0.4) : introStep === 1 ? ease(since / 0.6) : 1;
+    // 綻放程度：第三步在約 3.6 秒內慢慢開滿
+    const introBloom = introStep === 2 ? ease(since / 3.6) : 0;
+    const flutter = puffing ? Math.sin(t * 9) * (introStep === 1 ? 0.03 : 0.012) : 0;
     const [headX, headY] = toScreen(INTRO_PLACE, HELD_HEAD[0], HELD_HEAD[1]);
-    drawAir(introCtx, dt, headX, headY, opening);
-    drawHeld(introCtx, INTRO_PLACE, 1, () =>
-      drawHeldLotus(introCtx, introBloom, 1, opening ? Math.sin(t * 9) * 0.012 : 0),
-    );
+    drawAir(introCtx, dt, headX, headY, puffing);
+    drawHeld(introCtx, INTRO_PLACE, flowerAlpha, () => {
+      if (flowerAlpha > 0) drawHeldLotus(introCtx, introBloom, flowerAlpha, flutter);
+    });
+    if (introStep === 0) drawIntroPinch(t, since);
     if (introBloom > 0.95) glitter(introCtx, t, headX, headY - 20, 380, 340, 0.5, 0.9);
+  }
+  // 第一步：捏合處的呼吸光暈，提示「拇指和食指捏在一起」
+  function drawIntroPinch(t, since) {
+    const [x, y] = toScreen(INTRO_PLACE, INTRO_PINCH[0], INTRO_PINCH[1]);
+    const pulse = (Math.sin(t * 3) + 1) / 2;
+    const c = introCtx;
+    c.save();
+    c.globalAlpha = ease(since / 0.5) * (0.45 + pulse * 0.4);
+    c.strokeStyle = MINT;
+    c.shadowColor = MINT;
+    c.shadowBlur = 14;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y, 22 + pulse * 8, 0, TAU);
+    c.stroke();
+    c.restore();
   }
 
   // 遊戲中主圖的位置：手勢預備時只有手放大在中間，量環境音時移到正中間並淡入花
@@ -1157,8 +1189,10 @@
         "手擺出蓮花手，拿起耳機放到嘴巴前面。跟著畫面輕輕吹氣，一口一口吹，花會慢慢綻放。一口氣不用吹太久，輕輕吹一下就好！兩關都完成，就算休行成功。",
       ], // [S8]
       cam: "需要開啟鏡頭和麥克風：請按「允許」開啟鏡頭和麥克風", // [S9]
-      visual: introCanvas, // [S5] 蓮花手吹氣示範動畫（drawIntro 畫在這張畫布上）
+      stepTimes: INTRO_STEP_TIMES,
+      visual: introCanvas, // [S5] 三階段示範動畫（drawIntro 畫在這張畫布上，跟著步驟切換）
     },
+    onStep: setIntroStep,
     onStart: startGame,
     onPause: pauseGame,
     onResume: resumeGame,
