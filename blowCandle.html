@@ -21,7 +21,7 @@
       <div class="gameLogo">生活逼我休行</div>
       <div class="gameActions"></div>
     </header>
-    <main class="gameMain" aria-label="遊戲進度">
+    <main class="gameMain" aria-label="遊戲進度" hidden>
       <!-- 底部進度列：左側目前關卡、中間吹熄進度、右側吹熄根數 -->
       <div class="gameHud">
         <span class="hudLevel" id="levelName">第一關</span>
@@ -84,6 +84,19 @@
       <div id="sysmsg" role="status"></div>
       <video id="cam" autoplay playsinline muted aria-hidden="true"></video>
       <div id="dbgbox"></div>
+    </div>
+
+    <div class="xf-authored">
+      <div id="breath" class="practiceCountdown" hidden>
+        <div class="practiceCountdownInner gameHud">
+          <div id="count" class="practiceCountdownNumber" role="status" aria-live="polite"></div>
+          <div class="breathDetails">
+            <p id="breathWord" class="practiceHint">深吸一口氣</p>
+            <progress id="breathBar" class="practiceCountdownProgress" max="3" value="0" aria-hidden="true"></progress>
+            <p class="practiceHint" id="blowHint">嘴巴呈現 O 型，對著鏡頭吹氣試試。</p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 載入順序：漣漪 → 游標 → 進度列 → 共用框架 → 遊戲 -->

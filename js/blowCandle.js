@@ -1477,48 +1477,27 @@ let scr = "intro",
   total = 0,
   cur = null,
   gt = 0; // gt = 遊戲時間，暫停的時候不會走
-/* 深呼吸倒數：畫面正中間，「3 2 1」大數字 + 「深吸一口氣」+ 吸氣的進度條。數字一秒一個，進度條三秒慢慢補滿，跟著吸氣 */
-function ensureBreath() {
-  let el = $("breath");
-  if (el) return el;
-  el = document.createElement("div");
-  el.id = "breath";
-  el.innerHTML =
-    '<div id="count"></div><div id="breathWord">深吸一口氣</div><div id="breathBar"><i></i><b style="left:33.333%"></b><b style="left:66.666%"></b></div>';
-  $("game").appendChild(el);
-  return el;
-}
+// 使用共用倒數遮罩，沿用遊戲時鐘切換數字，不另啟計時器。
+const breathLayer = $("breath");
+const candleHud = document.querySelector(".gameMain");
+const breathCount = $("count");
+const breathFill = $("breathBar");
+const breathFade = 0.4;
 function showCount(n) {
-  ensureBreath();
-  const el = $("count");
-  el.classList.remove("go");
-  void el.offsetWidth;
-  el.textContent = n;
-  el.classList.add("go");
-}
-function setBreath(on, p, tint) {
-  const el = ensureBreath();
-  el.classList.toggle("on", !!on);
-  if (on) {
-    const f = el.querySelector("#breathBar i");
-    f.style.width = clamp(p, 0, 1) * 100 + "%";
-    if (tint) el.style.setProperty("--c", tint);
+  if (breathLayer.hidden) {
+    candleHud.hidden = true;
+    $("sysmsg").hidden = true;
+    breathLayer.style.opacity = "1";
+    breathLayer.hidden = false;
   }
-}
-function beatFill(t) {
-  // 吸氣進度條跟著拍子：每一拍開頭很快補上三分之一，再慢慢靠近、停一下，等下一個數字出現再補下一段
-  t = clamp(t, 0, 2.999);
-  const seg = Math.floor(t),
-    x = clamp((t - seg) / 0.85, 0, 1);
-  return (seg + (1 - Math.pow(1 - x, 2))) / 3;
+  breathCount.textContent = n;
 }
 function hideCount() {
-  const el = $("count");
-  if (el && el.textContent) {
-    el.classList.remove("go");
-    el.textContent = "";
-  }
-  setBreath(false, 0);
+  // 首次倒數前也會走到這裡，只有真正結束倒數才顯示遊戲進度。
+  if (breathLayer.hidden) return;
+  breathLayer.hidden = true;
+  candleHud.hidden = false;
+  $("sysmsg").hidden = false;
 }
 let breathN = 0,
   micHold = -9,
@@ -1618,6 +1597,8 @@ function startLevel(i, now) {
 }
 function startGame() {
   scr = "game";
+  // 權限請求已結束，避免初始化訊息在第一拍前短暫閃現。
+  $("sysmsg").hidden = true;
   total = 0;
   setProgress();
   gs = 0;
@@ -1683,6 +1664,7 @@ function update(now, dt) {
         Math.min(1, dt * 6); // 氣流的強度，嘟得越到位越多
     }
     if (cur) {
+      hideCount();
       if (!armed) {
         // 每根蠟燭：先放鬆嘴巴一下，才算準備好
         if (gs < ARM_LEVEL) {
@@ -1717,25 +1699,22 @@ function update(now, dt) {
       if (
         nx &&
         left > 0 &&
-        left <= 3.4 &&
+        left <= breathFill.max + breathFade &&
         (!LEVELS[level].phases[ph].noCount || nx === cs[0])
       ) {
-        // 深呼吸倒數：一秒一拍，3 → 2 → 1；中間同時出現「深吸一口氣」和吸氣的進度條（三秒補滿）
-        const n = Math.ceil(left - 0.4);
+        // 每秒一拍，最後預留 0.4 秒再點燃蠟燭。
+        const n = Math.ceil(left - breathFade);
         toast("");
+        breathFill.value = breathFill.max - Math.max(0, left - breathFade);
         if (n >= 1) {
           if (n !== breathN) {
             breathN = n;
             bell(n === 3 ? 440 : n === 2 ? 523 : 659, 0.12);
             showCount(n);
           }
-          setBreath(
-            true,
-            beatFill(3.4 - left),
-            PAIRS[(nx.pal | 0) % PAIRS.length][0],
-          );
         } else {
-          setBreath(false, 1);
+          // 淡出沿用遊戲時間，暫停時畫面與提示音同步停在當前節拍。
+          breathLayer.style.opacity = ss(left / breathFade);
           breathN = 0;
         }
       } else {
@@ -1776,7 +1755,7 @@ let paused = false;
 // 全部完成：交給共用的結束畫面（休行成功、結束休行／查看圖鑑），並記錄到圖鑑；遊戲結束，順便關掉鏡頭和麥克風
 function finishGame() {
   state = "end";
-  hideCount();
+  breathLayer.hidden = true;
   toast("");
   sys("", 0);
   bell(523, 0.12);
@@ -1838,13 +1817,16 @@ async function onStart() {
     );
     loadFaceModel().then((ok) => {
       if (!camOn) return;
+      if (ok) {
+        sys("", 0);
+        $("sysmsg").textContent = "";
+        return;
+      }
       sys(
-        ok
-          ? "臉部偵測準備好了，嘴巴呈現 O 型，對著鏡頭吹氣試試。"
-          : "臉部偵測載入失敗：" +
-              modelErr +
-              "　先按住空白鍵玩，就等於在吹氣。（F12 的 Console 有每一條路的原因）",
-        ok ? 3500 : 0,
+        "臉部偵測載入失敗：" +
+          modelErr +
+          "　先按住空白鍵玩，就等於在吹氣。（F12 的 Console 有每一條路的原因）",
+        0,
       );
     });
   }
