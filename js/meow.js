@@ -120,6 +120,50 @@
   }
   loadCat();
 
+  // ================= 說明頁第一步：人物學招財貓舉手（img/meow/meowPose.svg） =================
+  // 拆成「身體（含頭、胸前的手）」和「舉起的手」兩塊，舉起的手以手肘為軸抬起、招手
+  const POSE_SRC = "img/meow/meowPose.svg";
+  const POSE_PAD = 40; // 外光暈留白
+  const POSE_ARM_IDS = ["左手舉起", "前臂內側線"];
+  const POSE_ELBOW = [70, 395]; // 舉起那隻手的手肘（SVG 單位）
+  const POSE_REGION = { x: -POSE_PAD, y: -POSE_PAD, w: 455.86 + POSE_PAD * 2, h: 596.31 + POSE_PAD * 2 };
+  const poseSprites = {};
+  function renderPosePart(svgRoot, armOnly) {
+    const root = svgRoot.cloneNode(true);
+    for (const element of [...root.querySelectorAll("g[data-name][filter]")])
+      if (POSE_ARM_IDS.includes(element.id) !== armOnly) element.remove();
+    const view = POSE_REGION;
+    root.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+    root.setAttribute("width", view.w);
+    root.setAttribute("height", view.h);
+    const blob = new Blob([new XMLSerializer().serializeToString(root)], { type: "image/svg+xml" });
+    const url = URL.createObjectURL(blob);
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(view.w * 2);
+        canvas.height = Math.ceil(view.h * 2);
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas);
+      };
+      image.onerror = reject;
+      image.src = url;
+    });
+  }
+  async function loadPose() {
+    try {
+      const text = await (await fetch(POSE_SRC)).text();
+      const svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+      [poseSprites.body, poseSprites.arm] = await Promise.all([renderPosePart(svg, false), renderPosePart(svg, true)]);
+      if (introStep === 0) introStepAt = now(); // 圖載好才從頭播第一步的舉手動畫
+    } catch (err) {
+      console.error("人物圖片載入失敗：請用 Live Server 開啟網頁（直接開啟檔案無法讀取 SVG）", err);
+    }
+  }
+  loadPose();
+
   // ================= 繪圖：招財貓 =================
   // 畫貓的一塊；arm 為招手彎曲程度 0..1（只影響手）、tail 為尾巴擺動角度（只影響尾巴）
   function drawCatPart(c, name, alpha, arm = 0, tail = 0) {
@@ -584,8 +628,7 @@
   // ================= 遊戲狀態 =================
   let mode = "intro",
     phase = "",
-    phaseStart = 0,
-    introStart = now();
+    phaseStart = 0;
   // catAppearAt 招財貓開始出現的時間；greetReadyAt 鏡頭準備好、開始倒數進入練習的時間
   let catAppearAt = -9,
     greetReadyAt = 0;
@@ -1044,15 +1087,35 @@
     );
     drawIntro(t);
   }
-  // 說明頁：輔助動畫，和遊戲中一樣，蓮葉節奏圈在招財貓後面
-  // 一輪 8 拍：前 3 拍招財貓揮（金色點亮起）→ 換你（蓮葉亮起薄荷色，圓圈收起來時揮，每揮一下蓮葉閃一次、帽子變色）
+  // 說明頁：三階段動畫，跟著下方的步驟文字切換（xiuxingFrame 的 onStep 通知目前第幾步）
+  // 1 學招財貓舉起手：人物把手抬起來，輕輕招手
+  // 2 招財貓先揮一段：蓮葉節奏圈＋招財貓揮三拍（金色點亮起）
+  // 3 換你揮回去：蓮葉亮起薄荷色，圓圈收起來時揮，每揮一下蓮葉閃一次、帽子變色
+  // 第 2、3 步沿用同一條 8 拍時間軸，第 3 步從「換你」那一刻接下去
   const INTRO_BEAT = 0.8,
     INTRO_LOOP = INTRO_BEAT * 10; // 8 拍示範＋2 拍停頓
   const INTRO_CAT = { x: 465, y: 527, s: 0.64 },
     INTRO_LOTUS = { x: 465, y: 512, r: 222 };
+  const INTRO_START = INTRO_BEAT * 0.5, // 第一拍的時間
+    INTRO_YOUR_TURN = INTRO_START + 4 * INTRO_BEAT - 0.3; // 換你的時間（第 3 步從這裡開始）
+  const INTRO_STEP_TIMES = [3200, Math.round(INTRO_YOUR_TURN * 1000), Math.round((INTRO_LOOP - INTRO_YOUR_TURN) * 1000)];
+  const INTRO_POSE = { x: 465, y: 540, s: 0.78 }; // 人物的中心位置與縮放（設計稿座標）
+  let introStep = 0,
+    introStepAt = now();
+  function setIntroStep(index) {
+    introStep = index;
+    introStepAt = now();
+  }
   function drawIntro(t) {
-    const u = (t - introStart) % INTRO_LOOP,
-      start = INTRO_BEAT * 0.5;
+    const since = t - introStepAt;
+    if (introStep === 0) {
+      drawIntroPose(t, since);
+      return;
+    }
+    const u = Math.min(INTRO_LOOP - 0.001, (introStep === 1 ? 0 : INTRO_YOUR_TURN) + since),
+      start = INTRO_START;
+    // 從第一步換過來時，蓮葉和招財貓淡入
+    const fadeIn = introStep === 1 ? ease(since / 0.5) : 1;
     const catSlots = [0, 1, 2],
       catTimes = catSlots.map((slot) => start + slot * INTRO_BEAT);
     const notes = [4, 5, 6].map((slot) => {
@@ -1064,6 +1127,7 @@
     let sincePulse = 9;
     for (const note of notes) if (u >= note.time) sincePulse = u - note.time;
     const lane = { start, end: start + 8 * INTRO_BEAT, beat: INTRO_BEAT, catSlots, catTimes, notes };
+    layerAlpha = fadeIn; // 借用蓮葉圖層的整體透明度做淡入，畫完再還原
     drawLotus(
       u,
       lane,
@@ -1072,6 +1136,7 @@
       sincePulse,
       introCtx,
     );
+    layerAlpha = 1;
     // 招財貓只在自己的拍子揮手；你揮到幾下，帽子就換幾次顏色
     let arm = 0;
     for (const time of catTimes) arm = Math.max(arm, wave(u - time));
@@ -1083,7 +1148,27 @@
       tail: tailSwing(u, lane),
       hatColor: PASTELS[Math.max(0, hits - 1)],
       hatAlpha,
+      alpha: fadeIn,
     });
+  }
+  // 第一步：人物舉起手——手臂先從放下的角度抬起來，接著以手肘為軸輕輕招手
+  function drawIntroPose(t, since) {
+    if (!poseSprites.body) return;
+    const c = introCtx;
+    const raise = easeOut(since / 0.9);
+    const beckon = since > 1 ? Math.sin((since - 1) * TAU * 0.9) * 0.06 : 0;
+    const angle = -0.5 * (1 - raise) + beckon;
+    c.save();
+    c.globalAlpha = ease(since / 0.5);
+    c.translate(INTRO_POSE.x, INTRO_POSE.y);
+    c.scale(INTRO_POSE.s, INTRO_POSE.s);
+    c.translate(-455.86 / 2, -596.31 / 2);
+    c.drawImage(poseSprites.body, POSE_REGION.x, POSE_REGION.y, POSE_REGION.w, POSE_REGION.h);
+    c.translate(POSE_ELBOW[0], POSE_ELBOW[1]);
+    c.rotate(angle);
+    c.translate(-POSE_ELBOW[0], -POSE_ELBOW[1]);
+    c.drawImage(poseSprites.arm, POSE_REGION.x, POSE_REGION.y, POSE_REGION.w, POSE_REGION.h);
+    c.restore();
   }
   // 目前時間軸要顯示的 8 拍：「貓一小節＋你一小節」或「協奏兩小節」；不在其中時回傳 null
   // 回傳 { start 第一拍時間, beat 一拍幾秒, catSlots 貓揮的位置, catTimes, notes 你要揮的拍子 }
@@ -1433,13 +1518,15 @@
       title: "喵手回春", // [S7]
       intro:
         "滑鼠用一整天，手腕又痠又僵。讓我們跟著招財貓敲敲財運門，活動手腕，順便把財運敲進來。", // [S2]
-      steps: ["先看招財貓揮", "換你照同樣節奏揮", "揮對了，財運進門！"], // [S6]
+      steps: ["學招財貓舉起手", "招財貓先揮一段", "換你跟著節奏揮回去"], // [S6]
       howto: [
         "招財貓先揮一段，換你用手腕照著同樣的節奏揮回去。看遊戲裡的蓮葉：金色是招財貓、薄荷色是你，圓圈收起來的那一刻就揮。開始前會先練習一次，招財貓換手時你也跟著換手，第三關要和招財貓輪流揮！三關都完成＝休行成功！",
       ], // [S8]
       cam: "需要開啟鏡頭：請按「允許」開啟鏡頭", // [S9]
-      visual: introCanvas, // [S5] 招財貓示範動畫（drawIntro 畫在這張畫布上）
+      stepTimes: INTRO_STEP_TIMES,
+      visual: introCanvas, // [S5] 三階段示範動畫（drawIntro 畫在這張畫布上，跟著步驟切換）
     },
+    onStep: setIntroStep,
     onStart: startGame,
     onPause: pauseGame,
     onResume: resumeGame,

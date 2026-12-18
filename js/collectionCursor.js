@@ -3,6 +3,7 @@
       style: "breath", // breath / eye / moon / glass / leaf / drop / cross
       glow: "macaron", // macaron（馬卡龍色慢慢流動）/ 'warm' / 自訂 '247 200 208'
       breathe: true, // 光暈跟著 4.8 秒的呼吸節奏一起脹縮
+      idleDelay: 0.6, // 滑鼠停下幾秒後整個游標消失（再移動就出現），和 breathCursor.js 一致
     };
     if (matchMedia("(pointer: coarse)").matches) return;
 
@@ -26,10 +27,7 @@
       "gc gc-core",
       `
 <svg class="m-breath" viewBox="0 0 30 30">
-  <circle class="ln" cx="15" cy="15" r="12"/>
   <circle class="ln inner" cx="15" cy="15" r="5"/>
-  <circle class="fl" cx="15" cy="3" r="1.3"/><circle class="fl" cx="15" cy="27" r="1.3"/>
-  <circle class="fl tr side" cx="3" cy="15" r="1.3"/><circle class="fl tr side" cx="27" cy="15" r="1.3"/>
 </svg>
 
 <svg class="m-eye" viewBox="0 0 30 30">
@@ -81,8 +79,11 @@
     const m = { x: -999, y: -999 };
     let shown = false,
       hover = false,
-      down = false;
+      down = false,
+      lastMove = -Infinity;
     addEventListener("pointermove", (e) => {
+      // 座標真的有變才算移動（瀏覽器在畫面變動時可能補發原地的 pointermove）
+      if (e.clientX !== m.x || e.clientY !== m.y) lastMove = performance.now();
       m.x = e.clientX;
       m.y = e.clientY;
       shown = true;
@@ -122,7 +123,9 @@
       halo.style.transform = `${pos} scale(${br})`;
       core.style.transform = pos;
 
+      const idle = now - lastMove > CFG.idleDelay * 1000;
       for (const n of [halo, core]) {
+        n.classList.toggle("idle", idle);
         n.classList.toggle("hover", hover);
         n.classList.toggle("down", down);
         n.classList.toggle("out", !shown);

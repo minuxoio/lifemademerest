@@ -59,9 +59,6 @@ header:not(.xf-header):not(.gameHeader){position:fixed;top:0;left:0;right:0;disp
 .eyebrow{position:relative;font-size:12px;letter-spacing:.3em;color:var(--dim)}
 .card h1{position:relative;font-family:var(--display);font-size:clamp(36px,7vw,50px);margin:8px 0 14px;letter-spacing:.2em;line-height:1.05;font-weight:700}
 .card p{position:relative;font-size:15px;line-height:1.9;letter-spacing:.06em;margin:0 0 16px;color:rgba(242,240,235,.85)}
-.status{display:flex;align-items:center;gap:10px;letter-spacing:.14em}
-.status i{width:8px;height:8px;border-radius:50%;background:var(--white);box-shadow:0 0 12px var(--white);animation:blink 1.4s infinite}
-@keyframes blink{50%{opacity:.25}}
 .btn{position:relative;font:700 16px var(--body);letter-spacing:.2em;border-radius:999px;padding:13px 26px;cursor:pointer;border:1px solid var(--white);background:var(--white);color:var(--bg);margin-top:6px}
 .btn:focus-visible{outline:2px solid var(--butter);outline-offset:3px}
 .err{position:relative;font-size:13px;line-height:1.7;margin:14px 0 4px;padding:10px 14px;border-radius:14px;background:rgba(242,240,235,.08);border:1px solid var(--glass-line)}
@@ -70,4 +67,3 @@ header:not(.xf-header):not(.gameHeader){position:fixed;top:0;left:0;right:0;disp
 .badge{position:relative;display:inline-block;margin:12px 0 6px;padding:7px 16px;border-radius:999px;border:1px solid var(--glass-line);background:rgba(242,240,235,.08);letter-spacing:.2em;box-shadow:0 0 22px rgba(247,229,160,.18)}
 
 #debug-panel{position:fixed;left:20px;bottom:20px;font:12px ui-monospace,monospace;background:var(--glass);border:1px solid var(--glass-line);border-radius:10px;padding:8px 10px;z-index:4;white-space:pre}
-@media (prefers-reduced-motion:reduce){.status i{animation:none}}
