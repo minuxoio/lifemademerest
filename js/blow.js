@@ -506,6 +506,8 @@
   const mic = {
     ready: false, // 麥克風已開啟
     failed: false, // 麥克風開不了
+    stream: null, // 目前使用的麥克風串流
+    source: null,
     analyser: null,
     timeData: null,
     floorDb: -70, // 環境音量（dBFS，0 為最大）
@@ -1200,6 +1202,9 @@
   // 遊戲結束時關掉鏡頭和麥克風、停止偵測迴圈
   function stopDevices() {
     devicesStopped = true;
+    if (navigator.mediaDevices && navigator.mediaDevices.removeEventListener) {
+      navigator.mediaDevices.removeEventListener("devicechange", handleDeviceChange);
+    }
     openStreams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
     openStreams.length = 0;
     mic.ready = false;
@@ -1262,19 +1267,38 @@
     devicesStarting = false;
   }
 
-  // 名稱看起來像耳機的麥克風（AirPods、藍牙耳機、有線耳麥…）
-  const EARPHONE_NAME = /airpods|beats|buds|headset|headphone|earphone|earbud|hands-free|bluetooth|耳機|耳麦|耳麥|藍牙|蓝牙/i;
+  // 名稱看起來像耳機的麥克風（AirPods、藍牙耳機、有線耳麥、Mac 接耳機孔的「外接麥克風」…）
+  const EARPHONE_NAME =
+    /airpods|beats|buds|headset|headphone|earphone|earbud|hands-free|handsfree|bluetooth|external|外接|耳機|耳机|耳麦|耳麥|藍牙|蓝牙/i;
+  // 電腦內建、鏡頭、手機接力的麥克風：有其他選擇時不用
+  const BUILTIN_NAME =
+    /built-?in|internal|macbook|imac|內建|内建|facetime|webcam|camera|攝影機|相機|iphone|ipad|microphone array|麥克風陣列|麦克风阵列/i;
+  // 虛擬音訊裝置（會議軟體、錄音工具）：收不到真的吹氣聲，永遠不選
+  const VIRTUAL_NAME = /virtual|teams|zoom|blackhole|loopback|soundflower|camo|obs|krisp|虛擬|虚拟/i;
+  // Chrome 的 default／communications 只是「指向某支麥克風」的別名，不算一支真的裝置
+  const isAliasDevice = (device) => device.deviceId === "default" || device.deviceId === "communications";
+
+  // 從接著的麥克風裡挑最適合的：耳機 > 其他外接麥克風 > 內建；回傳 null 表示維持現在這支
+  async function pickPreferredMic(currentLabel) {
+    if (EARPHONE_NAME.test(currentLabel) && !BUILTIN_NAME.test(currentLabel)) return null;
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(
+      (device) =>
+        device.kind === "audioinput" && !isAliasDevice(device) && device.label && !VIRTUAL_NAME.test(device.label),
+    );
+    const earphone = inputs.find((device) => EARPHONE_NAME.test(device.label) && !BUILTIN_NAME.test(device.label));
+    if (earphone) return earphone.label === currentLabel ? null : earphone;
+    // 沒有認得出的耳機，但現在用的是內建麥克風：改用其他外接的（例如名稱是品牌型號的藍牙耳機）
+    if (!BUILTIN_NAME.test(currentLabel)) return null;
+    const external = inputs.find((device) => !BUILTIN_NAME.test(device.label));
+    return external && external.label !== currentLabel ? external : null;
+  }
+
   // 目前的麥克風不是耳機、但有接著耳機時，改用耳機的麥克風；換不成功就沿用原本的
   async function preferEarphoneMic(audioTracks) {
     try {
-      const currentLabel = audioTracks[0].label || "";
-      if (EARPHONE_NAME.test(currentLabel)) return audioTracks;
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const earphone = devices.find(
-        (device) => device.kind === "audioinput" && device.deviceId !== "default" && EARPHONE_NAME.test(device.label),
-      );
-      if (!earphone) return audioTracks;
-      const earphoneStream = await requestStream({ audio: { ...AUDIO_OPTIONS, deviceId: { exact: earphone.deviceId } } });
+      const target = await pickPreferredMic(audioTracks[0].label || "");
+      if (!target) return audioTracks;
+      const earphoneStream = await requestStream({ audio: { ...AUDIO_OPTIONS, deviceId: { exact: target.deviceId } } });
       if (!earphoneStream) return audioTracks;
       audioTracks.forEach((track) => track.stop()); // 關掉原本的麥克風
       return earphoneStream.getAudioTracks();
@@ -1284,17 +1308,45 @@
     }
   }
 
-  // 開啟麥克風分析：只分析、不播放出來
+  // 遊戲中才接上（或拔掉）耳機：接上就換成耳機麥克風；正在用的麥克風被拔掉就換回系統預設
+  let micSwitching = false;
+  async function handleDeviceChange() {
+    if (devicesStopped || micSwitching || !mic.ready || !mic.stream) return;
+    micSwitching = true;
+    try {
+      const currentTrack = mic.stream.getAudioTracks()[0];
+      const currentEnded = !currentTrack || currentTrack.readyState === "ended";
+      const target = await pickPreferredMic(currentEnded ? "" : currentTrack.label || "");
+      if (!target && !currentEnded) return;
+      const audio = target ? { ...AUDIO_OPTIONS, deviceId: { exact: target.deviceId } } : AUDIO_OPTIONS;
+      const newStream = await requestStream({ audio });
+      if (!newStream || devicesStopped) return;
+      mic.stream.getTracks().forEach((track) => track.stop());
+      startMic(newStream);
+    } catch (err) {
+      console.warn("切換麥克風失敗", err);
+    } finally {
+      micSwitching = false;
+    }
+  }
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", handleDeviceChange);
+  }
+
+  // 開啟麥克風分析：只分析、不播放出來（換麥克風時會重新接上）
   function startMic(stream) {
     initAudio();
     if (!audioCtx) {
       mic.failed = true;
       return;
     }
+    if (mic.source) mic.source.disconnect(); // 換麥克風：先拔掉舊的
     const source = audioCtx.createMediaStreamSource(stream);
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 2048;
     source.connect(analyser);
+    mic.stream = stream;
+    mic.source = source;
     mic.analyser = analyser;
     mic.timeData = new Float32Array(analyser.fftSize);
     mic.ready = true;
