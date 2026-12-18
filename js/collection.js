@@ -361,7 +361,7 @@ const CARDS = [
       "對著耳機隨著節拍輕輕吹氣",
       "花會慢慢綻放",
     ],
-    art: "img/collection/lotusHand.svg",
+    art: "img/blow/handLotus.svg",
     artScale: 1,
     artOpen: "",
     artOpenScale: 1,
