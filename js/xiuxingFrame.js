@@ -37,9 +37,10 @@
     endTitle: "休行成功", // [E1]
     exitBtn: "結束休行", // [E3]
     codexBtn: "查看圖鑑", // [E4]
-    endGainLabel: "成就", // [E5] 結束畫面三項小標
-    endPartsLabel: "練到", // [E5]
-    endDidLabel: "做了", // [E5]
+    endAchLabel: "達成成就", // [E5] 結束畫面左欄小標
+    endPartLabel: "休行部位", // [E5]
+    endBonusLabel: "獲得加成", // [E5]
+    endNoBonus: "此關無", // [E5] 這關沒有加成時顯示
     pauseTitle: "休息一下", // [P1]
     resumeBtn: "繼續休行", // [P2]
     settingsLabel: "設定", // [S3] 無障礙標籤
@@ -59,17 +60,24 @@
                    ・想自己決定在哪換行：在那個位置打 \n
      cam    [S9] ← 開啟鏡頭/需要感應
      endLine[E2] ← 關卡完成結語（SETTINGS.showEndLine 打開才會顯示）
-     ach    [E5] ← 結束畫面「成就」：完成這關拿到的成就（要和圖鑑 collection.js 的 ACHIEVEMENTS 同名）
-     parts  [E5] ← 結束畫面「練到」：伸展／活動的部位（和圖鑑卡片的 parts 一致）
-     did    [E5] ← 結束畫面「做了」：這次休行做了什麼
-                   ・三項留空的就不顯示；三項都空就整排不顯示
-                   ・遊戲也可以在 complete({ did: '吹熄了 3 根蠟燭' }) 時帶入實際數字覆蓋
+     ach    [E5] ← 結束畫面「達成成就」：完成這關拿到的成就（要和圖鑑 collection.js 的 ACHIEVEMENTS 同名）
+     part   [E5] ← 結束畫面「休行部位」：填 PARTS 裡的 id（head 頭部、breath 呼吸、body 身體、hand 手部）
+     bonus  [E5] ← 結束畫面「獲得加成」：例如 '財運+1'；這關沒有加成就留空 ''，會顯示「此關無」
+                   ・遊戲可以在過關時帶入實際數字：XiuxingFrame.complete({ bonus: '財運+7' })
      visual [S5] ← 解說動畫：
                    ・放圖片/GIF/影片：填路徑，例如 'img/candle.gif'、'img/candle.mp4'、'img/candle.svg'
                    ・直接貼 <svg>…</svg> 或任何 HTML 也可以
                    ・留空 '' 會顯示預設的呼吸圓圈
      stepTimes   ← （選填）每一步停留幾毫秒，例如 [2500, 3000, 2000]，要配合動畫節奏時用
 */
+  /* ---------- 休行部位 [E5]（名稱、圓點顏色和圖鑑的分類一致） ---------- */
+  var PARTS = {
+    head: { name: "頭部", color: "var(--xf-lilac)" },
+    breath: { name: "呼吸", color: "var(--xf-mint)" },
+    body: { name: "身體", color: "var(--xf-pink)" },
+    hand: { name: "手部", color: "var(--xf-cream)" },
+  };
+
   var GAMES = {
     candle: {
       // 吹蠟燭
@@ -84,8 +92,8 @@
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "蠟燭都吹熄了，你的心也有靜下來了嗎？",
       ach: "揚眉吐氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "嘴巴・呼吸",
-      did: "慢慢吐氣，吹熄了每一根蠟燭",
+      part: "breath",
+      bonus: "內力+1",
       visual: "img/collection/candleAnim.svg",
     },
 
@@ -106,8 +114,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "電話都接完了，你的脖子有沒有鬆一點了？",
       ach: "歪頭接線", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "脖子・肩頸",
-      did: "頭往兩側歪，伸展側頸夾住物件",
+      part: "body",
+      bonus: "夾脖功力+1",
       visual: "",
     },
 
@@ -128,8 +136,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "耳根清淨了，頭腦有沒有清醒一點？",
       ach: "捏耳醒腦", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "耳朵",
-      did: "捏住耳垂往外拉，提神醒腦",
+      part: "head",
+      bonus: "福氣+1",
       visual: "",
     },
 
@@ -151,8 +159,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "財運都敲進門了！手腕有沒有輕鬆一點？ありがとう～",
       ach: "敲門招財", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "手腕",
-      did: "跟著招財貓的節奏敲門，活動手腕",
+      part: "hand",
+      bonus: "財運+1",
       visual: "",
     },
 
@@ -174,8 +182,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "", // 文案 sheet 還沒寫
       ach: "點穴除蚊", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "臉部穴位",
-      did: "用食指點住穴位，順手按摩臉部",
+      part: "head",
+      bonus: "",
       visual: "",
     },
 
@@ -197,8 +205,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "功德圓滿！你的手指有沒有輕鬆一點？",
       ach: "帶薪摸魚", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "手指・手腕",
-      did: "跟著節奏隔空敲木魚",
+      part: "hand",
+      bonus: "功德+100",
       visual: "img/collection/muyuAnim.svg",
     },
 
@@ -220,8 +228,8 @@
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "花開了，你的呼吸也開了嗎？",
       ach: "拈花一笑", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "嘴巴・呼吸",
-      did: "擺出蓮花手，輕輕吹氣讓花綻放",
+      part: "breath",
+      bonus: "定力+1",
       visual: "",
     },
     qigong: {
@@ -233,8 +241,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
       ach: "推掌運氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "手腕",
-      did: "", // 待定
+      part: "hand",
+      bonus: "",
       visual: "",
     },
 
@@ -258,8 +266,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
       ach: "觀星望斗", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "眼睛",
-      did: "轉動眼球，在夜空裡找出星星",
+      part: "head",
+      bonus: "",
       visual: "img/collection/eyeAnim.svg",
     },
 
@@ -272,8 +280,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
       ach: "指間盤珠", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "手指",
-      did: "", // 待定
+      part: "hand",
+      bonus: "",
       visual: "",
     },
 
@@ -291,8 +299,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
       ach: "轉身閃避", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "腰・上半身",
-      did: "上半身轉體，閃過一路伸出的藤蔓",
+      part: "body",
+      bonus: "",
       visual: "",
     },
 
@@ -305,8 +313,8 @@
       cam: "請按「允許」開啟鏡頭",
       endLine: "",
       ach: "聳肩卸力", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
-      parts: "肩膀",
-      did: "", // 待定
+      part: "body",
+      bonus: "",
       visual: "",
     },
 
@@ -970,23 +978,26 @@
       game,
       summary && summary.constructor === Object ? summary : {},
     );
+    var part = PARTS[info.part];
     var rows = [
-      [TEXT.endGainLabel, info.ach],
-      [TEXT.endPartsLabel, info.parts],
-      [TEXT.endDidLabel, info.did],
+      [TEXT.endAchLabel, esc(info.ach || "")],
+      [
+        TEXT.endPartLabel,
+        part
+          ? '<i class="xf-end-dot" style="--dotColor: ' +
+            part.color +
+            '"></i>' +
+            esc(part.name)
+          : "",
+      ],
+      [TEXT.endBonusLabel, esc(info.bonus || TEXT.endNoBonus)],
     ].filter(function (row) {
       return row[1];
     });
     box.hidden = !rows.length;
     box.innerHTML = rows
       .map(function (row) {
-        return (
-          '<div class="xf-end-item"><dt>' +
-          esc(row[0]) +
-          "</dt><dd>" +
-          phrases(String(row[1])) +
-          "</dd></div>"
-        );
+        return "<dt>" + esc(row[0]) + "</dt><dd>" + row[1] + "</dd>";
       })
       .join("");
   }

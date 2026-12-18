@@ -563,48 +563,46 @@ body.xf-state-end .xf-end {
   color: var(--xf-text-sub);
   opacity: 0;
 }
-/* [E5] 成就／練到／做了：三欄小標＋內容 */
+/* [E5] 達成成就／休行部位／獲得加成：左欄小標、右欄內容，整塊置中 */
 .xf-end-summary {
-  display: flex;
-  justify-content: center;
-  gap: calc(72 * var(--u));
-  margin: calc(48 * var(--u)) 0 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: calc(200 * var(--u));
+  row-gap: calc(28 * var(--u));
+  margin: calc(90 * var(--u)) 0 0;
   padding: 0;
+  font-size: calc(28 * var(--u));
+  line-height: 1.5;
+  font-weight: var(--xf-body-weight);
+  letter-spacing: var(--xf-body-track);
+  color: var(--xf-text);
   opacity: 0;
   transform: translateY(6px);
 }
 .xf-end-summary[hidden] {
   display: none;
 }
-.xf-end-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(10 * var(--u));
-  max-width: calc(360 * var(--u));
-  text-align: center;
-}
-.xf-end-item dt {
-  font-size: calc(16 * var(--u));
-  letter-spacing: 0.2em;
-  text-indent: 0.2em;
-  color: var(--xf-text-dim);
-}
-.xf-end-item dd {
+.xf-end-summary dt,
+.xf-end-summary dd {
   margin: 0;
-  font-size: var(--xf-body-size);
-  line-height: var(--xf-body-lead);
-  font-weight: var(--xf-body-weight);
-  letter-spacing: var(--xf-body-track);
-  color: var(--xf-text-sub);
-  text-wrap: pretty;
+  white-space: nowrap;
 }
-.xf-end-item:first-child dd {
-  color: var(--xf-text);
+.xf-end-summary dd {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
   font-variant-numeric: tabular-nums;
 }
+/* 部位前面的圓點，顏色跟著部位（PARTS） */
+.xf-end-dot {
+  flex: none;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  border-radius: 50%;
+  background: var(--dotColor, var(--xf-text-sub));
+}
 .xf-end-btns {
-  margin-top: calc(80 * var(--u));
+  margin-top: calc(90 * var(--u));
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
