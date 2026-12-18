@@ -25,6 +25,38 @@
   pointer-events: none;
 }
 
+.pp-figure #monkey,
+.pp-figure .pp-expression {
+  transition: opacity 150ms ease-in-out;
+}
+.pp-figure .pp-expression {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* 所有 SVG 共用相同的畫布與耳距比例。 */
+.pp-expression > img {
+  position: absolute;
+  top: -8%;
+  width: 105.2%;
+  max-width: none;
+  aspect-ratio: 498 / 510.25;
+}
+/* 原始 SVG 的指尖位於 (87, 89)，以此為旋轉及穴位對齊基準。 */
+.pp-expression .pp-hand {
+  --tipX: calc(87 / 498 * 100%);
+  --tipY: calc(89 / 510.25 * 100%);
+  translate: calc(-1 * var(--tipX)) calc(-1 * var(--tipY));
+  transform-origin: var(--tipX) var(--tipY);
+}
+.pp-figure #monkey.isFading,
+.pp-figure .pp-expression {
+  opacity: 0;
+}
+.pp-figure .pp-expression.isVisible {
+  opacity: 1;
+}
+
 #haloLayer {
   position: absolute;
   inset: 0;
@@ -52,5 +84,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pointPressingPage #hint { transition: none; }
+  .pointPressingPage #hint,
+  .pp-figure #monkey,
+  .pp-figure .pp-expression { transition: none; }
 }
