@@ -245,7 +245,11 @@
         "一直盯著螢幕，眼球肌肉群應該很緊繃吧？",
         "拿起望遠鏡看看星空，讓眼睛轉一轉、放鬆一下！",
       ],
-      steps: ["坐正面對畫面", "先對焦：頭不動，看著亮起來的光點", "轉動眼睛，用望遠鏡找出所有星星"],
+      steps: [
+        "坐正面對畫面",
+        "先對焦：頭不動，看著亮起來的光點",
+        "轉動眼睛，用望遠鏡找出所有星星",
+      ],
       howto: [
         "抬頭看星星是一件很放鬆的事，",
         "先對焦，讓望遠鏡跟上你的視線，",
@@ -256,7 +260,7 @@
       ach: "觀星望斗", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "眼睛",
       did: "轉動眼球，在夜空裡找出星星",
-      visual: "",
+      visual: "img/collection/eyeAnim.svg",
     },
 
     beads: {
@@ -368,154 +372,198 @@
     stepIndex = 0,
     stepManual = false;
 
-function h(tag, cls, html) {
-  var e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (html != null) e.innerHTML = html;
-  return e;
-}
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-/* 把句子切成「到標點為止」的小段，換行只會發生在小段之間 */
-var PUNCT = '，。！？；：、…⋯,.!?;:';
-function phrases(text) {
-  return String(text).split('\n').map(function (line) {
-    var out = [], buf = '', depth = 0;
-    for (var i = 0; i < line.length; i++) {
-      var ch = line[i]; buf += ch;
-      if ('（「『(《'.indexOf(ch) >= 0) depth++;
-      if ('）」』)》'.indexOf(ch) >= 0 && depth > 0) depth--;
-      var next = line[i + 1] || '';
-      if (depth === 0 && PUNCT.indexOf(ch) >= 0 && PUNCT.indexOf(next) < 0 && '）」』)》'.indexOf(next) < 0) { out.push(buf); buf = ''; }
-    }
-    if (buf) out.push(buf);
-    return out.map(function (p) { return '<span class="xf-ph">' + esc(p) + '</span>'; }).join('');
-  }).join('<br>');
-}
-function createControls() {
-  const pausedMusic = new Set();
-  let pauseDialog;
-  let settingsDialog;
-  let onPauseClose;
-  let onSettingsClose;
-
-  function showDialog(modal) {
-    const freezeFrame = document.body.hasAttribute("data-dialog-freeze-frame");
-    if (freezeFrame) window.GrainRipple?.setPaused(true);
-    modal.showModal();
-    for (const music of document.querySelectorAll("audio[data-pause-music]")) {
-      if (!music.paused && !music.ended) {
-        pausedMusic.add(music);
-        music.pause();
-      }
-    }
-    window.BreathCursor?.setSurface(modal);
-    if (!freezeFrame) window.GrainRipple?.init({ background: "#000" });
+  function h(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
   }
-
-  function getDialog(name) {
-    const modal = document.getElementById(`${name}-modal`);
-    modal.addEventListener("close", () => {
-      if (!pauseDialog?.open && !settingsDialog?.open) {
-        if (document.body.hasAttribute("data-dialog-freeze-frame")) {
-          window.GrainRipple?.setPaused(false);
-        } else {
-          window.GrainRipple?.destroy();
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  /* 把句子切成「到標點為止」的小段，換行只會發生在小段之間 */
+  var PUNCT = "，。！？；：、…⋯,.!?;:";
+  function phrases(text) {
+    return String(text)
+      .split("\n")
+      .map(function (line) {
+        var out = [],
+          buf = "",
+          depth = 0;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line[i];
+          buf += ch;
+          if ("（「『(《".indexOf(ch) >= 0) depth++;
+          if ("）」』)》".indexOf(ch) >= 0 && depth > 0) depth--;
+          var next = line[i + 1] || "";
+          if (
+            depth === 0 &&
+            PUNCT.indexOf(ch) >= 0 &&
+            PUNCT.indexOf(next) < 0 &&
+            "）」』)》".indexOf(next) < 0
+          ) {
+            out.push(buf);
+            buf = "";
+          }
         }
-        window.BreathCursor?.setSurface();
+        if (buf) out.push(buf);
+        return out
+          .map(function (p) {
+            return '<span class="xf-ph">' + esc(p) + "</span>";
+          })
+          .join("");
+      })
+      .join("<br>");
+  }
+  function createControls() {
+    const pausedMusic = new Set();
+    let pauseDialog;
+    let settingsDialog;
+    let onPauseClose;
+    let onSettingsClose;
+
+    function showDialog(modal) {
+      const freezeFrame = document.body.hasAttribute(
+        "data-dialog-freeze-frame",
+      );
+      if (freezeFrame) window.GrainRipple?.setPaused(true);
+      modal.showModal();
+      for (const music of document.querySelectorAll(
+        "audio[data-pause-music]",
+      )) {
+        if (!music.paused && !music.ended) {
+          pausedMusic.add(music);
+          music.pause();
+        }
       }
-    });
-    return modal;
-  }
+      window.BreathCursor?.setSurface(modal);
+      if (!freezeFrame) window.GrainRipple?.init({ background: "#000" });
+    }
 
-  function resumeMusic() {
-    for (const music of pausedMusic) music.play().catch(() => {});
-    pausedMusic.clear();
-  }
+    function getDialog(name) {
+      const modal = document.getElementById(`${name}-modal`);
+      modal.addEventListener("close", () => {
+        if (!pauseDialog?.open && !settingsDialog?.open) {
+          if (document.body.hasAttribute("data-dialog-freeze-frame")) {
+            window.GrainRipple?.setPaused(false);
+          } else {
+            window.GrainRipple?.destroy();
+          }
+          window.BreathCursor?.setSurface();
+        }
+      });
+      return modal;
+    }
 
-  function createSettingsDialog() {
-    const modal = getDialog("settings");
-    modal.addEventListener("close", () => {
-      const callback = onSettingsClose;
-      onSettingsClose = undefined;
-      resumeMusic();
-      callback?.();
-    });
-    return modal;
-  }
+    function resumeMusic() {
+      for (const music of pausedMusic) music.play().catch(() => {});
+      pausedMusic.clear();
+    }
 
-  function createPauseDialog() {
-    const modal = getDialog("pause");
-    // 視窗預設在放開按鈕時立即關閉，留一小段時間顯示確認色。
-    const pauseActions = modal.querySelector("form");
-    let committingButton;
-    let closeTimer;
+    function createSettingsDialog() {
+      const modal = getDialog("settings");
+      modal.addEventListener("close", () => {
+        const callback = onSettingsClose;
+        onSettingsClose = undefined;
+        resumeMusic();
+        callback?.();
+      });
+      return modal;
+    }
 
-    pauseActions.addEventListener("submit", (event) => {
-      if (!event.submitter) return;
-      event.preventDefault();
-      if (committingButton) return;
-      committingButton = event.submitter;
-      committingButton.setAttribute("data-committing", "");
-      closeTimer = setTimeout(() => modal.close(committingButton.value), 130);
-    });
+    function createPauseDialog() {
+      const modal = getDialog("pause");
+      // 視窗預設在放開按鈕時立即關閉，留一小段時間顯示確認色。
+      const pauseActions = modal.querySelector("form");
+      let committingButton;
+      let closeTimer;
 
-    modal.addEventListener("close", () => {
-      clearTimeout(closeTimer);
-      committingButton?.removeAttribute("data-committing");
-      committingButton = undefined;
-    });
+      pauseActions.addEventListener("submit", (event) => {
+        if (!event.submitter) return;
+        event.preventDefault();
+        if (committingButton) return;
+        committingButton = event.submitter;
+        committingButton.setAttribute("data-committing", "");
+        closeTimer = setTimeout(() => modal.close(committingButton.value), 130);
+      });
 
-    modal.addEventListener("close", () => {
-      const callback = onPauseClose;
-      onPauseClose = undefined;
-      const restart = modal.returnValue === "restart";
-      if (restart) pausedMusic.clear();
-      else resumeMusic();
-      callback?.(restart);
-    });
-    return modal;
-  }
+      modal.addEventListener("close", () => {
+        clearTimeout(closeTimer);
+        committingButton?.removeAttribute("data-committing");
+        committingButton = undefined;
+      });
 
-  function openPause(onClose) {
-    pauseDialog ||= createPauseDialog();
-    if (pauseDialog.open || settingsDialog?.open || onPauseClose || onSettingsClose) return false;
-    onPauseClose = onClose;
-    pauseDialog.returnValue = "";
-    showDialog(pauseDialog);
-    return true;
-  }
+      modal.addEventListener("close", () => {
+        const callback = onPauseClose;
+        onPauseClose = undefined;
+        const restart = modal.returnValue === "restart";
+        if (restart) pausedMusic.clear();
+        else resumeMusic();
+        callback?.(restart);
+      });
+      return modal;
+    }
 
-  function openSettings(onClose) {
-    settingsDialog ||= createSettingsDialog();
-    if (settingsDialog.open || pauseDialog?.open || onPauseClose || onSettingsClose) return false;
-    onSettingsClose = onClose;
-    showDialog(settingsDialog);
-    return true;
-  }
+    function openPause(onClose) {
+      pauseDialog ||= createPauseDialog();
+      if (
+        pauseDialog.open ||
+        settingsDialog?.open ||
+        onPauseClose ||
+        onSettingsClose
+      )
+        return false;
+      onPauseClose = onClose;
+      pauseDialog.returnValue = "";
+      showDialog(pauseDialog);
+      return true;
+    }
 
-  let finished = false;
+    function openSettings(onClose) {
+      settingsDialog ||= createSettingsDialog();
+      if (
+        settingsDialog.open ||
+        pauseDialog?.open ||
+        onPauseClose ||
+        onSettingsClose
+      )
+        return false;
+      onSettingsClose = onClose;
+      showDialog(settingsDialog);
+      return true;
+    }
 
-  function emit(event) {
-    document.dispatchEvent(new CustomEvent(`game-layout:${event}`, { detail: window.GameSlider?.snapshot() ?? {} }));
-  }
+    let finished = false;
 
-  function complete() {
-    if (finished) return;
-    finished = true;
-    window.GameSlider?.complete();
-    emit("complete");
-  }
+    function emit(event) {
+      document.dispatchEvent(
+        new CustomEvent(`game-layout:${event}`, {
+          detail: window.GameSlider?.snapshot() ?? {},
+        }),
+      );
+    }
 
-  const controls = {
-    ...window.SiteSettings,
-    setProgress: window.GameSlider?.setProgress,
-    complete,
-  };
+    function complete() {
+      if (finished) return;
+      finished = true;
+      window.GameSlider?.complete();
+      emit("complete");
+    }
 
-  // 預覽頁與各遊戲共用同一份按鈕，先建立再綁定事件。
-  const actions = document.querySelector(".gameTemplate .gameHeader .gameActions");
-  if (actions) {
-    actions.innerHTML = `
+    const controls = {
+      ...window.SiteSettings,
+      setProgress: window.GameSlider?.setProgress,
+      complete,
+    };
+
+    // 預覽頁與各遊戲共用同一份按鈕，先建立再綁定事件。
+    const actions = document.querySelector(
+      ".gameTemplate .gameHeader .gameActions",
+    );
+    if (actions) {
+      actions.innerHTML = `
     <button
       id="pauseToggle"
       class="pillControl"
@@ -551,387 +599,608 @@ function createControls() {
       </svg>
     </button>
     `;
-    if (actions.hasAttribute("data-pause-disabled")) {
-      actions.querySelector("#pauseToggle").disabled = true;
-    }
-  }
-
-  const pause = document.getElementById("pauseToggle");
-  const settings = document.getElementById("menuToggle");
-
-  function setPaused(paused) {
-    pause.setAttribute("aria-pressed", String(paused));
-    pause.setAttribute("aria-label", paused ? "繼續休行" : "暫停修行");
-  }
-
-  pause?.addEventListener("click", () => {
-    if (openPause((restart) => {
-      setPaused(false);
-      if (restart) {
-        finished = false;
-        window.GameSlider?.reset();
+      if (actions.hasAttribute("data-pause-disabled")) {
+        actions.querySelector("#pauseToggle").disabled = true;
       }
-      emit(restart ? "reset" : "resume");
-    })) {
-      setPaused(true);
-      emit("pause");
     }
-  });
 
-  settings?.addEventListener("click", () => {
-    if (openSettings(() => {
-      settings.setAttribute("aria-expanded", "false");
-      emit("resume");
-    })) {
-      settings.setAttribute("aria-expanded", "true");
-      emit("pause");
+    const pause = document.getElementById("pauseToggle");
+    const settings = document.getElementById("menuToggle");
+
+    function setPaused(paused) {
+      pause.setAttribute("aria-pressed", String(paused));
+      pause.setAttribute("aria-label", paused ? "繼續休行" : "暫停修行");
     }
-  });
-  return controls;
-}
 
-const controls = createControls();
-// 保留既有公開介面，舊版 complete 僅填滿進度列。
-window.GameLayout = controls;
-
-function setState(s) {
-  state = s;
-  document.body.classList.remove('xf-state-start', 'xf-state-play', 'xf-state-end');
-  document.body.classList.add('xf-state-' + s);
-  if (els.header) els.header.querySelectorAll('.xf-icon-btn').forEach(function (b) { b.disabled = (s === 'end'); });
-  var gp = document.getElementById('pauseToggle');
-  if (gp) gp.disabled = (s !== 'play');
-}
-function call(fn) { if (typeof fn === 'function') { try { fn(); } catch (e) { console.error(e); } } }
-
-/* ---------- 解說動畫 ---------- */
-function visualHTML(v) {
-  if (!v) return '<div class="xf-placeholder"><span>動畫放這裡</span></div>';
-  if (/^\s*</.test(v)) return v;
-  if (/\.(mp4|webm|mov)$/i.test(v)) return '<video src="' + esc(v) + '" autoplay muted loop playsinline></video>';
-  return '<img src="' + esc(v) + '" alt="">';
-}
-
-/* ---------- 建立畫面 ---------- */
-function build() {
-  var body = document.body;
-  body.classList.add('xf-ready', 'xf-root');
-  if (SETTINGS.hideIntroDuringGame) body.classList.add('xf-hide-intro');
-  var g = document.getElementById('xf-game');
-  if (!g) {
-    g = h('div'); g.id = 'xf-game';
-    Array.prototype.slice.call(body.childNodes).forEach(function (n) {
-      if (n.nodeType === 1 && n.tagName === 'SCRIPT') return;
-      if (n.nodeType === 1 && n.matches('.gameHeader, .gameMain, dialog, .bc')) return;
-      g.appendChild(n);
+    pause?.addEventListener("click", () => {
+      if (
+        openPause((restart) => {
+          setPaused(false);
+          if (restart) {
+            finished = false;
+            window.GameSlider?.reset();
+          }
+          emit(restart ? "reset" : "resume");
+        })
+      ) {
+        setPaused(true);
+        emit("pause");
+      }
     });
-    body.insertBefore(g, body.firstChild);
+
+    settings?.addEventListener("click", () => {
+      if (
+        openSettings(() => {
+          settings.setAttribute("aria-expanded", "false");
+          emit("resume");
+        })
+      ) {
+        settings.setAttribute("aria-expanded", "true");
+        emit("pause");
+      }
+    });
+    return controls;
   }
-  els.game = g;
-  els.dim = h('div', 'xf-dim');
-  els.bg = h('div', 'xf-bg');
-  if (opts.screens) body.classList.add('xf-authored');
-  els.header = h('header', 'xf-header');
-  els.header.innerHTML =
-    '<h1 class="xf-logo">' + (TEXT.logoImg ? '<img src="' + esc(TEXT.logoImg) + '" alt="' + esc(TEXT.logo) + '">' : esc(TEXT.logo)) + '</h1>' +
-    '<p class="xf-intro">' + phrases(game.intro || '') + '</p>' +
-    '<div class="xf-tools">' +
-      '<button class="xf-icon-btn xf-settings" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
-      '<button class="xf-icon-btn xf-pause" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
-    '</div>';
-  els.start = h('section', 'xf-start');
-  els.start.innerHTML =
-    '<div class="xf-left">' +
-      '<div class="xf-visual">' + visualHTML(typeof game.visual === 'string' ? game.visual : '') + '</div>' +
+
+  const controls = createControls();
+  // 保留既有公開介面，舊版 complete 僅填滿進度列。
+  window.GameLayout = controls;
+
+  function setState(s) {
+    state = s;
+    document.body.classList.remove(
+      "xf-state-start",
+      "xf-state-play",
+      "xf-state-end",
+    );
+    document.body.classList.add("xf-state-" + s);
+    if (els.header)
+      els.header.querySelectorAll(".xf-icon-btn").forEach(function (b) {
+        b.disabled = s === "end";
+      });
+    var gp = document.getElementById("pauseToggle");
+    if (gp) gp.disabled = s !== "play";
+  }
+  function call(fn) {
+    if (typeof fn === "function") {
+      try {
+        fn();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }
+
+  /* ---------- 解說動畫 ---------- */
+  function visualHTML(v) {
+    if (!v) return '<div class="xf-placeholder"><span>動畫放這裡</span></div>';
+    if (/^\s*</.test(v)) return v;
+    if (/\.(mp4|webm|mov)$/i.test(v))
+      return (
+        '<video src="' + esc(v) + '" autoplay muted loop playsinline></video>'
+      );
+    return '<img src="' + esc(v) + '" alt="">';
+  }
+
+  /* ---------- 建立畫面 ---------- */
+  function build() {
+    var body = document.body;
+    body.classList.add("xf-ready", "xf-root");
+    if (SETTINGS.hideIntroDuringGame) body.classList.add("xf-hide-intro");
+    var g = document.getElementById("xf-game");
+    if (!g) {
+      g = h("div");
+      g.id = "xf-game";
+      Array.prototype.slice.call(body.childNodes).forEach(function (n) {
+        if (n.nodeType === 1 && n.tagName === "SCRIPT") return;
+        if (
+          n.nodeType === 1 &&
+          n.matches(".gameHeader, .gameMain, dialog, .bc")
+        )
+          return;
+        g.appendChild(n);
+      });
+      body.insertBefore(g, body.firstChild);
+    }
+    els.game = g;
+    els.dim = h("div", "xf-dim");
+    els.bg = h("div", "xf-bg");
+    if (opts.screens) body.classList.add("xf-authored");
+    els.header = h("header", "xf-header");
+    els.header.innerHTML =
+      '<h1 class="xf-logo">' +
+      (TEXT.logoImg
+        ? '<img src="' + esc(TEXT.logoImg) + '" alt="' + esc(TEXT.logo) + '">'
+        : esc(TEXT.logo)) +
+      "</h1>" +
+      '<p class="xf-intro">' +
+      phrases(game.intro || "") +
+      "</p>" +
+      '<div class="xf-tools">' +
+      '<button class="xf-icon-btn xf-settings" aria-label="' +
+      esc(TEXT.settingsLabel) +
+      '">' +
+      ICONS.settings +
+      "</button>" +
+      '<button class="xf-icon-btn xf-pause" aria-label="' +
+      esc(TEXT.pauseLabel) +
+      '">' +
+      ICONS.pause +
+      "</button>" +
+      "</div>";
+    els.start = h("section", "xf-start");
+    els.start.innerHTML =
+      '<div class="xf-left">' +
+      '<div class="xf-visual">' +
+      visualHTML(typeof game.visual === "string" ? game.visual : "") +
+      "</div>" +
       '<div class="xf-step"><span class="xf-step-num"></span><span class="xf-step-text"></span></div>' +
-      '<div class="xf-step-dots">' + (game.steps || []).map(function (_, index) {
-        var label = game.stepLabels?.[index];
-        return label ? '<button type="button" aria-label="' + esc(label) + '"></button>' : '<i></i>';
-      }).join('') + '</div>' +
-    '</div>' +
-    '<div class="xf-right">' +
-      '<h2 class="xf-title">' + esc(game.title || '') + '</h2>' +
-      '<div class="xf-howto">' + (game.howto || []).map(function (p) { return '<p>' + phrases(p) + '</p>'; }).join('') + '</div>' +
-      '<p class="xf-cam"' + (opts.screens ? ' id="gameIntroStatus" role="status"' : '') + '>' + esc(game.cam || '') + '</p>' +
-      '<button class="xf-btn xf-go" type="button"' + (opts.screens ? ' id="start"' : '') + '>' + esc(game.startLabel || TEXT.startBtn) + '</button>' +
-    '</div>';
-  if (game.visual instanceof HTMLElement) {
-    game.visual.hidden = false;
-    els.start.querySelector('.xf-visual').replaceChildren(game.visual);
-  }
-  // 自訂啟動流程的遊戲也可沿用共用成功頁；只有提供 end 時才接管結束畫面。
-  if (opts.screens) {
-    els.start.querySelectorAll('.xf-step-dots button').forEach(function (button, index) {
-      button.addEventListener('click', function () { showStep(index, true); runSteps(); });
+      '<div class="xf-step-dots">' +
+      (game.steps || [])
+        .map(function (_, index) {
+          var label = game.stepLabels?.[index];
+          return label
+            ? '<button type="button" aria-label="' + esc(label) + '"></button>'
+            : "<i></i>";
+        })
+        .join("") +
+      "</div>" +
+      "</div>" +
+      '<div class="xf-right">' +
+      '<h2 class="xf-title">' +
+      esc(game.title || "") +
+      "</h2>" +
+      '<div class="xf-howto">' +
+      (game.howto || [])
+        .map(function (p) {
+          return "<p>" + phrases(p) + "</p>";
+        })
+        .join("") +
+      "</div>" +
+      '<p class="xf-cam"' +
+      (opts.screens ? ' id="gameIntroStatus" role="status"' : "") +
+      ">" +
+      esc(game.cam || "") +
+      "</p>" +
+      '<button class="xf-btn xf-go" type="button"' +
+      (opts.screens ? ' id="start"' : "") +
+      ">" +
+      esc(game.startLabel || TEXT.startBtn) +
+      "</button>" +
+      "</div>";
+    if (game.visual instanceof HTMLElement) {
+      game.visual.hidden = false;
+      els.start.querySelector(".xf-visual").replaceChildren(game.visual);
+    }
+    // 自訂啟動流程的遊戲也可沿用共用成功頁；只有提供 end 時才接管結束畫面。
+    if (opts.screens) {
+      els.start
+        .querySelectorAll(".xf-step-dots button")
+        .forEach(function (button, index) {
+          button.addEventListener("click", function () {
+            showStep(index, true);
+            runSteps();
+          });
+        });
+      if (opts.screens.end) {
+        els.end = opts.screens.end;
+        body.append(els.dim, els.bg, els.start, els.header);
+        els.start.querySelector(".xf-go").addEventListener("click", start);
+        return;
+      }
+    }
+    els.end = h("section", "xf-end");
+    els.end.innerHTML =
+      '<h2 class="xf-end-title">' +
+      esc(TEXT.endTitle) +
+      "</h2>" +
+      (SETTINGS.showEndLine && game.endLine
+        ? '<p class="xf-end-line">' + phrases(game.endLine) + "</p>"
+        : "") +
+      '<dl class="xf-end-summary"></dl>' +
+      '<div class="xf-end-btns">' +
+      '<button class="xf-btn xf-exit">' +
+      esc(TEXT.exitBtn) +
+      "</button>" +
+      '<button class="xf-btn xf-codex">' +
+      esc(TEXT.codexBtn) +
+      "</button>" +
+      "</div>";
+    els.pausebox = h("section", "xf-pausebox");
+    els.pausebox.innerHTML =
+      "<h2>" +
+      esc(TEXT.pauseTitle) +
+      '</h2><button class="xf-btn xf-resume">' +
+      esc(TEXT.resumeBtn) +
+      "</button>";
+    els.closed = h("section", "xf-closedbox");
+    els.closed.innerHTML =
+      "<h2>" +
+      esc(TEXT.closedTitle) +
+      "</h2><p>" +
+      esc(TEXT.closedText) +
+      "</p>";
+    [
+      els.dim,
+      els.bg,
+      els.start,
+      els.end,
+      els.header,
+      els.pausebox,
+      els.closed,
+    ].forEach(function (e) {
+      body.appendChild(e);
     });
-    if (opts.screens.end) {
-      els.end = opts.screens.end;
-      body.append(els.dim, els.bg, els.start, els.header);
-      els.start.querySelector('.xf-go').addEventListener('click', start);
-      return;
-    }
-  }
-  els.end = h('section', 'xf-end');
-  els.end.innerHTML =
-    '<h2 class="xf-end-title">' + esc(TEXT.endTitle) + '</h2>' +
-    (SETTINGS.showEndLine && game.endLine ? '<p class="xf-end-line">' + phrases(game.endLine) + '</p>' : '') +
-    '<dl class="xf-end-summary"></dl>' +
-    '<div class="xf-end-btns">' +
-      '<button class="xf-btn xf-exit">' + esc(TEXT.exitBtn) + '</button>' +
-      '<button class="xf-btn xf-codex">' + esc(TEXT.codexBtn) + '</button>' +
-    '</div>';
-  els.pausebox = h('section', 'xf-pausebox');
-  els.pausebox.innerHTML = '<h2>' + esc(TEXT.pauseTitle) + '</h2><button class="xf-btn xf-resume">' + esc(TEXT.resumeBtn) + '</button>';
-  els.closed = h('section', 'xf-closedbox');
-  els.closed.innerHTML = '<h2>' + esc(TEXT.closedTitle) + '</h2><p>' + esc(TEXT.closedText) + '</p>';
-  [els.dim, els.bg, els.start, els.end, els.header, els.pausebox, els.closed].forEach(function (e) { body.appendChild(e); });
-  els.start.querySelector('.xf-go').addEventListener('click', start);
-  els.end.querySelector('.xf-exit').addEventListener('click', exit);
-  els.end.querySelector('.xf-codex').addEventListener('click', codex);
-  els.header.querySelector('.xf-pause').addEventListener('click', function () { paused ? resume() : pause(); });
-  els.pausebox.querySelector('.xf-resume').addEventListener('click', function () { resume(); });
-  els.header.querySelector('.xf-settings').addEventListener('click', function () {
-    if (opts.onSettings) call(opts.onSettings);
-    else window.dispatchEvent(new CustomEvent('xiuxing:settings'));
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && codexOpen) return closeCodex();
-    if (e.key === 'Escape' && state === 'play' && document.getElementById('pauseToggle')) {
-      if (!document.querySelector('dialog[open]')) {
-        e.preventDefault();
-        document.getElementById('pauseToggle').click();
+    els.start.querySelector(".xf-go").addEventListener("click", start);
+    els.end.querySelector(".xf-exit").addEventListener("click", exit);
+    els.end.querySelector(".xf-codex").addEventListener("click", codex);
+    els.header
+      .querySelector(".xf-pause")
+      .addEventListener("click", function () {
+        paused ? resume() : pause();
+      });
+    els.pausebox
+      .querySelector(".xf-resume")
+      .addEventListener("click", function () {
+        resume();
+      });
+    els.header
+      .querySelector(".xf-settings")
+      .addEventListener("click", function () {
+        if (opts.onSettings) call(opts.onSettings);
+        else window.dispatchEvent(new CustomEvent("xiuxing:settings"));
+      });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && codexOpen) return closeCodex();
+      if (
+        e.key === "Escape" &&
+        state === "play" &&
+        document.getElementById("pauseToggle")
+      ) {
+        if (!document.querySelector("dialog[open]")) {
+          e.preventDefault();
+          document.getElementById("pauseToggle").click();
+        }
+        return;
       }
-      return;
-    }
-    if (e.key === 'Escape' && state === 'play') paused ? resume() : pause();
-  });
-}
-
-/* ---------- 逐步指令輪播 [S6] ---------- */
-function showStep(i, instant) {
-  var steps = game.steps || [];
-  if (!steps.length) return;
-  stepIndex = (i + steps.length) % steps.length;
-  var box = els.start.querySelector('.xf-step');
-  var dots = els.start.querySelectorAll('.xf-step-dots > *');
-  var apply = function () {
-    box.querySelector('.xf-step-num').textContent = steps.length > 1 ? (stepIndex + 1) : '';
-    box.querySelector('.xf-step-num').style.display = steps.length > 1 ? '' : 'none';
-    box.querySelector('.xf-step-text').textContent = steps[stepIndex];
-    for (var k = 0; k < dots.length; k++) {
-      dots[k].classList.toggle('on', k === stepIndex);
-      if (dots[k].tagName === 'BUTTON') {
-        if (k === stepIndex) dots[k].setAttribute('aria-current', 'step');
-        else dots[k].removeAttribute('aria-current');
-      }
-    }
-    if (opts.onStep) opts.onStep(stepIndex);
-    box.classList.remove('is-out');
-  };
-  if (instant) { apply(); return; }
-  box.classList.add('is-out');
-  setTimeout(apply, 380);
-}
-function runSteps() {
-  clearTimeout(stepTimer);
-  if (stepManual || paused || state !== 'start' || !game.steps?.length) return;
-  var t = (game.stepTimes && game.stepTimes[stepIndex]) || SETTINGS.stepInterval;
-  stepTimer = setTimeout(function () { showStep(stepIndex + 1); runSteps(); }, t);
-}
-
-var waveTimer = null;
-function startWaves() {
-  clearInterval(waveTimer);
-  waveTimer = setInterval(function () {
-    if (state !== 'start') return clearInterval(waveTimer);
-    ripple.wave(SETTINGS.startWaveOrigin[0], SETTINGS.startWaveOrigin[1], 0.7);
-  }, SETTINGS.startWaveEvery);
-}
-
-/* ---------- 流程 ---------- */
-function start() {
-  if (state !== 'start') return;
-  if (opts.screens) { call(opts.onStart); return; }
-  enterPlay();
-  call(opts.onStart);
-}
-
-var playTimer, endTitleTimer, endButtonsTimer;
-function enterPlay() {
-  clearTimeout(stepTimer);
-  clearTimeout(playTimer);
-  clearTimeout(endTitleTimer);
-  clearTimeout(endButtonsTimer);
-  document.body.classList.remove('xf-end-show-title', 'xf-end-show-btns');
-  if (opts.screens) { els.start.inert = true; els.end.inert = true; }
-  setState('play');
-  playTimer = setTimeout(function () { if (state === 'play') ripple.stop(); }, 1200);
-}
-function showStart() {
-  clearTimeout(playTimer);
-  clearTimeout(endTitleTimer);
-  clearTimeout(endButtonsTimer);
-  document.body.classList.remove('xf-end-show-title', 'xf-end-show-btns');
-  els.start.inert = false;
-  els.end.inert = true;
-  setState('start');
-  showStep(0, true);
-  runSteps();
-  ripple.start();
-}
-/* [E5] 結束畫面的成就／練到／做了；summary 是遊戲在 complete() 帶入的實際結果，會覆蓋 GAMES 的預設文字 */
-function renderSummary(summary) {
-  var box = els.end && els.end.querySelector('.xf-end-summary');
-  if (!box) return;
-  var info = Object.assign({}, game, summary && summary.constructor === Object ? summary : {});
-  var rows = [[TEXT.endGainLabel, info.ach], [TEXT.endPartsLabel, info.parts], [TEXT.endDidLabel, info.did]]
-    .filter(function (row) { return row[1]; });
-  box.hidden = !rows.length;
-  box.innerHTML = rows.map(function (row) {
-    return '<div class="xf-end-item"><dt>' + esc(row[0]) + '</dt><dd>' + phrases(String(row[1])) + '</dd></div>';
-  }).join('');
-}
-function complete(summary) {
-  if (state === 'end') return;
-  if (paused) resume(true);
-  setState('end');
-  if (opts.screens) els.end.inert = false;
-  if (!opts.screens?.end) {
-    renderSummary(summary);
-    controls.complete();
-    record();
-    preloadCodex();
+      if (e.key === "Escape" && state === "play") paused ? resume() : pause();
+    });
   }
-  ripple.start();
-  var b = document.body;
-  endTitleTimer = setTimeout(function () { ripple.wave(0.5, 0.42, 1); b.classList.add('xf-end-show-title'); }, SETTINGS.endTitleDelay);
-  endButtonsTimer = setTimeout(function () {
-    b.classList.add('xf-end-show-btns');
-    if (opts.screens) els.end.querySelector('.xf-btn')?.focus();
-  }, SETTINGS.endButtonsDelay);
-  call(opts.onComplete);
-}
-function pause() {
-  if ((!opts.screens && state !== 'play') || paused) return;
-  paused = true; document.body.classList.add('xf-paused');
-  if (opts.screens) clearTimeout(stepTimer);
-  call(opts.onPause);
-}
-function resume(silent) {
-  if (!paused) return;
-  paused = false; document.body.classList.remove('xf-paused');
-  if (!silent) call(opts.onResume);
-  if (opts.screens) runSteps();
-}
-function exit() {
-  if (opts.onExit) return call(opts.onExit);
-  if (SETTINGS.exitUrl) { location.href = SETTINGS.exitUrl; return; }
-  window.close();
-  setTimeout(function () { if (window.closed) return; document.body.classList.add('xf-closed'); }, 250);
-}
-/* ---------- 過關紀錄（和圖鑑共用） ---------- */
-function record() {
-  try {
-    var k = SETTINGS.recordKey, rec = JSON.parse(localStorage.getItem(k) || '{}') || {}, t = Date.now();
-    var r = rec[gameId] || { count: 0, first: t };
-    r.count = (r.count || 0) + 1; r.last = t;
-    rec[gameId] = r;
-    localStorage.setItem(k, JSON.stringify(rec));
-  } catch (e) {}
-}
-/* ---------- 圖鑑（在同一個視窗裡淡入淡出） [E4] ---------- */
-var codexBox = null, codexFrame = null, codexReady = false, codexOpen = false;
-function preloadCodex() {
-  if (codexBox || !SETTINGS.codexUrl || opts.onCodex) return;
-  codexBox = h('div', 'xf-codexbox');
-  codexBox.style.setProperty('--xf-codex-fade', SETTINGS.codexFade + 'ms');
-  codexFrame = h('iframe');
-  codexFrame.title = TEXT.codexBtn;
-  codexFrame.addEventListener('load', function () { codexReady = true; if (codexOpen) codexBox.classList.add('is-ready'); });
-  codexFrame.src = SETTINGS.codexUrl;
-  codexBox.appendChild(codexFrame);
-  document.body.appendChild(codexBox);
-}
-function codex() {
-  if (opts.onCodex) return call(opts.onCodex);
-  if (!SETTINGS.codexUrl) return;
-  preloadCodex();
-  codexOpen = true;
-  document.body.classList.add('xf-codex-open');
-  setTimeout(function () { if (codexOpen && codexReady) codexBox.classList.add('is-ready'); }, SETTINGS.codexFade);
-}
-function closeCodex() {
-  if (!codexOpen) return;
-  codexOpen = false;
-  codexBox.classList.remove('is-ready');
-  setTimeout(function () { document.body.classList.remove('xf-codex-open'); }, SETTINGS.codexFade);
-}
-window.addEventListener('message', function (e) { if (e.data && e.data.type === 'xiuxing:closeCodex') closeCodex(); });
 
-/* ---------- 網點漣漪背景（使用 grainRipple.js） ---------- */
-var ripple = {
-  ok: function () { return !!window.GrainRipple; },
-  init: function () {
-    if (!this.ok()) { console.warn('[XiuxingFrame] 沒有載入 grainRipple.js，背景不會有漣漪'); return; }
-    GrainRipple.init(Object.assign({}, SETTINGS.grain, { background: null, zIndex: 0 }));
-    var cv = document.getElementById('grain-ripple');
-    if (cv) els.bg.appendChild(cv);
-  },
-  start: function () { if (this.ok() && GrainRipple.start) GrainRipple.start(); },
-  stop: function () { if (this.ok() && GrainRipple.stop) GrainRipple.stop(); },
-  wave: function (fx, fy, s) { if (this.ok()) GrainRipple.wave(innerWidth * fx, innerHeight * fy, s); }
-};
-
-/* ---------- 同步頁首操作與遊戲狀態 ---------- */
-function bindControlEvents() {
-  document.addEventListener('game-layout:pause', pause);
-  document.addEventListener('game-layout:resume', function () {
-    if (opts.screens || state === 'play') resume();
-    afterDialog();
-  });
-  document.addEventListener('game-layout:reset', function () {
-    if (opts.screens) { paused = false; document.body.classList.remove('xf-paused'); call(opts.onReset); }
-    else location.reload();
-  });
-}
-function afterDialog() {
-  setTimeout(function () {
-    ripple.init();
-    if (state === 'play') ripple.stop();
-  }, 0);
-}
-/* ---------- 對外 API ---------- */
-window.XiuxingFrame = {
-  setProgress: controls.setProgress,
-  registerEffect: controls.registerEffect,
-  effectOutput: controls.effectOutput,
-  init: function (o) {
-    opts = o || {};
-    var id = opts.game || new URLSearchParams(location.search).get('game') || Object.keys(GAMES)[0];
-    gameId = id;
-    game = GAMES[id];
-    if (!game) { console.warn('[XiuxingFrame] 找不到遊戲 id：' + id + '，可用的有：' + Object.keys(GAMES).join(', ')); game = GAMES[Object.keys(GAMES)[0]]; }
-    if (opts.intro) game = opts.intro;
-    var go = function () {
-      build();
-      setState('start');
-      if (opts.screens) els.end.inert = true;
-      showStep(0, true); runSteps();
-      ripple.init();
-      bindControlEvents();
-      if (SETTINGS.startWaveEvery) startWaves();
+  /* ---------- 逐步指令輪播 [S6] ---------- */
+  function showStep(i, instant) {
+    var steps = game.steps || [];
+    if (!steps.length) return;
+    stepIndex = (i + steps.length) % steps.length;
+    var box = els.start.querySelector(".xf-step");
+    var dots = els.start.querySelectorAll(".xf-step-dots > *");
+    var apply = function () {
+      box.querySelector(".xf-step-num").textContent =
+        steps.length > 1 ? stepIndex + 1 : "";
+      box.querySelector(".xf-step-num").style.display =
+        steps.length > 1 ? "" : "none";
+      box.querySelector(".xf-step-text").textContent = steps[stepIndex];
+      for (var k = 0; k < dots.length; k++) {
+        dots[k].classList.toggle("on", k === stepIndex);
+        if (dots[k].tagName === "BUTTON") {
+          if (k === stepIndex) dots[k].setAttribute("aria-current", "step");
+          else dots[k].removeAttribute("aria-current");
+        }
+      }
+      if (opts.onStep) opts.onStep(stepIndex);
+      box.classList.remove("is-out");
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  },
-  enterPlay: enterPlay,
-  showStart: showStart,
-  complete: complete,
-  openCodex: codex, closeCodex: closeCodex,
-  pause: pause, resume: resume,
-  setStep: function (i) { stepManual = true; clearTimeout(stepTimer); showStep(i); },
-  get state() { return state; },
-  get paused() { return paused; },
-  get gameEl() { return els.game; },
-  GAMES: GAMES, TEXT: TEXT, SETTINGS: SETTINGS
-};
+    if (instant) {
+      apply();
+      return;
+    }
+    box.classList.add("is-out");
+    setTimeout(apply, 380);
+  }
+  function runSteps() {
+    clearTimeout(stepTimer);
+    if (stepManual || paused || state !== "start" || !game.steps?.length)
+      return;
+    var t =
+      (game.stepTimes && game.stepTimes[stepIndex]) || SETTINGS.stepInterval;
+    stepTimer = setTimeout(function () {
+      showStep(stepIndex + 1);
+      runSteps();
+    }, t);
+  }
+
+  var waveTimer = null;
+  function startWaves() {
+    clearInterval(waveTimer);
+    waveTimer = setInterval(function () {
+      if (state !== "start") return clearInterval(waveTimer);
+      ripple.wave(
+        SETTINGS.startWaveOrigin[0],
+        SETTINGS.startWaveOrigin[1],
+        0.7,
+      );
+    }, SETTINGS.startWaveEvery);
+  }
+
+  /* ---------- 流程 ---------- */
+  function start() {
+    if (state !== "start") return;
+    if (opts.screens) {
+      call(opts.onStart);
+      return;
+    }
+    enterPlay();
+    call(opts.onStart);
+  }
+
+  var playTimer, endTitleTimer, endButtonsTimer;
+  function enterPlay() {
+    clearTimeout(stepTimer);
+    clearTimeout(playTimer);
+    clearTimeout(endTitleTimer);
+    clearTimeout(endButtonsTimer);
+    document.body.classList.remove("xf-end-show-title", "xf-end-show-btns");
+    if (opts.screens) {
+      els.start.inert = true;
+      els.end.inert = true;
+    }
+    setState("play");
+    playTimer = setTimeout(function () {
+      if (state === "play") ripple.stop();
+    }, 1200);
+  }
+  function showStart() {
+    clearTimeout(playTimer);
+    clearTimeout(endTitleTimer);
+    clearTimeout(endButtonsTimer);
+    document.body.classList.remove("xf-end-show-title", "xf-end-show-btns");
+    els.start.inert = false;
+    els.end.inert = true;
+    setState("start");
+    showStep(0, true);
+    runSteps();
+    ripple.start();
+  }
+  /* [E5] 結束畫面的成就／練到／做了；summary 是遊戲在 complete() 帶入的實際結果，會覆蓋 GAMES 的預設文字 */
+  function renderSummary(summary) {
+    var box = els.end && els.end.querySelector(".xf-end-summary");
+    if (!box) return;
+    var info = Object.assign(
+      {},
+      game,
+      summary && summary.constructor === Object ? summary : {},
+    );
+    var rows = [
+      [TEXT.endGainLabel, info.ach],
+      [TEXT.endPartsLabel, info.parts],
+      [TEXT.endDidLabel, info.did],
+    ].filter(function (row) {
+      return row[1];
+    });
+    box.hidden = !rows.length;
+    box.innerHTML = rows
+      .map(function (row) {
+        return (
+          '<div class="xf-end-item"><dt>' +
+          esc(row[0]) +
+          "</dt><dd>" +
+          phrases(String(row[1])) +
+          "</dd></div>"
+        );
+      })
+      .join("");
+  }
+  function complete(summary) {
+    if (state === "end") return;
+    if (paused) resume(true);
+    setState("end");
+    if (opts.screens) els.end.inert = false;
+    if (!opts.screens?.end) {
+      renderSummary(summary);
+      controls.complete();
+      record();
+      preloadCodex();
+    }
+    ripple.start();
+    var b = document.body;
+    endTitleTimer = setTimeout(function () {
+      ripple.wave(0.5, 0.42, 1);
+      b.classList.add("xf-end-show-title");
+    }, SETTINGS.endTitleDelay);
+    endButtonsTimer = setTimeout(function () {
+      b.classList.add("xf-end-show-btns");
+      if (opts.screens) els.end.querySelector(".xf-btn")?.focus();
+    }, SETTINGS.endButtonsDelay);
+    call(opts.onComplete);
+  }
+  function pause() {
+    if ((!opts.screens && state !== "play") || paused) return;
+    paused = true;
+    document.body.classList.add("xf-paused");
+    if (opts.screens) clearTimeout(stepTimer);
+    call(opts.onPause);
+  }
+  function resume(silent) {
+    if (!paused) return;
+    paused = false;
+    document.body.classList.remove("xf-paused");
+    if (!silent) call(opts.onResume);
+    if (opts.screens) runSteps();
+  }
+  function exit() {
+    if (opts.onExit) return call(opts.onExit);
+    if (SETTINGS.exitUrl) {
+      location.href = SETTINGS.exitUrl;
+      return;
+    }
+    window.close();
+    setTimeout(function () {
+      if (window.closed) return;
+      document.body.classList.add("xf-closed");
+    }, 250);
+  }
+  /* ---------- 過關紀錄（和圖鑑共用） ---------- */
+  function record() {
+    try {
+      var k = SETTINGS.recordKey,
+        rec = JSON.parse(localStorage.getItem(k) || "{}") || {},
+        t = Date.now();
+      var r = rec[gameId] || { count: 0, first: t };
+      r.count = (r.count || 0) + 1;
+      r.last = t;
+      rec[gameId] = r;
+      localStorage.setItem(k, JSON.stringify(rec));
+    } catch (e) {}
+  }
+  /* ---------- 圖鑑（在同一個視窗裡淡入淡出） [E4] ---------- */
+  var codexBox = null,
+    codexFrame = null,
+    codexReady = false,
+    codexOpen = false;
+  function preloadCodex() {
+    if (codexBox || !SETTINGS.codexUrl || opts.onCodex) return;
+    codexBox = h("div", "xf-codexbox");
+    codexBox.style.setProperty("--xf-codex-fade", SETTINGS.codexFade + "ms");
+    codexFrame = h("iframe");
+    codexFrame.title = TEXT.codexBtn;
+    codexFrame.addEventListener("load", function () {
+      codexReady = true;
+      if (codexOpen) codexBox.classList.add("is-ready");
+    });
+    codexFrame.src = SETTINGS.codexUrl;
+    codexBox.appendChild(codexFrame);
+    document.body.appendChild(codexBox);
+  }
+  function codex() {
+    if (opts.onCodex) return call(opts.onCodex);
+    if (!SETTINGS.codexUrl) return;
+    preloadCodex();
+    codexOpen = true;
+    document.body.classList.add("xf-codex-open");
+    setTimeout(function () {
+      if (codexOpen && codexReady) codexBox.classList.add("is-ready");
+    }, SETTINGS.codexFade);
+  }
+  function closeCodex() {
+    if (!codexOpen) return;
+    codexOpen = false;
+    codexBox.classList.remove("is-ready");
+    setTimeout(function () {
+      document.body.classList.remove("xf-codex-open");
+    }, SETTINGS.codexFade);
+  }
+  window.addEventListener("message", function (e) {
+    if (e.data && e.data.type === "xiuxing:closeCodex") closeCodex();
+  });
+
+  /* ---------- 網點漣漪背景（使用 grainRipple.js） ---------- */
+  var ripple = {
+    ok: function () {
+      return !!window.GrainRipple;
+    },
+    init: function () {
+      if (!this.ok()) {
+        console.warn("[XiuxingFrame] 沒有載入 grainRipple.js，背景不會有漣漪");
+        return;
+      }
+      GrainRipple.init(
+        Object.assign({}, SETTINGS.grain, { background: null, zIndex: 0 }),
+      );
+      var cv = document.getElementById("grain-ripple");
+      if (cv) els.bg.appendChild(cv);
+    },
+    start: function () {
+      if (this.ok() && GrainRipple.start) GrainRipple.start();
+    },
+    stop: function () {
+      if (this.ok() && GrainRipple.stop) GrainRipple.stop();
+    },
+    wave: function (fx, fy, s) {
+      if (this.ok()) GrainRipple.wave(innerWidth * fx, innerHeight * fy, s);
+    },
+  };
+
+  /* ---------- 同步頁首操作與遊戲狀態 ---------- */
+  function bindControlEvents() {
+    document.addEventListener("game-layout:pause", pause);
+    document.addEventListener("game-layout:resume", function () {
+      if (opts.screens || state === "play") resume();
+      afterDialog();
+    });
+    document.addEventListener("game-layout:reset", function () {
+      if (opts.screens) {
+        paused = false;
+        document.body.classList.remove("xf-paused");
+        call(opts.onReset);
+      } else location.reload();
+    });
+  }
+  function afterDialog() {
+    setTimeout(function () {
+      ripple.init();
+      if (state === "play") ripple.stop();
+    }, 0);
+  }
+  /* ---------- 對外 API ---------- */
+  window.XiuxingFrame = {
+    setProgress: controls.setProgress,
+    registerEffect: controls.registerEffect,
+    effectOutput: controls.effectOutput,
+    init: function (o) {
+      opts = o || {};
+      var id =
+        opts.game ||
+        new URLSearchParams(location.search).get("game") ||
+        Object.keys(GAMES)[0];
+      gameId = id;
+      game = GAMES[id];
+      if (!game) {
+        console.warn(
+          "[XiuxingFrame] 找不到遊戲 id：" +
+            id +
+            "，可用的有：" +
+            Object.keys(GAMES).join(", "),
+        );
+        game = GAMES[Object.keys(GAMES)[0]];
+      }
+      if (opts.intro) game = opts.intro;
+      var go = function () {
+        build();
+        setState("start");
+        if (opts.screens) els.end.inert = true;
+        showStep(0, true);
+        runSteps();
+        ripple.init();
+        bindControlEvents();
+        if (SETTINGS.startWaveEvery) startWaves();
+      };
+      if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", go);
+      else go();
+    },
+    enterPlay: enterPlay,
+    showStart: showStart,
+    complete: complete,
+    openCodex: codex,
+    closeCodex: closeCodex,
+    pause: pause,
+    resume: resume,
+    setStep: function (i) {
+      stepManual = true;
+      clearTimeout(stepTimer);
+      showStep(i);
+    },
+    get state() {
+      return state;
+    },
+    get paused() {
+      return paused;
+    },
+    get gameEl() {
+      return els.game;
+    },
+    GAMES: GAMES,
+    TEXT: TEXT,
+    SETTINGS: SETTINGS,
+  };
 })();
