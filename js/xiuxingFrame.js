@@ -86,7 +86,7 @@
       ach: "揚眉吐氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "嘴巴・呼吸",
       did: "慢慢吐氣，吹熄了每一根蠟燭",
-      visual: "",
+      visual: "img/collection/candleAnim.svg",
     },
 
     neck: {
@@ -199,7 +199,7 @@
       ach: "帶薪摸魚", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "手指・手腕",
       did: "跟著節奏隔空敲木魚",
-      visual: "",
+      visual: "img/collection/muyuAnim.svg",
     },
 
     lotus: {

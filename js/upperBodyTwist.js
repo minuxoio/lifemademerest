@@ -1417,7 +1417,7 @@ async function loadVision() {
 }
 function showError(msg, e) {
   console.error(e);
-  $("#status").hidden = true;
+  $("#intro").hidden = false;
   const err = $("#err");
   err.hidden = false;
   err.textContent = msg + (e ? `（${e.name || ""} ${e.message || e}）` : "");
@@ -1427,9 +1427,8 @@ let stream = null;
 async function startCamera() {
   $("#err").hidden = true;
   $("#retry").hidden = true;
-  $("#status").hidden = false;
+  $("#intro").hidden = true;
   if (!stream) {
-    $("#statusText").textContent = "開啟鏡頭中…";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
       return showError(
         "目前的開啟方式不能用鏡頭。請在 VS Code 對 upperBodyTwist.html 按右鍵 →「Open with Live Server」，並用 Chrome 開啟。",
@@ -1455,7 +1454,6 @@ async function startCamera() {
     }
   }
   if (!landmarker && !poseWorker) {
-    $("#statusText").textContent = "載入人體偵測…（第一次會比較久）";
     // 先試背景執行緒；不支援（例如直接用檔案開啟）才退回在主畫面上偵測
     if (await startWorker()) return begin();
     try {
