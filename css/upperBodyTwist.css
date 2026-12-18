@@ -42,12 +42,6 @@ header:not(.xf-header):not(.gameHeader){position:fixed;top:0;left:0;right:0;disp
 #track i{width:6px;height:6px;border-radius:50%;background:var(--glass-line)}
 #track.on i{background:var(--mint);box-shadow:0 0 8px var(--mint)}
 
-#cuebox{position:fixed;left:0;right:0;top:15vh;text-align:center;z-index:2;pointer-events:none;padding:0 16px;isolation:isolate}
-/* 字底下一團暈開的深色，讓字在亮的地方也看得清楚 */
-#cuebox::before{content:"";position:absolute;left:50%;top:50%;width:min(760px,92vw);height:170px;transform:translate(-50%,-50%);background:radial-gradient(ellipse at center,rgba(0,0,0,.7),rgba(0,0,0,.35) 45%,transparent 72%);z-index:-1}
-#cue{font-family:var(--display);font-size:clamp(24px,3.2vw,34px);font-weight:700;letter-spacing:.14em;line-height:1.2;text-shadow:0 0 22px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.8)}
-#sub{font-size:15px;letter-spacing:.16em;color:var(--dim);margin-top:8px;text-shadow:0 0 12px rgba(0,0,0,.9)}
-
 .overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:5;padding:16px;background:rgba(15,18,20,.6);backdrop-filter:blur(6px)}
 .overlay.clear{background:transparent;backdrop-filter:none;align-items:end;justify-items:end;padding:0 4vw 5vh}
 @media (max-width:900px){.overlay.clear{justify-items:center}}

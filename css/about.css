@@ -5,20 +5,25 @@ main > section, footer {
   position: relative;
   z-index: 1;
   color: var(--paper);
-  font: 350 16px/1.8 "ZevHeiTC-N Web", "PingFang TC", sans-serif;
+  font: var(--xf-body-weight) clamp(16px, 1.25vw, 20px)/1.9 var(--xf-font);
+  font-variation-settings: "wdth" 100;
+  letter-spacing: var(--xf-body-track);
+  -webkit-font-smoothing: antialiased;
 }
 main :is(h2, h3, p), footer p { margin: 0; }
-main h3 { font-variation-settings: "wdth" 115; }
 main :is(h2, h3) {
-  font-weight: 350;
-  line-height: 1.15;
+  font-weight: var(--xf-title-weight);
+  font-variation-settings: "wdth" var(--xf-title-width);
+  letter-spacing: var(--xf-title-track);
+  line-height: 1.35;
 }
+/* 內文共用亮度，保留理念段落原有的逐字明暗變化。 */
+.ideaFrame p, .features p { opacity: .84; }
 /* 只在字級與間距換算一次設計單位，兩段均以視窗高度定位。 */
 .opening, .ideaFrame {
   --aboutUnit: clamp(calc(16px / 36), min(100vw / 1920, 100svh / 1080), 1px);
   height: 100svh;
   align-items: center;
-  color: white;
 }
 .opening {
   grid-template-rows: 58.7% 29% 1fr;
@@ -28,16 +33,17 @@ main :is(h2, h3) {
   grid-column: 1 / 7;
   align-self: end;
   translate: 0 50%;
-  line-height: 1;
 }
 .opening h2 {
   grid-row: 1;
-  font-size: calc(128 * var(--aboutUnit));
+  font-size: clamp(38px, 4vw, 64px);
 }
 .opening p {
   position: relative;
   grid-row: 2;
-  font-size: calc(36 * var(--aboutUnit));
+  font-size: clamp(16px, 1.55vw, 24px);
+  line-height: 1.6;
+  color: rgb(244 243 240 / 78%);
 }
 /* 預留原本的對齊空間，光點只在自己的畫布內呼吸。 */
 .ringPulse {
@@ -62,7 +68,11 @@ main :is(h2, h3) {
 .ideaFrame {
   position: sticky;
   top: 0;
-  grid-template-rows: 28.9% 12.45% 1fr;
+  /* 預留頁首按鈕高度，標題、光點和內文一起置中。 */
+  padding-top: calc(var(--headerTop) + 36px);
+  grid-template-rows: auto auto;
+  align-content: safe center;
+  row-gap: clamp(24px, 4svh, 44px);
   text-align: center;
 }
 .ideaFrame h2, .ideaFrame p {
@@ -70,31 +80,22 @@ main :is(h2, h3) {
   justify-self: center;
 }
 .ideaFrame h2 {
-  grid-row: 1;
-  align-self: end;
-  translate: 0 50%;
   display: flex;
   align-items: center;
-  gap: calc(76 * var(--aboutUnit));
-  font-size: calc(60 * var(--aboutUnit));
-  letter-spacing: .067em;
-  text-indent: .067em;
+  gap: clamp(12px, 3vw, 48px);
+  font-size: clamp(24px, 2.65vw, 38px);
+  text-indent: var(--xf-title-track);
 }
 .ideaFrame p {
-  grid-row: 3;
-  align-self: start;
-  width: min(100%, 880 * var(--aboutUnit));
-  font-size: calc(36 * var(--aboutUnit));
-  line-height: 1.5;
+  width: min(100%, 28em, 100vw - 218px);
+  text-align: justify;
+  text-align-last: left;
   color: #767676;
-}
-/* 第五行「連結，讓」的逗號採半形寬度，讓「安排，」完整留在行尾。 */
-.ideaFrame .compactComma {
-  margin-inline: -.28em;
 }
 .reading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .features {
+  --featureShift: clamp(0px, 22vw - 220px, 72px);
   padding-block: 10vw 14vw;
   grid-template-rows: repeat(2, 22vw) auto;
   align-items: start;
@@ -104,6 +105,7 @@ main :is(h2, h3) {
 .features article:nth-child(2) { grid-area: 2 / 8 / auto / 13; }
 .features article:last-child { grid-area: 3 / 3 / auto / 8; }
 .features article {
+  translate: calc(-1 * var(--featureShift)) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -116,26 +118,27 @@ main :is(h2, h3) {
   grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
   align-items: start;
   text-wrap: balance;
-  font-size: clamp(20px, 3.3vw, 74px);
-  letter-spacing: .035em;
-  margin-block: .65em .4em;
+  font-size: clamp(19px, 2vw, 30px);
+  font-weight: var(--xf-body-weight);
+  letter-spacing: .1em;
+  margin-block: 1em .55em;
 }
 .features h3 span:first-child {
   justify-self: end;
   margin-right: 1em;
-  color: var(--mint);
-  font-size: max(12px, .45em);
+  color: var(--xf-text-sub);
+  font-size: clamp(12px, .5em, 14px);
+  font-variation-settings: "wdth" 100;
   /* 補償數字與中文字形的頂部留白差。 */
   margin-top: .06em;
   letter-spacing: .1em;
 }
 .features p {
-  max-width: 21em;
-  font-size: clamp(15px, 1.45vw, 32px);
-  letter-spacing: .07em;
+  max-width: 20em;
   text-wrap: balance;
-  color: #cdcaca;
 }
+/* 木魚的下緣超出插畫框，為旋轉時的文字留白。 */
+.knock + h3 { margin-top: max(1em, 9vw); }
 .featureArt {
   display: grid;
   justify-items: center;
@@ -175,7 +178,10 @@ main :is(h2, h3) {
 }
 .gesture::before { top: -5%; left: 3%; }
 .gesture::after { width: 19%; right: 4%; bottom: 11%; rotate: 150deg; }
-.knock { --artCenter: 54.72%; }
+.knock {
+  --artCenter: 54.72%;
+  scale: .78;
+}
 .knock img { width: 176%; top: -22%; rotate: -20deg; }
 .knock::after {
   inset: -4% 12% auto auto;
@@ -184,10 +190,10 @@ main :is(h2, h3) {
   background: url("../img/shoulderSeesaw/petal.svg") center / contain no-repeat;
   rotate: calc(var(--phase) * 100deg);
 }
-footer { padding-block: 4rem; color: #d0d1cf; letter-spacing: .1em; }
+footer { padding-block: 4rem; color: var(--xf-text-sub); font-size: 14px; }
 footer p:first-child { grid-column: 2 / 7; }
 footer p:last-child { grid-column: 8 / -1; }
-footer span { margin-left: 2em; color: #999; }
+footer span { margin-left: 1.5em; color: var(--xf-text-dim); }
 
 @media (max-width: 1000px) {
   .features { grid-template-rows: repeat(2, 34vw) auto; }
@@ -195,13 +201,42 @@ footer span { margin-left: 2em; color: #999; }
   .features article:last-child { grid-column: 2 / 8; }
 }
 @media (max-width: 650px) {
+  .scrollHint.ideaVisible { right: max(8px, env(safe-area-inset-right)); }
   .features, footer { --safe-left: 5vw; --safe-right: 5vw; --gridGutter: 1.5vw; }
   .opening, .ideaFrame { --gridGutter: 1.5vw; }
   .ideaFrame { --safe-left: 5vw; --safe-right: 5vw; }
+  .ideaFrame p {
+    width: calc(100vw - 124px);
+    font-size: 15px;
+    line-height: 1.7;
+    letter-spacing: .06em;
+  }
   .opening p { grid-column: 1 / -1; }
   .openingAnimation { grid-row: 1; align-self: center; }
   .features { grid-template-rows: repeat(2, 56vw) auto; }
-  .features h3 { grid-template-columns: 1.55em minmax(0, 1fr) 1.55em; }
+  .features h3 {
+    grid-template-columns: 1.2em minmax(0, 1fr) 1.2em;
+    font-size: 18px;
+    font-variation-settings: "wdth" 100;
+    letter-spacing: .06em;
+  }
+  .features h3 span:first-child { margin-right: .45em; }
+  .features p {
+    max-width: 9em;
+    font-size: 15px;
+    line-height: 1.7;
+    letter-spacing: .06em;
+  }
+  .knock + h3 { margin-top: 13vw; }
+  .features article:nth-child(2) :is(h3, p) {
+    position: relative;
+    right: calc(104px - 5vw);
+  }
+  .features article:nth-child(2) p {
+    justify-self: end;
+    width: min(13em, 100vw - 125px);
+    max-width: none;
+  }
   footer span { display: block; margin: 0 0 .6em; }
   footer { font-size: 13px; }
 }

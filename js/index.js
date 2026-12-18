@@ -240,8 +240,8 @@
     if (audioCtx) return;
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = effectsGain();
-    masterGain.connect(audioCtx.destination);
+    masterGain.gain.value = BASE_GAIN / 0.5;
+    masterGain.connect(window.SiteSettings.effectOutput(audioCtx));
   }
 
   // 瀏覽器規定要等使用者第一次點擊或按鍵後才能發出聲音（滑鼠移動不算），
@@ -306,93 +306,5 @@
   }
 
   // ---------- 設定面板 ----------
-  // 沿用遊戲頁（xiuxingFrame.js）的行為：同一個儲存 key 與格式、每次進頁從預設音量開始、
-  // 只在同時開著的分頁之間同步；開啟時背景換成噪點漣漪、游標換成呼吸游標。
-  const VOLUME_KEY = "practice-audio-volumes";
-  const DEFAULT_VOLUME = 0.5;
-  let effectsVolume = DEFAULT_VOLUME;
-  let lastAudibleVolume = DEFAULT_VOLUME;
-
-  const settingsToggle = document.getElementById("settingsToggle");
-  const effectsSlider = document.getElementById("effectsVolume");
-  const volumeToggle = settingsModal.querySelector(".volumeToggle");
-
-  function effectsGain() {
-    return (BASE_GAIN * effectsVolume) / DEFAULT_VOLUME;
-  }
-
-  function applyVolume() {
-    const percent = Math.round(effectsVolume * 100);
-    effectsSlider.value = percent;
-    effectsSlider.style.setProperty("--pause-volume", percent + "%");
-    volumeToggle.dataset.level =
-      percent === 0 ? 0 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3;
-    volumeToggle.setAttribute("aria-pressed", String(percent === 0));
-    if (masterGain) masterGain.gain.value = effectsGain();
-  }
-
-  function setEffectsVolume(value) {
-    effectsVolume = value;
-    if (value > 0) lastAudibleVolume = value;
-    applyVolume();
-    try {
-      // 保留其他頁存的音樂音量，只更新音效
-      const saved = JSON.parse(localStorage.getItem(VOLUME_KEY) || "{}");
-      const music = Number.isFinite(saved.music) ? saved.music : DEFAULT_VOLUME;
-      const lastAudible = {
-        music: saved.lastAudible?.music ?? music,
-        effects: lastAudibleVolume,
-      };
-      localStorage.setItem(
-        VOLUME_KEY,
-        JSON.stringify({ music, effects: effectsVolume, lastAudible }),
-      );
-    } catch {
-      // 儲存失敗時仍保留本頁的音量
-    }
-  }
-
-  // 其他分頁（遊戲頁）調整音量時同步
-  addEventListener("storage", (event) => {
-    if (event.key !== VOLUME_KEY || !event.newValue) return;
-    try {
-      const saved = JSON.parse(event.newValue);
-      if (
-        Number.isFinite(saved.effects) &&
-        saved.effects >= 0 &&
-        saved.effects <= 1
-      ) {
-        effectsVolume = Math.round(saved.effects * 100) / 100;
-        if (effectsVolume > 0) lastAudibleVolume = effectsVolume;
-        applyVolume();
-      }
-    } catch {
-      // 格式不符就略過
-    }
-  });
-
-  effectsSlider.addEventListener("input", () =>
-    setEffectsVolume(effectsSlider.valueAsNumber / 100),
-  );
-  volumeToggle.addEventListener("click", () =>
-    setEffectsVolume(effectsVolume ? 0 : lastAudibleVolume),
-  );
-
-  settingsToggle.addEventListener("click", () => {
-    if (settingsModal.open) return;
-    setHover(-1);
-    settingsModal.showModal();
-    settingsToggle.setAttribute("aria-expanded", "true");
-    // 背景噪點（grainRipple.js）在首頁常駐，面板開啟時共用樣式會保留它在面板後方
-    window.BreathCursor?.setSurface(settingsModal);
-  });
-  settingsModal
-    .querySelector(".pauseModalClose")
-    .addEventListener("click", () => settingsModal.close());
-  settingsModal.addEventListener("close", () => {
-    settingsToggle.setAttribute("aria-expanded", "false");
-    window.BreathCursor?.setSurface();
-  });
-
-  applyVolume();
+  document.getElementById("settingsToggle").addEventListener("click", () => setHover(-1));
 })();

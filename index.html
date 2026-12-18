@@ -8,17 +8,23 @@
     />
     <title>生活逼我休行</title>
     <link rel="icon" type="image/png" href="img/favIcon_v1.png" />
-    <link rel="stylesheet" href="css/xiuxingFrame.css" />
+    <link rel="stylesheet" href="css/xiuxingFrame.css?v=breathSettings" />
     <link rel="stylesheet" href="css/index.css" />
     <link rel="stylesheet" href="css/about.css" />
     <script defer src="js/grainRipple.js"></script>
     <script defer src="js/breathCursor.js"></script>
-    <script defer src="js/index.js"></script>
+    <script defer src="js/settings.js"></script>
+    <script defer src="js/index.js?v=breathSettings"></script>
     <script defer src="js/ringPulse.js"></script>
     <script defer src="js/about.js"></script>
     <script defer src="js/layoutGuide.js"></script>
+    <link rel="stylesheet" href="css/settings.css" />
   </head>
-  <body id="top" class="indexPage gameChrome" data-dialog-breath-cursor data-dialog-freeze-frame>
+  <body
+    id="top"
+    class="indexPage gameChrome"
+    data-dialog-freeze-frame
+  >
     <header class="homeHeader layoutGrid">
       <nav class="homeNav" aria-label="首頁導覽">
         <a
@@ -37,7 +43,6 @@
             aria-pressed="true"
             aria-label="音效：開"
           >
-            <span class="controlTitle" aria-hidden="true">音效</span>
             <span class="controlIcon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path
@@ -61,7 +66,6 @@
             aria-expanded="false"
             aria-haspopup="dialog"
           >
-            <span class="settingsTriggerLabel" aria-hidden="true">設定</span>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill-rule="evenodd"
@@ -126,11 +130,7 @@
           <p class="layer enWord enMadeMe">made me</p>
           <p class="layer enWord enDoIt">do it</p>
           <div class="layer bigWord bigWordLeft">
-            <img
-              class="wordLeftImg"
-              src="img/index/wordLeft.webp"
-              alt="生活"
-            />
+            <img class="wordLeftImg" src="img/index/wordLeft.webp" alt="生活" />
           </div>
           <div class="layer bigWord bigWordRight">
             <img
@@ -160,7 +160,7 @@
             height="28"
             aria-hidden="true"
           ></canvas
-          >休息是為了走更長遠的路
+          >休行是為了走更長遠的路
         </p>
         <div class="openingAnimation" aria-hidden="true">
           <div class="xf-placeholder"><span>動畫放這裡</span></div>
@@ -200,13 +200,13 @@
             <img src="img/collection/lotusHand.svg" alt="" />
           </div>
           <h3><span>02</span><span>忙裡偷閒</span></h3>
-          <p>在忙碌的生活中適時提醒，<br />在生活的空隙，就地修行。</p>
+          <p>在忙碌的生活中適時提醒，<br />在生活的空隙，就地休行。</p>
         </article>
         <article>
           <div class="featureArt knock" aria-hidden="true">
             <img src="img/collection/muyu.svg" alt="" />
           </div>
-          <h3><span>03</span><span>修行不必苦行</span></h3>
+          <h3><span>03</span><span>休行不必苦行</span></h3>
           <p>以幽默重新詮釋修行，<br />用好玩的方式開始休行。</p>
         </article>
       </section>
@@ -215,47 +215,10 @@
       <p>設計團隊<span>待補</span></p>
       <p>畢業製作<span>待補</span></p>
     </footer>
-    <!-- 設定面板：沿用 xiuxingFrame.css 的共用 .pauseModal 樣式 -->
     <dialog
       id="settingsModal"
       class="pauseModal pauseModalSettings"
       aria-labelledby="settingsModalTitle"
-    >
-      <h2 class="pauseModalTitle" id="settingsModalTitle">設定</h2>
-      <button class="pauseModalClose" type="button" aria-label="關閉設定">
-        ×
-      </button>
-      <div class="pauseModalControls">
-        <div class="pauseModalRow">
-          <button
-            class="volumeToggle"
-            type="button"
-            aria-label="音效靜音"
-            aria-pressed="false"
-          >
-            <svg class="pauseModalIcon" aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M3 8h4l6-4a1 1 0 0 1 1.6.8v14.4a1 1 0 0 1-1.6.8l-6-4H3a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"
-              />
-              <g class="volumeWaves" transform="translate(17 12)">
-                <path d="M0 -3 Q2 0 0 3" />
-                <path d="M3 -5 Q6.5 0 3 5" />
-                <path d="M6 -7 Q11 0 6 7" />
-              </g>
-              <path class="volumeSlash" d="M2 1 L23 23" />
-            </svg>
-          </button>
-          <label for="effectsVolume">音效</label>
-          <input
-            type="range"
-            id="effectsVolume"
-            name="effects"
-            min="0"
-            max="100"
-            step="1"
-          />
-        </div>
-      </div>
-    </dialog>
+    ></dialog>
   </body>
 </html>

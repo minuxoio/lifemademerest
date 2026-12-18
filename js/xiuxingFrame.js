@@ -42,7 +42,7 @@
     endDidLabel: "做了", // [E5]
     pauseTitle: "休息一下", // [P1]
     resumeBtn: "繼續休行", // [P2]
-    settingsLabel: "設定", // [S3] 滑鼠停留時的提示文字
+    settingsLabel: "設定", // [S3] 無障礙標籤
     pauseLabel: "暫停", // [S4]
     closedTitle: "辛苦了", // [C1] 視窗關不掉時的提示大字
     closedText: "可以關閉這個分頁，回去工作了", // [C2]
@@ -83,7 +83,7 @@
       ],
       cam: "請按「允許」開啟鏡頭和麥克風",
       endLine: "蠟燭都吹熄了，你的心也有靜下來了嗎？",
-      ach: "一吹即滅", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      ach: "揚眉吐氣", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "嘴巴・呼吸",
       did: "慢慢吐氣，吹熄了每一根蠟燭",
       visual: "",
@@ -196,7 +196,7 @@
       ],
       cam: "請按「允許」開啟鏡頭",
       endLine: "功德圓滿！你的手指有沒有輕鬆一點？",
-      ach: "木魚功德", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
+      ach: "帶薪摸魚", // 要和圖鑑 collection.js 的 ACHIEVEMENTS 同名
       parts: "手指・手腕",
       did: "跟著節奏隔空敲木魚",
       visual: "",
@@ -392,58 +392,11 @@ function phrases(text) {
   }).join('<br>');
 }
 function createControls() {
-  const storageKey = "practice-audio-volumes";
-  const defaultVolume = 0.5;
-  const volumes = { music: defaultVolume, effects: defaultVolume };
-  const lastAudible = { ...volumes };
-  const volumeControls = new Map();
-  const outputs = new Map();
-  const effects = new Map();
   const pausedMusic = new Set();
   let pauseDialog;
   let settingsDialog;
   let onPauseClose;
   let onSettingsClose;
-
-  function readVolumes(saved) {
-    for (const channel of Object.keys(volumes)) {
-      const value = saved?.[channel];
-      if (Number.isFinite(value) && value >= 0 && value <= 1) {
-        volumes[channel] = Math.round(value * 100) / 100;
-        const previous = volumes[channel] || saved.lastAudible?.[channel];
-        if (Number.isFinite(previous) && previous >= 0.01 && previous <= 1) {
-          lastAudible[channel] = previous;
-        }
-      }
-    }
-  }
-
-  // 每個遊戲頁獨立起始，重玩時不覆寫其他分頁正在使用的音量。
-  function resetVolumes(channels = Object.keys(volumes)) {
-    for (const channel of channels) {
-      volumes[channel] = lastAudible[channel] = defaultVolume;
-    }
-    applyVolumes();
-  }
-
-  function applyVolumes() {
-    for (const [channel, { slider, button }] of volumeControls) {
-      const percent = Math.round(volumes[channel] * 100);
-      slider.value = percent;
-      slider.style.setProperty("--pause-volume", percent + "%");
-      button.dataset.level = percent === 0 ? 0 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3;
-      button.setAttribute("aria-pressed", String(percent === 0));
-    }
-    for (const music of document.querySelectorAll("audio[data-pause-music]")) {
-      music.volume = volumes.music;
-    }
-    for (const output of outputs.values()) {
-      output.gain.value = volumes.effects;
-    }
-    for (const [audio, baseVolume] of effects) {
-      audio.volume = baseVolume * volumes.effects;
-    }
-  }
 
   function showDialog(modal) {
     const freezeFrame = document.body.hasAttribute("data-dialog-freeze-frame");
@@ -479,72 +432,8 @@ function createControls() {
     pausedMusic.clear();
   }
 
-  function setVolume(channel, value) {
-    volumes[channel] = value;
-    if (value > 0) lastAudible[channel] = value;
-    applyVolumes();
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({ ...volumes, lastAudible }));
-    } catch {
-      // 儲存失敗時仍保留本頁的音量。
-    }
-  }
-
-  window.addEventListener("storage", (event) => {
-    if (event.key !== storageKey || !event.newValue) return;
-    try {
-      readVolumes(JSON.parse(event.newValue));
-    } catch {
-      return;
-    }
-    applyVolumes();
-  });
-
-  function setupVolumeControl(slider) {
-    const channel = slider.name;
-    const original = slider.closest(".pauseModalRow");
-    const icon = original.querySelector("svg");
-    const name = original.querySelector("span").textContent;
-    // 將圖示按鈕移出滑桿的 label，讓兩者可獨立操作與聚焦。
-    const row = document.createElement("div");
-    row.className = original.className;
-    const label = document.createElement("label");
-    label.textContent = name;
-    slider.id ||= channel + "Volume";
-    label.htmlFor = slider.id;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "volumeToggle";
-    button.setAttribute("aria-label", name + "靜音");
-
-    // 喇叭原圖的第二段是固定音量線，改由三道動態弧線取代。
-    if (channel === "effects") {
-      const speaker = icon.querySelector("path");
-      speaker.setAttribute("d", speaker.getAttribute("d").split("zm")[0] + "z");
-    }
-    const x = channel === "music" ? 24 : 17;
-    icon.insertAdjacentHTML("beforeend", `
-      <g class="volumeWaves" transform="translate(${x} 12)">
-        <path d="M0 -3 Q2 0 0 3"/>
-        <path d="M3 -5 Q6.5 0 3 5"/>
-        <path d="M6 -7 Q11 0 6 7"/>
-      </g>
-      <path class="volumeSlash" d="M2 1 L23 23"/>`);
-    button.append(icon);
-    row.append(button, label, slider);
-    original.replaceWith(row);
-    volumeControls.set(channel, { slider, button });
-    slider.addEventListener("input", () => setVolume(channel, slider.valueAsNumber / 100));
-    button.addEventListener("click", () => {
-      setVolume(channel, volumes[channel] ? 0 : lastAudible[channel]);
-    });
-  }
-
   function createSettingsDialog() {
     const modal = getDialog("settings");
-    modal.querySelectorAll('input[type="range"]').forEach(setupVolumeControl);
-    applyVolumes();
-    modal.querySelector(".pauseModalClose").addEventListener("click", () => modal.close());
     modal.addEventListener("close", () => {
       const callback = onSettingsClose;
       onSettingsClose = undefined;
@@ -618,35 +507,54 @@ function createControls() {
   }
 
   const controls = {
-    resetVolumes,
+    ...window.SiteSettings,
     setProgress: window.GameSlider?.setProgress,
     complete,
-    registerEffect(audio, baseVolume = audio.volume) {
-      effects.set(audio, baseVolume);
-      audio.volume = baseVolume * volumes.effects;
-    },
-    effectOutput(context) {
-      let output = outputs.get(context);
-      if (!output) {
-        output = context.createGain();
-        output.gain.value = volumes.effects;
-        output.connect(context.destination);
-        outputs.set(context, output);
-      }
-      return output;
-    },
   };
 
-  document.addEventListener("play", (event) => {
-    if (event.target.matches?.("audio[data-pause-music]")) {
-      event.target.volume = volumes.music;
+  // 預覽頁與各遊戲共用同一份按鈕，先建立再綁定事件。
+  const actions = document.querySelector(".gameTemplate .gameHeader .gameActions");
+  if (actions) {
+    actions.innerHTML = `
+    <button
+      id="pauseToggle"
+      class="pillControl"
+      type="button"
+      aria-label="暫停休行"
+      aria-pressed="false"
+      aria-haspopup="dialog"
+    >
+      <span class="controlIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <g class="pauseGlyph">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </g>
+          <path class="resumeGlyph" d="M8 4L19 12L8 20Z" />
+        </svg>
+      </span>
+    </button>
+    <button
+      id="menuToggle"
+      class="settingsTrigger"
+      type="button"
+      aria-label="設定"
+      aria-expanded="false"
+      aria-haspopup="dialog"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill-rule="evenodd"
+          d="M10 2h4l.7 2.8 1.5.6 2.5-1.5 2.8 2.8L20 9.2l.6 1.5 2.8.7v3.2l-2.8.7-.6 1.5 1.5 2.5-2.8 2.8-2.5-1.5-1.5.6L14 24h-4l-.7-2.8-1.5-.6-2.5 1.5-2.8-2.8L4 16.8l-.6-1.5-2.8-.7v-3.2l2.8-.7L4 9.2 2.5 6.7l2.8-2.8 2.5 1.5 1.5-.6L10 2Zm2 6.7a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Z"
+          transform="translate(0 -1)"
+        />
+      </svg>
+    </button>
+    `;
+    if (actions.hasAttribute("data-pause-disabled")) {
+      actions.querySelector("#pauseToggle").disabled = true;
     }
-  }, true);
-
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) resetVolumes();
-  });
-  applyVolumes();
+  }
 
   const pause = document.getElementById("pauseToggle");
   const settings = document.getElementById("menuToggle");
@@ -728,8 +636,8 @@ function build() {
     '<h1 class="xf-logo">' + (TEXT.logoImg ? '<img src="' + esc(TEXT.logoImg) + '" alt="' + esc(TEXT.logo) + '">' : esc(TEXT.logo)) + '</h1>' +
     '<p class="xf-intro">' + phrases(game.intro || '') + '</p>' +
     '<div class="xf-tools">' +
-      '<button class="xf-icon-btn xf-settings" title="' + esc(TEXT.settingsLabel) + '" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
-      '<button class="xf-icon-btn xf-pause" title="' + esc(TEXT.pauseLabel) + '" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
+      '<button class="xf-icon-btn xf-settings" aria-label="' + esc(TEXT.settingsLabel) + '">' + ICONS.settings + '</button>' +
+      '<button class="xf-icon-btn xf-pause" aria-label="' + esc(TEXT.pauseLabel) + '">' + ICONS.pause + '</button>' +
     '</div>';
   els.start = h('section', 'xf-start');
   els.start.innerHTML =
@@ -850,7 +758,6 @@ function start() {
 
 var playTimer, endTitleTimer, endButtonsTimer;
 function enterPlay() {
-  controls.resetVolumes(["effects"]);
   clearTimeout(stepTimer);
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
@@ -861,7 +768,6 @@ function enterPlay() {
   playTimer = setTimeout(function () { if (state === 'play') ripple.stop(); }, 1200);
 }
 function showStart() {
-  controls.resetVolumes();
   clearTimeout(playTimer);
   clearTimeout(endTitleTimer);
   clearTimeout(endButtonsTimer);

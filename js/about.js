@@ -26,16 +26,13 @@
   visual.setAttribute("aria-hidden", "true");
   const reading = document.createElement("span");
   reading.className = "reading";
-  reading.textContent = paragraph.textContent;
+  reading.textContent = paragraph.textContent.trim();
   const letters = Array.from(reading.textContent, char => {
     const span = document.createElement("span");
     span.textContent = char;
     visual.append(span);
     return span;
   });
-  const lastComma = reading.textContent.lastIndexOf("，");
-  const previousComma = reading.textContent.lastIndexOf("，", lastComma - 1);
-  letters[previousComma]?.classList.add("compactComma");
   paragraph.replaceChildren(reading, visual);
 
   // 依實際排版行數計算黏附距離，每行約捲動四分之一個視窗。
@@ -99,6 +96,7 @@
       const set = entry.target.matches(".ringPulse") ? visibleDots : visibleSections;
       if (entry.intersectionRatio >= .0001) set.add(entry.target);
       else set.delete(entry.target);
+      if (entry.target === idea) hint.classList.toggle("ideaVisible", set.has(idea));
     }
     syncEffects();
   }, { threshold: .0001 });

@@ -148,7 +148,7 @@
   function revealTarget() {
     const target = currentPoint.targets[layer.childElementCount];
     const halo = document.createElement("span");
-    halo.className = "pp-target";
+    halo.className = "pp-target targetHalo";
     halo.style.left = target.art[0] + "%";
     halo.style.top = target.art[1] + "%";
     halo.addEventListener("click", () => {

@@ -8,13 +8,19 @@
   window.XiuxingFrame?.registerEffect(pullSound);
   const releaseDelay = 70;
   const monkey = document.querySelector(".ear-monkey");
-  const context = monkey.querySelector("canvas").getContext("2d");
+  const artwork = monkey.querySelector(".earArtwork");
+  const earLights = $("earLights");
+  const warningSeconds = 1;
+  const angerSeconds = 2.5;
+  const prompts = {
+    pull: ["偷拉耳朵", "雙手同時摸耳垂，再放開"],
+    warning: ["小心轉身", "準備放下雙手"],
+    freeze: ["不要動！", "放下雙手，等猴猴轉回去"],
+  };
+  let audioContext;
+  let tone;
   const frameSeconds = .09;
-  const pictures = Array.from({ length: 8 }, (_, index) => {
-    const image = new Image();
-    image.src = `./img/earPulling/monkeyTurn0${index + 1}.png`;
-    return image;
-  });
+  let pictures;
   const stretchDuration = .25;
   let earProgress = 0;
   let stretchFrom = 0;
@@ -32,24 +38,33 @@
   let repetitions = 0;
   let turns = [];
   let turnIndex = 0;
-  let penalized = false;
   let counted = false;
   let earsClearSince;
   let lastGestureSample;
 
   // ---------- 畫面與素材 ----------
-  // 原圖座標：[耳垂根部中心、半寬、底端水平位移]。側面只畫近耳，
-  // 由當格的頭部和身體自然遮住轉到輪廓內的部分。
-  const lobeProfiles = [
-    [[118, 38, -5], [599, 38, 5]],
-    [[131, 38, -5], [600, 38, 5]],
-    [[140, 36, -4], [573, 36, 5]],
-    [[463, 32, 5]],
-    [[419, 29, 3]],
-    [[282, 27, -2]],
-    [[144, 35, -4], [563, 35, 4]],
-    [[170, 38, -5], [651, 38, 5]],
-  ];
+  // 姿勢 8 是背面（16），轉到姿勢 1 時正面看向玩家（09）。
+  async function loadPose(number) {
+    const file = number === 9 ? "asset-9-final-glow.svg" : `asset-${number}-glow.svg`;
+    const response = await fetch(`./img/earPulling/${file}`);
+    if (!response.ok) throw new Error(`無法載入 ${file}`);
+    const doc = new DOMParser().parseFromString(await response.text(), "image/svg+xml");
+    const svg = doc.documentElement;
+    const ears = svg.querySelectorAll('path[fill="url(#monkey-0)"], path[fill="url(#monkey-1)"]');
+    if (!ears.length) throw new Error(`找不到 ${file} 的耳朵`);
+
+    // 各圖裁切範圍不同，以蓮座中心與底緣對齊原本的畫面座標。
+    const { width, height } = svg.viewBox.baseVal;
+    svg.setAttribute("width", width * 2);
+    svg.setAttribute("height", height * 2);
+    svg.setAttribute("x", number === 16 ? 144 : 205);
+    svg.setAttribute("y", 952 - height * 2);
+    return { svg, ears };
+  }
+
+  async function loadPictures() {
+    if (!pictures) pictures = await Promise.all(Array.from({ length: 8 }, (_, i) => loadPose(i + 9)));
+  }
 
   function updateEars(delta) {
     const target = repetitions / goal;
@@ -66,40 +81,24 @@
     earProgress = t === 1 ? target : stretchFrom + (target - stretchFrom) * t * t * (3 - 2 * t);
   }
 
-  function drawLobes(pose, left) {
-    // monkeyTurn09 的頭頂 y=94、耳底 y=604。換算至 889px 高的逐格圖，
-    // 耳底由 386 移至 508，最大寬度約 72px，根部固定在白線下方。
-    const bottom = 386 + 122 * earProgress;
-    const shoulder = bottom - 40;
-    context.save();
-    context.translate(left, 63);
-    context.fillStyle = "#b4b4b4";
-    for (const [root, halfWidth, drift] of lobeProfiles[pose - 1]) {
-      const center = root + drift * earProgress;
-      const radius = halfWidth * (1 - .05 * earProgress);
-      context.beginPath();
-      context.moveTo(root - halfWidth, 340);
-      context.lineTo(center - radius, shoulder);
-      context.bezierCurveTo(center - radius, bottom - 17, center - radius * .6, bottom, center, bottom);
-      context.bezierCurveTo(center + radius * .6, bottom, center + radius, bottom - 17, center + radius, shoulder);
-      context.lineTo(root + halfWidth, 340);
-      context.closePath();
-      context.fill();
-    }
-    context.restore();
-  }
-
   function setPose(pose) {
     if (Number(monkey.dataset.pose) === pose && drawnProgress === earProgress) return;
+    const { svg, ears } = pictures[pose - 1];
+    // 只掛載當前影格，避免各圖的同名漸層與濾鏡互相覆蓋。
+    if (artwork.firstElementChild !== svg) artwork.replaceChildren(svg);
     monkey.dataset.pose = String(pose);
     drawnProgress = earProgress;
-    const image = pictures[pose - 1];
-    const left = pose === 8 ? 149 : 205;
-    context.clearRect(0, 0, 1116, 1014);
-    if (earProgress > 0) drawLobes(pose, left);
-    context.drawImage(image, 0, 0, image.width, 700, left, 63, image.width, 700);
-    // 底座固定取自背面圖，避免不同輸出尺寸造成邊緣抖動。
-    context.drawImage(pictures[7], 0, 700, 762, 189, 149, 763, 762, 189);
+    // 固定耳根，將約 105 單位的耳朵拉長 61 單位，對應原 09 圖的 122px 增量。
+    const scale = 1 + earProgress * 61 / 105;
+    // 光暈跟著背面耳垂的伸長量移動，轉身期間由 CSS 隱藏。
+    if (pose === 8) {
+      const offset = 106 * earProgress;
+      earLights.setAttribute("transform", `translate(0 ${offset})`);
+      monkey.style.setProperty("--earLightY", `${(412 + offset) / 1014 * 100}%`);
+    }
+    for (const ear of ears) {
+      ear.setAttribute("transform", `translate(0 88) scale(1 ${scale}) translate(0 -88)`);
+    }
   }
 
   function show(view) {
@@ -187,6 +186,7 @@
   }
 
   function showError(error) {
+    clearFeedback();
     stopCamera();
     phase = "intro";
     show("intro");
@@ -199,6 +199,10 @@
 
   async function start() {
     if (phase === "loading") return;
+    if (window.AudioContext) {
+      audioContext ??= new AudioContext();
+      audioContext.resume().catch(() => {});
+    }
     stopCamera();
     const current = { lastSample: 0 };
     session = current;
@@ -209,7 +213,7 @@
     $("gameIntroStatus").textContent = "請按「允許」開啟鏡頭";
     current.work = prepareCamera(current);
     try {
-      await Promise.all([current.work, ...pictures.map((image) => image.decode())]);
+      await Promise.all([current.work, loadPictures()]);
       if (session !== current) return;
       $("start").disabled = false;
       beginCountdown();
@@ -247,10 +251,21 @@
     return schedule;
   }
 
+  // 生氣時只延後回身，不停止遊戲倒數。後續轉身仍保留完整的預警時間。
+  function catchPlayer(turn) {
+    turn.angryUntil = elapsed + angerSeconds;
+    turn.end = turn.angryUntil + turn.length * .38;
+    const next = turns[turnIndex + 1];
+    if (next) next.start = Math.max(next.start, turn.end + warningSeconds);
+    repetitions = Math.max(0, repetitions - 2);
+    $("game").dataset.angry = "true";
+    playTone(true);
+  }
+
   function turnPose(turn, age) {
     const moving = Math.max(0, age - turn.lead);
     if (turn.full) {
-      const returning = age - turn.length * .62;
+      const returning = turn.angryUntil ? elapsed - turn.angryUntil : age - turn.length * .62;
       if (returning >= 0) return Math.min(8, 2 + Math.floor(returning / frameSeconds));
       return Math.max(1, 8 - Math.floor(moving / frameSeconds));
     }
@@ -264,16 +279,52 @@
     elapsed = repetitions = turnIndex = 0;
     earProgress = stretchFrom = stretchTarget = stretchTime = 0;
     turns = makeTurns();
-    penalized = false;
     lastGestureSample = undefined;
     counted = false;
     earsClearSince = undefined;
     setPose(8);
     delete $("game").dataset.angry;
-    $("instruction").textContent = "雙手放到耳邊";
-    $("hint").textContent = "雙手靠近耳垂";
+    updateFeedback(undefined, false, false);
     renderProgress();
     show("game");
+  }
+
+  // 高音提醒即將回頭，低音下滑表示被發現。音量沿用設定面板。
+  function playTone(error = false) {
+    if (audioContext?.state !== "running") return;
+    tone?.stop();
+    const now = audioContext.currentTime;
+    const end = now + (error ? .32 : .19);
+    tone = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    tone.type = error ? "triangle" : "sine";
+    tone.frequency.setValueAtTime(error ? 310 : 740, now);
+    tone.frequency.exponentialRampToValueAtTime(error ? 135 : 880, end);
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(.2, now + .012);
+    envelope.gain.exponentialRampToValueAtTime(.001, end);
+    tone.connect(envelope).connect(XiuxingFrame.effectOutput(audioContext));
+    tone.start(now);
+    tone.stop(end);
+  }
+
+  function updateFeedback(turn, isTurning, ready) {
+    // 一般提示只有一種，手勢變動只改耳垂光暈。只有排程警戒可在兩秒內打斷它。
+    const warning = turn && elapsed >= turn.start - warningSeconds;
+    const cue = isTurning ? "freeze" : warning ? "warning" : "pull";
+    monkey.toggleAttribute("data-ready", cue === "pull" && ready);
+    if (monkey.dataset.cue === cue) return;
+    monkey.dataset.cue = cue;
+    const [title, detail] = prompts[cue];
+    $("instruction").textContent = title;
+    $("hint").textContent = detail;
+    if (cue === "warning") playTone();
+  }
+
+  function clearFeedback() {
+    tone?.stop();
+    delete monkey.dataset.cue;
+    delete monkey.dataset.ready;
   }
 
   function renderProgress() {
@@ -330,6 +381,7 @@
 
   function finish(won) {
     phase = "done";
+    clearFeedback();
     stopCamera();
     $("pauseToggle").disabled = true;
     $("resultTitle").textContent = won ? "修行圓滿！" : "時間到";
@@ -346,9 +398,8 @@
       ? readHands(current)
       : undefined;
     let turn = turns[turnIndex];
-    while (turn && elapsed >= turn.start + turn.length) {
+    while (turn && elapsed >= (turn.end ?? turn.start + turn.length)) {
       turn = turns[++turnIndex];
-      penalized = false;
       delete $("game").dataset.angry;
     }
 
@@ -357,23 +408,13 @@
     if (reading) updateGesture(reading, current.seen, !isTurning);
     else earsClearSince = undefined;
 
+    updateFeedback(turn, isTurning, reading?.every(Boolean));
     if (isTurning) {
       const age = elapsed - turn.start;
-      $("hint").textContent = pose === 1 ? "猴猴回頭了，放下雙手"
-        : pose <= 5 ? "立即放手" : "猴猴開始警戒，準備放手";
-      if (turn.full && pose === 1 && age >= turn.length * .46 && !penalized && reading?.some(Boolean)) {
-        penalized = true;
-        repetitions = Math.max(0, repetitions - 2);
-        $("game").dataset.angry = "true";
-      }
-      if (penalized) $("hint").textContent = "被發現了！扣 2 次";
-    } else {
-      if (!reading) {
-        $("hint").textContent = "請讓臉部與手進入鏡頭";
-      } else if (counted) {
-        $("hint").textContent = "已計 1 次，請將雙手移開";
-      } else {
-        $("hint").textContent = "請把雙手放到耳邊";
+      if (turn.angryUntil && elapsed >= turn.angryUntil) {
+        delete $("game").dataset.angry;
+      } else if (turn.full && pose === 1 && age >= turn.length * .46 && !turn.angryUntil && reading?.some(Boolean)) {
+        catchPlayer(turn);
       }
     }
     updateEars(delta);
@@ -422,10 +463,12 @@
   $("retry").addEventListener("click", start);
   function pause() {
     modalOpen = true;
+    tone?.stop();
     pullSound.pause();
   }
 
   function returnIntro() {
+    clearFeedback();
     closeModal();
     stopCamera();
     phase = "intro";
@@ -438,7 +481,13 @@
     XiuxingFrame.showStart();
     $("start").focus({ preventScroll: true });
   }
-  addEventListener("pagehide", stopCamera);
+  addEventListener("pagehide", () => {
+    clearFeedback();
+    stopCamera();
+    audioContext?.close();
+    audioContext = undefined;
+    tone = undefined;
+  });
   document.addEventListener("visibilitychange", () => {
     lastFrame = undefined;
     earsClearSince = undefined;

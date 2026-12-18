@@ -1,0 +1,100 @@
+/* xiuxingFrame、首頁與圖鑑共用的 4px 按鈕規格。 */
+:root {
+  --buttonNavWidth: 96px;
+  --buttonHeight: 40px;
+  --buttonActionWidth: 128px;
+  --buttonActionHeight: 44px;
+  --buttonCtaWidth: 160px;
+  --buttonCtaHeight: 48px;
+  --buttonIconSize: 20px;
+  --buttonNavFontSize: 14px;
+  --buttonFontSize: 16px;
+  --buttonWeight: 400;
+  --buttonPadding: 20px;
+  --buttonGap: 12px;
+  --buttonBorder: 1px;
+  --buttonRadius: 999px;
+  --buttonInk: rgb(170 170 170 / 80%);
+  --buttonHighlight: #f4f3f0;
+  --buttonGlow: 0 0 10px rgba(255, 255, 255, 0.3),
+    0 0 28px rgba(255, 255, 255, 0.12);
+  --buttonGlowSurface: rgba(24, 24, 24, 0.85);
+  --buttonTransition: color .3s, border-color .3s;
+}
+
+:is(button, a).siteButton,
+.xf-root :is(.xf-btn, .pauseModalAction),
+:is(.gameTemplate, .gameChrome) .gameActions button,
+.xf-root .xf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--buttonHeight);
+  gap: var(--buttonGap);
+  padding: 0 var(--buttonPadding);
+  border: var(--buttonBorder) solid var(--buttonInk);
+  border-radius: var(--buttonRadius);
+  background: transparent;
+  color: var(--buttonInk);
+  font: var(--buttonWeight) var(--buttonFontSize)/1.5 "ZevHeiTC-N Web", "PingFang TC", "Noto Sans TC", sans-serif;
+  font-variation-settings: "wdth" 100;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--buttonTransition);
+}
+.siteButton.headerButton {
+  width: var(--buttonNavWidth);
+  font-size: var(--buttonNavFontSize);
+}
+.xf-root :is(.xf-btn, .pauseModalAction) {
+  min-width: var(--buttonActionWidth);
+  height: var(--buttonActionHeight);
+}
+.siteButton.primaryCta,
+.xf-root .xf-btn.xf-go {
+  min-width: var(--buttonCtaWidth);
+  height: var(--buttonCtaHeight);
+}
+:is(.gameTemplate, .gameChrome) .gameActions button,
+.xf-root .xf-icon-btn {
+  width: var(--buttonHeight);
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.gameActions svg,
+.xf-icon-btn svg,
+.pauseModalAction .pauseModalIcon {
+  display: block;
+  flex: none;
+  width: var(--buttonIconSize);
+  height: var(--buttonIconSize);
+  fill: currentColor;
+}
+/* 圖鑑開始按鈕內的呼吸圓點。 */
+.siteButton > i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+.siteButton:is(:hover, :focus-visible, :active, [data-returning]) {
+  color: var(--buttonHighlight);
+  border-color: var(--buttonHighlight);
+}
+.siteButton.headerButton:is(:hover, :focus-visible, :active),
+.xf-root :is(.xf-btn, .pauseModalAction, .xf-icon-btn):enabled:is(:hover, :focus-visible, :active),
+:is(.gameTemplate, .gameChrome) .gameActions button:enabled:is(:hover, :focus-visible, :active) {
+  color: var(--buttonHighlight);
+  border-color: var(--buttonHighlight);
+  background: var(--buttonGlowSurface);
+  box-shadow: var(--buttonGlow);
+}
+.siteButton:focus-visible,
+.xf-root :is(.xf-btn, .pauseModalAction):focus-visible {
+  outline: 2px solid #eee;
+  outline-offset: 4px;
+}

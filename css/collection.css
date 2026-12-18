@@ -1,4 +1,5 @@
 @import url("layoutGrid.css");
+@import url("xiuxingFrameButtons.css");
 /* =========================================================
 休行圖鑑 v8 ｜ 現代版
 無襯線＋顆粒光暈（光是用噪點堆出來的，不用模糊）。黑白為主，馬卡龍只在光裡。
@@ -124,45 +125,12 @@
      cursor: not-allowed;
    }
    .start:hover {
-     transform: scale(1.04);
      box-shadow: 0 0 0 6px rgba(244, 243, 240, 0.08);
    }
-   /* 關閉：和開始／結束畫面的共用按鈕（xiuxingFrame.css 的 .xf-btn）同一套樣式，尺寸縮小配合角落 */
    .close {
      grid-column: 9 / -1;
      pointer-events: auto;
      justify-self: end;
-     min-width: 132px;
-     height: 54px;
-     padding: 0 30px;
-     color: #f2f2f2;
-     background: rgba(10, 10, 10, 0.72);
-     border: 1.5px solid rgba(242, 242, 242, 0.85);
-     border-radius: 999px;
-     font-size: 18px;
-     font-weight: var(--t-w);
-     font-variation-settings: "wdth" var(--t-wdth);
-     letter-spacing: 0.3em;
-     text-indent: 0.3em; /* 讓字距置中 */
-     cursor: pointer;
-     transition:
-       transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1),
-       box-shadow 0.3s ease,
-       border-color 0.3s ease,
-       background 0.3s ease;
-   }
-   .close:hover,
-   .close:focus-visible {
-     outline: none;
-     transform: scale(1.06);
-     border-color: #fff;
-     background: rgba(24, 24, 24, 0.85);
-     box-shadow:
-       0 0 10px rgba(255, 255, 255, 0.3),
-       0 0 28px rgba(255, 255, 255, 0.12);
-   }
-   .close:active {
-     transform: scale(1.02);
    }
    @keyframes breathe {
      0%,
@@ -689,6 +657,15 @@
      display: grid;
      place-items: center;
    }
+   /* 限制直式插畫的網格尺寸，避免原圖高度撐開詳情卡。 */
+   #f-art:is([data-id="face"], [data-id="ear"], [data-id="shrug"]) {
+     grid-template: 100% / 100%;
+   }
+   /* 點穴原圖的左側與上方有較多透明留白。 */
+   .sp[data-id="face"] .fl > img,
+   #f-art[data-id="face"] > img {
+     translate: -3.5% -2%;
+   }
    .face .art .note {
      position: absolute;
      bottom: -30px;
@@ -875,7 +852,7 @@
      transform-origin: center top;
      transform: translateX(-50%) scale(calc(1 / var(--stageScale, 1)));
      display: flex;
-     gap: 16px;
+     gap: var(--buttonGap);
    }
 
    /* 葉子（佔位圖）＋水波 */
