@@ -1,6 +1,6 @@
 /* =========================================================
    拈花吹草：主程式  blow.html / css/blow.css / img/blow/
-   - 主圖 img/blow/handLotus.svg：蓮花手捏著一枝蓮花（圖層：後面的手指 → 手掌 → 手腕 → 念珠 → 蓮莖 → 花瓣 → 手環 → 拇指）
+   - 主圖 img/blow/handLotus.svg：蓮花手捏著一枝蓮花（圖層：手腕 → 手掌 → 斜指 → 念珠 → 手環 → 蓮莖 → 花瓣 → 拇指 → 掌紋）
      SVG 讀進來後依圖層拆開分別預先繪製：花瓣才能一片片打開，花莖夾在手指之間；
      蒲公英關沿用同一隻手和同一條莖，把花頭換成蒲公英（img/blow/dandelion.svg 的種子與花托）
    - 說明頁、暫停／設定視窗、結束畫面、圖鑑都交給共用的 xiuxingFrame.js（遊戲 id：lotus）
@@ -115,6 +115,21 @@
       image.src = url;
     });
   }
+  // 讓預先繪製好的部位下端漸層淡出：from 開始變淡、to 完全消失（SVG 單位）
+  function fadeBottom(sprite, from, to) {
+    const g = sprite.canvas.getContext("2d");
+    const k = sprite.canvas.height / sprite.h;
+    const top = (from - sprite.y) * k,
+      bottom = (to - sprite.y) * k;
+    const gradient = g.createLinearGradient(0, top, 0, bottom);
+    gradient.addColorStop(0, "rgba(0,0,0,0)");
+    gradient.addColorStop(1, "rgba(0,0,0,1)");
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = gradient;
+    g.fillRect(0, top, sprite.canvas.width, sprite.canvas.height - top);
+    g.globalCompositeOperation = "source-over";
+    return sprite;
+  }
   // 在目前的座標系（SVG 單位）畫出預先繪製好的部位
   function drawSprite(c, sprite) {
     if (sprite) c.drawImage(sprite.canvas, sprite.x, sprite.y, sprite.w, sprite.h);
@@ -129,23 +144,23 @@
   };
 
   // ---- 主圖：手捏著蓮花（img/handLotus.svg 的座標） ----
-  const HELD_HAND_BACK = ["後指", "後指-2", "掌紋", "手掌", "手腕", "念珠", "念珠_2", "念珠_3", "念珠_4", "念珠_5", "念珠_6"]; // 畫在花莖後面
-  const HELD_HAND_FRONT = ["手環", "拇指"]; // 畫在花莖前面（拇指壓住花莖）
+  const HELD_HAND_BACK = ["手腕", "手掌", "斜指", "念珠", "念珠_2", "念珠_3", "念珠_4", "念珠_5", "念珠_6", "手環"]; // 畫在花莖後面
+  const HELD_HAND_FRONT = ["拇指", "掌紋"]; // 畫在花莖前面（拇指壓住花莖）
   // 每片花瓣：base 根部（打開的支點）、tip 尖端、region 預先繪製的範圍（依原圖的圖層順序）
   const HELD_PETALS = [
-    { id: "外瓣-左", base: [386.75, 256.2], tip: [592.3, 269.19], region: { x: 306, y: 150, w: 370, h: 245 } },
-    { id: "外瓣-右", base: [352.4, 247.42], tip: [165.83, 160.16], region: { x: 85, y: 80, w: 350, h: 260 } },
-    { id: "後瓣-左", base: [404.48, 241.89], tip: [532.83, 54.07], region: { x: 310, y: -30, w: 335, h: 355 } },
-    { id: "後瓣-右", base: [343.79, 226.37], tip: [321.34, 0], region: { x: 186, y: -80, w: 300, h: 390 } },
-    { id: "中瓣-左", base: [384.68, 254.7], tip: [592.71, 116.17], region: { x: 304, y: -10, w: 380, h: 380 } },
-    { id: "中瓣-右", base: [350.8, 246.04], tip: [234.78, 24.66], region: { x: 103, y: -60, w: 375, h: 390 } },
-    { id: "前瓣", base: [363.31, 267.46], tip: [431.12, 2.23], region: { x: 198, y: -80, w: 395, h: 430 } },
+    { id: "外瓣-左", base: [388.3, 221.05], tip: [214.27, 188.1], region: { x: 119, y: 77, w: 365, h: 254 } },
+    { id: "外瓣-右", base: [418.8, 221.05], tip: [592.83, 188.1], region: { x: 324, y: 77, w: 365, h: 254 } },
+    { id: "後瓣-左", base: [376.58, 205.35], tip: [309.65, 21.53], region: { x: 200, y: -74, w: 284, h: 375 } },
+    { id: "後瓣-右", base: [430.45, 205.35], tip: [497.38, 21.53], region: { x: 324, y: -74, w: 284, h: 375 } },
+    { id: "中瓣-左", base: [390.35, 220.24], tip: [246.53, 60.51], region: { x: 146, y: -37, w: 342, h: 353 } },
+    { id: "中瓣-右", base: [420.42, 220.24], tip: [564.24, 60.51], region: { x: 324, y: -37, w: 341, h: 353 } },
+    { id: "前瓣", base: [405.43, 235.43], tip: [405.43, 0], region: { x: 243, y: -95, w: 326, h: 426 } },
   ];
-  // 花頭朝向：前瓣根部 → 尖端的方向（原圖的花往右歪一點）
-  const HELD_AXIS = Math.atan2(2.23 - 267.46, 431.12 - 363.31);
+  // 花頭朝向：前瓣根部 → 尖端的方向（這張圖的花朝正上方）
+  const HELD_AXIS = Math.atan2(0 - 235.43, 405.43 - 405.43);
   const HEAD_TILT = HELD_AXIS + Math.PI / 2; // 和正上方相差的角度
-  const HELD_BUD = [368, 256]; // 花苞合起來時，花瓣根部往這裡靠攏
-  const HELD_HEAD = [375, 225]; // 花頭中心：蒲公英對齊這裡（在花莖頂端）
+  const HELD_BUD = [405, 224]; // 花苞合起來時，花瓣根部往這裡靠攏
+  const HELD_HEAD = [406, 200]; // 花頭中心：蒲公英對齊這裡（在花莖頂端）
   // 每片花瓣合起來時要轉的角度：轉向花頭朝向
   for (const petal of HELD_PETALS) {
     const angle = Math.atan2(petal.tip[1] - petal.base[1], petal.tip[0] - petal.base[0]);
@@ -153,7 +168,8 @@
     Object.assign(petal, PETAL_TYPES[petal.id[0]]);
   }
   const HELD_IDS = [...HELD_HAND_BACK, ...HELD_HAND_FRONT, "蓮莖", ...HELD_PETALS.map((p) => p.id)];
-  const HELD_HAND_CENTER = [210, 590]; // 手的中心（手勢預備時以這裡對齊畫面中間）
+  const HELD_HAND_CENTER = [218, 650];
+  const HELD_FADE = [815, 940]; // 手腕和花莖下端漸層淡出的範圍（y，手環以下），避免壓到底部進度列 // 手的中心（手勢預備時以這裡對齊畫面中間）
 
   // ---- 蒲公英：花托、內外兩圈各 32 顆種子（img/dandelion.svg 的座標） ----
   const DANDELION_IDS = ["莖", "冠毛-內圈", "冠毛-外圈", "花托"];
@@ -192,9 +208,9 @@
       };
       const jobs = [
         // 主圖：手的後層、花莖、花瓣、手的前層
-        renderPart(heldSvg, HELD_IDS, HELD_HAND_BACK, { x: -60, y: 250, w: 545, h: 685 }, 1.5).then((s) => (sprites.handBack = s)),
-        renderPart(heldSvg, HELD_IDS, HELD_HAND_FRONT, { x: 100, y: 310, w: 380, h: 610 }, 1.5).then((s) => (sprites.handFront = s)),
-        renderPart(heldSvg, HELD_IDS, ["蓮莖"], { x: 40, y: 200, w: 390, h: 700 }, 1.5).then((s) => (sprites.stem = s)),
+        renderPart(heldSvg, HELD_IDS, HELD_HAND_BACK, { x: -75, y: 248, w: 587, h: 810 }, 1.5).then((s) => (sprites.handBack = fadeBottom(s, HELD_FADE[0], HELD_FADE[1]))),
+        renderPart(heldSvg, HELD_IDS, HELD_HAND_FRONT, { x: 110, y: 335, w: 342, h: 275 }, 1.5).then((s) => (sprites.handFront = s)),
+        renderPart(heldSvg, HELD_IDS, ["蓮莖"], { x: 340, y: 174, w: 215, h: 750 }, 1.5).then((s) => (sprites.stem = fadeBottom(s, HELD_FADE[0], HELD_FADE[1]))),
         ...HELD_PETALS.map((petal) =>
           renderPart(heldSvg, HELD_IDS, [petal.id], petal.region, 1.5).then((s) => (sprites["held" + petal.id] = s)),
         ),
@@ -215,8 +231,8 @@
 
   // ================= 主圖的擺放 =================
   // 主圖（手捏著花）放在畫面上的位置：x,y 為主圖左上角、s 為縮放
-  const GAME_PLACE = { x: 739, y: 290, s: 0.746 }; // 遊戲中：畫面正中間，上方留給提示文字
-  const INTRO_PLACE = { x: 258, y: 160, s: 0.7 }; // 說明頁：左側
+  const GAME_PLACE = { x: 716, y: 309, s: 0.746 }; // 遊戲中：畫面正中間，上方留給提示文字
+  const INTRO_PLACE = { x: 236, y: 122, s: 0.7 }; // 說明頁：左側
   const MUDRA_PLACE = { // 手勢預備：只有手，放大在畫面中間
     x: 960 - HELD_HAND_CENTER[0] * 0.8,
     y: 580 - HELD_HAND_CENTER[1] * 0.8,
