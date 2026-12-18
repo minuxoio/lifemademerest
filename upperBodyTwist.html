@@ -100,16 +100,9 @@
       </div>
       <div id="debug-panel" hidden></div>
 
-      <div class="overlay" id="intro">
+      <!-- 只在鏡頭或偵測開不起來時顯示錯誤與重試 -->
+      <div class="overlay" id="intro" hidden>
         <div class="card">
-          <div class="eyebrow">休行 · 上半身轉體</div>
-          <h1>閃身步</h1>
-          <p>
-            沿著森林小徑往深處走，路上不時有樹枝伸出來。樹枝從哪一邊來，就往那一邊轉身，停住三秒，讓那一段樹枝從身邊滑過去。走到後半段，樹枝會左右輪流、越來越快，跟著換邊就好。
-          </p>
-          <div class="status" id="status">
-            <i></i><span id="statusText">開啟鏡頭中…</span>
-          </div>
           <div class="err" id="err" hidden></div>
           <button class="btn" id="retry" type="button" hidden>再試一次</button>
         </div>

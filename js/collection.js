@@ -4,8 +4,6 @@
 const TEXT = {
   tabCards: "圖鑑",
   tabAch: "成就",
-  ipLabel: "IP 角色",
-  ipHint: "（待繪）",
   lv: "等級",
   curTitle: "頭銜",
   toNext: "距離下一級",
@@ -49,6 +47,15 @@ const LEVEL = {
     "熟練休行者",
     "休行達人",
     "休行宗師",
+  ],
+  /* 每個等級對應的 IP 角色圖（順序跟 ranks 一樣，共 6 級、4 張圖） */
+  ip: [
+    "img/collection/ipLevel1.svg", // 初來乍到
+    "img/collection/ipLevel2.svg", // 見習休行者
+    "img/collection/ipLevel3.svg", // 休行者
+    "img/collection/ipLevel3.svg", // 熟練休行者
+    "img/collection/ipLevel4.svg", // 休行達人
+    "img/collection/ipLevel4.svg", // 休行宗師
   ],
 };
 /* 字體
@@ -335,10 +342,10 @@ const CARDS = [
     gain: "內力 +1",
     purpose: "忙起來常常忘了好好呼吸。這關帶你慢慢吐氣，把心靜下來。",
     steps: ["當蠟燭在螢幕中出現時", "嘴巴呈現 O 型並吹氣", "蠟燭就會熄滅"],
-    art: "img/collection/candleSingleThumb.svg",
-    artScale: 2,
-    artOpen: "img/collection/candleThumb.svg",
-    artOpenScale: 2,
+    art: "img/collection/candle.svg",
+    artScale: 1,
+    artOpen: "img/collection/candles.svg",
+    artOpenScale: 1,
     anim: "img/collection/candleAnim.svg",
     animScale: 1,
     game: "blowCandle.html",
@@ -361,7 +368,7 @@ const CARDS = [
       "對著耳機隨著節拍輕輕吹氣",
       "花會慢慢綻放",
     ],
-    art: "img/collection/lotusHand.svg",
+    art: "",
     artScale: 1,
     artOpen: "",
     artOpenScale: 1,
@@ -585,8 +592,16 @@ closeButton.addEventListener("click", async () => {
   }
   location.assign("index.html");
 });
-$("ip-lbl").innerHTML =
-  `<div><b>${esc(TEXT.ipLabel)}</b>${esc(TEXT.ipHint)}</div>`;
+/* IP 角色圖：四張 SVG 是同一比例匯出的，用原始尺寸等比縮放，讓角色大小在升級時保持一致 */
+const IP_SCALE = 480 / 570;
+const ipArt = $("ipArt");
+function sizeIpArt() {
+  if (!ipArt.naturalHeight) return;
+  ipArt.style.width = ipArt.naturalWidth * IP_SCALE + "px";
+  ipArt.style.height = ipArt.naturalHeight * IP_SCALE + "px";
+}
+ipArt.addEventListener("load", sizeIpArt);
+sizeIpArt();
 $("hint").textContent = TEXT.hint;
 $("ach-sub").textContent = TEXT.achSub;
 
@@ -600,6 +615,8 @@ function renderSide() {
   $("lv-l").textContent = TEXT.lv;
   $("lv-num").textContent = pad(lv + 1);
   $("rank").textContent = LEVEL.ranks[lv];
+  const ipSrc = LEVEL.ip[Math.min(lv, LEVEL.ip.length - 1)];
+  if (ipArt.getAttribute("src") !== ipSrc) ipArt.setAttribute("src", ipSrc);
   const ok = ACHIEVEMENTS.filter((a) => {
     const [x, n] = achDone(a);
     return x >= n;

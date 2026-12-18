@@ -14,6 +14,10 @@ html.gc-on * {
 .gc.out {
   opacity: 0;
 }
+/* 滑鼠停下來時整個游標淡出 */
+.gc.idle {
+  opacity: 0 !important;
+}
 .gc-halo {
   width: 130px;
   height: 130px;
@@ -125,15 +129,9 @@ html.gc-on * {
     transform: scale(1.55);
   }
 }
-.m-breath .side {
-  opacity: 0;
-}
 .hover .m-breath {
   --r: 45deg;
   --s: 1.2;
-}
-.hover .m-breath .side {
-  opacity: 1;
 }
 
 /* ---- 閉眼：平常是閉著的眼，hover 時睜開 ---- */

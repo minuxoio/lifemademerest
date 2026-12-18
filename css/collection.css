@@ -164,40 +164,18 @@
      opacity: 0.45;
      animation: breathe 7s ease-in-out infinite;
    }
-   .ip .ip-leaf {
+   .ip .ipArt {
      position: absolute;
      left: 50%;
      top: 50%;
-     width: 270px;
-     height: 260px;
-     margin: -110px 0 0 -135px;
-     opacity: 0.24;
-     filter: grayscale(1);
-   }
-   .ip .lbl {
-     position: absolute;
-     inset: 0;
-     display: grid;
-     place-items: center;
-     text-align: center;
-     font-size: 13px;
-     letter-spacing: 0.16em;
-     line-height: 2;
-     color: var(--dim);
+     transform: translate(-50%, -54%);
      pointer-events: none;
-   }
-   .ip .lbl b {
-     display: block;
-     font-family: var(--zh);
-     font-weight: 500;
-     font-size: 17px;
-     color: var(--mute);
-     letter-spacing: 0.2em;
+     user-select: none;
    }
    .ip .tip {
      position: absolute;
      left: 50%;
-     top: calc(50% + 72px);
+     top: calc(50% + 196px);
      transform: translateX(-50%);
      white-space: nowrap;
      font-size: 13px;
@@ -1092,7 +1070,6 @@
    .sp .cap b,
    .face h2,
    .pad .pc b,
-   .ip .lbl b,
    .face .anim b,
    .lvl .num small {
      font-weight: var(--t-w);
@@ -1116,8 +1093,7 @@
    .ip .tip,
    .face .meta .tag,
    .sp .art-note,
-   .face .art .note,
-   .ip .lbl {
+   .face .art .note {
      font-weight: var(--b-w);
      font-variation-settings: "wdth" 100;
      letter-spacing: var(--b-ls);
