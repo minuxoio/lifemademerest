@@ -593,7 +593,7 @@ closeButton.addEventListener("click", async () => {
   location.assign("index.html");
 });
 /* IP 角色圖：四張 SVG 是同一比例匯出的，用原始尺寸等比縮放，讓角色大小在升級時保持一致 */
-const IP_SCALE = 480 / 570;
+const IP_SCALE = 550 / 570;
 const ipArt = $("ipArt");
 function sizeIpArt() {
   if (!ipArt.naturalHeight) return;
